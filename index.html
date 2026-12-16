@@ -99,7 +99,8 @@
        (الأعضاء ينشرون ويعلقون ويتفاعلون، وكل واحد يدير محتواه)
      reports (بلاغات الأعضاء، يراجعها الأدمن)
      admin_emails (قائمة إيميلات الأدمن على السيرفر، هي مصدر
-       الصلاحية الحقيقي عبر is_admin()، وتدار من لوحة Supabase)
+       الصلاحية الحقيقي عبر is_admin()، ولا يكتب فيها إلا
+       حساب المالك الواحد عبر دوال owner_* على السيرفر)
      audit_log (سجل إجراءات الأدمن، إضافة وقراءة للأدمن فقط)
    الباكتات: avatars لصور البروفايل بمسار ثابت <user-id>/avatar.jpg،
    post-images لصور منشورات المجتمع تحت مجلد صاحبها،
@@ -132,6 +133,135 @@
        retained for rollback until the member deletes them.
      Optional moderation trigger: auto-hide a community post
        at three distinct open reports.
+
+   Owner admin-management migration (documented, additive only;
+   the interface calls these RPCs and nothing else, and shows a
+   plain failure until they exist, never a fake success).
+   Exactly one account, the site owner, may promote or demote
+   admins, directly from the dashboard. The address itself
+   never ships in the page: the server compares the SHA-256
+   fingerprint of the signed-in email, the same fingerprint
+   the interface uses only to decide whether to show the
+   section. A regular admin keeps every other power, but the
+   section never renders for him and every owner_* function
+   refuses him on the server. admin_emails must keep no
+   insert, update or delete policy for anon or authenticated;
+   these security-definer functions are its only writers.
+   Confirm profiles.role accepts 'member' before applying;
+   if its check uses another value, use that value instead.
+
+     create unique index if not exists admin_emails_email_key
+       on public.admin_emails (lower(email));
+
+     create or replace function public.is_site_owner()
+     returns boolean language sql stable security definer
+     set search_path = public as $$
+       select coalesce(
+         encode(sha256(convert_to(
+           lower(coalesce(auth.jwt()->>'email','')), 'UTF8')), 'hex')
+         = 'b7d8064b97012c97fea364d47884ea3de702d862f33f79cd9e125dc45e3c9f47',
+         false);
+     $$;
+
+     create or replace function public.owner_list_admins()
+     returns table(email text, full_name text, is_owner boolean)
+     language plpgsql stable security definer
+     set search_path = public as $$
+     begin
+       if not public.is_site_owner() then
+         raise exception 'owner_only';
+       end if;
+       return query
+         select a.email, p.full_name,
+           encode(sha256(convert_to(lower(a.email), 'UTF8')), 'hex')
+             = 'b7d8064b97012c97fea364d47884ea3de702d862f33f79cd9e125dc45e3c9f47'
+         from public.admin_emails a
+         left join auth.users u on lower(u.email) = lower(a.email)
+         left join public.profiles p on p.id = u.id
+         order by 3 desc, a.email;
+     end $$;
+
+     create or replace function public.owner_search_members(p_query text)
+     returns table(id uuid, email text, full_name text,
+                   is_admin boolean, is_owner boolean)
+     language plpgsql stable security definer
+     set search_path = public as $$
+     declare q text := lower(trim(coalesce(p_query, '')));
+     begin
+       if not public.is_site_owner() then
+         raise exception 'owner_only';
+       end if;
+       if length(q) < 2 then return; end if;
+       q := replace(replace(replace(q, '\', '\\'), '%', '\%'), '_', '\_');
+       return query
+         select u.id, u.email::text, p.full_name,
+           exists (select 1 from public.admin_emails a
+                   where lower(a.email) = lower(u.email)),
+           encode(sha256(convert_to(lower(u.email), 'UTF8')), 'hex')
+             = 'b7d8064b97012c97fea364d47884ea3de702d862f33f79cd9e125dc45e3c9f47'
+         from auth.users u
+         left join public.profiles p on p.id = u.id
+         where lower(u.email) like '%' || q || '%' escape '\'
+            or lower(coalesce(p.full_name, '')) like '%' || q || '%' escape '\'
+         order by u.email
+         limit 20;
+     end $$;
+
+     create or replace function public.owner_set_admin(
+       p_email text, p_make_admin boolean)
+     returns table(email text, is_admin boolean)
+     language plpgsql security definer
+     set search_path = public as $$
+     declare
+       target text := lower(trim(coalesce(p_email, '')));
+       target_id uuid;
+     begin
+       if not public.is_site_owner() then
+         raise exception 'owner_only';
+       end if;
+       select u.id into target_id
+         from auth.users u where lower(u.email) = target;
+       if target_id is null then
+         raise exception 'member_not_found';
+       end if;
+       if not p_make_admin
+          and encode(sha256(convert_to(target, 'UTF8')), 'hex')
+            = 'b7d8064b97012c97fea364d47884ea3de702d862f33f79cd9e125dc45e3c9f47' then
+         raise exception 'owner_locked';
+       end if;
+       if p_make_admin then
+         insert into public.admin_emails (email) values (target)
+           on conflict (lower(email)) do nothing;
+         update public.profiles set role = 'admin'
+           where id = target_id;
+       else
+         delete from public.admin_emails where lower(email) = target;
+         update public.profiles set role = 'member'
+           where id = target_id and role = 'admin';
+       end if;
+       return query select target, p_make_admin;
+     end $$;
+
+     revoke all on function public.is_site_owner() from public, anon;
+     revoke all on function public.owner_list_admins() from public, anon;
+     revoke all on function public.owner_search_members(text)
+       from public, anon;
+     revoke all on function public.owner_set_admin(text, boolean)
+       from public, anon;
+     grant execute on function public.is_site_owner() to authenticated;
+     grant execute on function public.owner_list_admins() to authenticated;
+     grant execute on function public.owner_search_members(text)
+       to authenticated;
+     grant execute on function public.owner_set_admin(text, boolean)
+       to authenticated;
+
+     -- The owner's own admin row, once, so his account holds
+     -- the dashboard he manages admins from:
+     insert into public.admin_emails (email)
+       select u.email from auth.users u
+       where encode(sha256(convert_to(lower(u.email), 'UTF8')), 'hex')
+         = 'b7d8064b97012c97fea364d47884ea3de702d862f33f79cd9e125dc45e3c9f47'
+       on conflict (lower(email)) do nothing;
    ================================================================ */
 var SUPABASE_URL = "https://vctgiixuxqjjklafenet.supabase.co";
 var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZjdGdpaXh1eHFqamtsYWZlbmV0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MDYwOTAsImV4cCI6MjExMjk4MjA5MH0.odheHdk7w5gZ4fyZJla28iR7boZcsMYq7nJxBQlOnsY";
@@ -166,6 +296,13 @@ var OWNER_EMAIL_HASHES = [
   "c7997c2a54e58881186bd608c357ed963d027de5eb4539279c6af8bd0f77d94e",
   "b7d8064b97012c97fea364d47884ea3de702d862f33f79cd9e125dc45e3c9f47"
 ];
+/* Admin management belongs to exactly one of those accounts:
+   only this fingerprint gets the owners section in the
+   dashboard, and the server owner_* functions accept only
+   this same account. The other owner address keeps the owner
+   badge and ordinary admin rights, never promote or demote. */
+var SITE_OWNER_EMAIL_HASH =
+  "b7d8064b97012c97fea364d47884ea3de702d862f33f79cd9e125dc45e3c9f47";
 /* Community is in private preview: only the owner, admins and
    accounts the server marks as testers (profiles.role or auth
    metadata role) see it. Everyone else sees a calm coming-soon
@@ -2416,6 +2553,14 @@ footer button.flink:hover{color:var(--gold-bright)}
             <span class="a-txt"><b data-i18n="adminActStats">الإحصائيات</b><span data-i18n="adminActStatsD">الزيارات والحسابات ومشتركو الإشعارات</span></span>
             <svg class="a-chev" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
           </button>
+          <!-- Owner only: rendered hidden and revealed solely for
+               the one owner account; the server refuses everyone
+               else regardless of what the page shows. -->
+          <button class="admin-action" type="button" data-admin-go="owners" id="adminOwnersBtn" hidden>
+            <span class="a-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg></span>
+            <span class="a-txt"><b data-i18n="adminActOwners">إدارة الملاك</b><span data-i18n="adminActOwnersD">ترقية حسابات لأدمن أو إزالتها، للمالك فقط</span></span>
+            <svg class="a-chev" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
         </div>
       </div>
 
@@ -2669,6 +2814,28 @@ footer button.flink:hover{color:var(--gold-bright)}
             </div>
           </section>
         </form>
+      </div>
+
+      <!-- Owner only: promote or demote admins. Every read and
+           write here is an owner_* server function that accepts
+           the one owner account and refuses everyone else. -->
+      <div data-pane="owners" hidden>
+        <form id="ownersSearchForm">
+          <section class="admin-step">
+            <div class="field">
+              <label for="ownersSearch" data-i18n="ownersSearchLabel">ابحث عن حساب مسجل</label>
+              <input id="ownersSearch" data-i18n-ph="ownersSearchPh" placeholder="البريد الإلكتروني أو الاسم" autocomplete="off">
+              <div class="hint" data-i18n="ownersSearchHint">اكتب حرفين على الأقل من البريد أو الاسم.</div>
+            </div>
+            <div class="admin-pane-actions">
+              <button class="btn gold" type="submit" id="ownersSearchBtn" data-i18n="ownersSearchBtn">بحث</button>
+            </div>
+          </section>
+        </form>
+        <h3 class="font-head" style="font-size:1.05rem;margin:24px 0 10px" data-i18n="ownersResultsTitle">نتائج البحث</h3>
+        <div id="ownersResults"></div>
+        <h3 class="font-head" style="font-size:1.05rem;margin:24px 0 10px" data-i18n="ownersCurrentTitle">الأدمن الحاليون</h3>
+        <div id="ownersCurrent"></div>
       </div>
     </div>
   </div>
@@ -3162,7 +3329,8 @@ ar:{
   fTitle:"عنوان الخبر", fCategory:"التصنيف", fVideo:"رابط فيديو يوتيوب (اختياري)", fBody:"نص الخبر",
   fBodyHint:"اترك سطرا فارغا بين الفقرات.", fImageUrl:"أو رابط صورة (اختياري)",
   fImageFile:"ارفع صورة من الجهاز", fPinned:"تثبيت الخبر أعلى قائمة الأخبار",
-  previewLabel:"معاينة قبل النشر", publishBtn:"نشر الخبر", updateBtn:"حفظ التعديل", resetBtn:"خبر جديد فارغ",
+  previewLabel:"معاينة قبل النشر", publishBtn:"نشر الخبر", publishingBtn:"جارٍ النشر...",
+  updateBtn:"حفظ التعديل", resetBtn:"خبر جديد فارغ",
   fStaffName:"الاسم الكامل", fStaffRole:"الفئة", fStaffTitle:"الدرجة أو المسمى", fStaffSpec:"التخصص",
   fStaffPhoto:"أو رابط صورة شخصية (اختياري)", addStaffBtn:"إضافة العضو",
   fLab:"المعمل", saveLabBtn:"حفظ صورة المعمل",
@@ -3277,6 +3445,8 @@ ar:{
   reportsCount:"{n} بلاغ مفتوح",
   adminCounts:"{p} خبر منشور · {r} بلاغ مفتوح",
   duplicateWarn:"يوجد خبر بنفس العنوان نشر خلال آخر يوم. راجع قبل النشر مرة أخرى.",
+  imageTypeFail:"الصورة لازم تكون JPG أو PNG أو WebP.",
+  imageSizeFail:"الصورة كبيرة جدا. اختر صورة أصغر من 8 ميجا.",
   homeEmptyTitle:"أخبار القسم في الطريق",
   homeEmptyText:"ستظهر أخبار قسم الفيزياء هنا قريبا. للتواصل مع القسم: physics@science.suez.edu.eg",
   labDescPending:"يضاف الوصف الرسمي للمعمل هنا فور وروده من القسم.",
@@ -3337,6 +3507,19 @@ ar:{
   adminHintDoc:"اكتب عنوان المستند وارفع ملف PDF، ثم انشره للتحميل.",
   adminHintModerate:"راجع البلاغات المفتوحة وأحدث منشورات المجتمع.",
   adminHintStats:"أرقام خاصة بالإدارة فقط، ولا تظهر للزوار أو الأعضاء.",
+  adminActOwners:"إدارة الملاك", adminActOwnersD:"ترقية حسابات لأدمن أو إزالتها، للمالك فقط",
+  adminHintOwners:"ابحث بالبريد أو الاسم، ورقّي الحساب لأدمن أو شيله. القسم ده للمالك بس.",
+  ownersSearchLabel:"ابحث عن حساب مسجل", ownersSearchPh:"البريد الإلكتروني أو الاسم",
+  ownersSearchBtn:"بحث", ownersResultsTitle:"نتائج البحث",
+  ownersCurrentTitle:"الأدمن الحاليون", ownersPromote:"ترقية لأدمن",
+  ownersDemote:"إزالة أدمن", ownersConfirmDemote:"تأكيد الإزالة؟",
+  ownersIsAdmin:"أدمن", ownersEmpty:"لا يوجد أدمن بعد.",
+  ownersNoResults:"لا توجد حسابات مطابقة. جرّب جزءا آخر من البريد أو الاسم.",
+  ownersSearchHint:"اكتب حرفين على الأقل من البريد أو الاسم.",
+  ownersLoading:"جارٍ التحميل...",
+  ownersPromoted:"تمت ترقية الحساب لأدمن.", ownersDemoted:"تمت إزالة صلاحية الأدمن من الحساب.",
+  ownersFail:"تعذر تنفيذ الطلب على السيرفر. حاول مرة أخرى بعد قليل.",
+  ownersNotFound:"الحساب ده مش مسجل على الموقع. لازم يسجل الأول وبعدين ترقيه.",
   stepPostTitle:"عنوان الخبر وتصنيفه", stepPostBody:"نص الخبر",
   stepPostImage:"صورة الخبر (اختيارية)", stepPostImageD:"ارفع صورة من جهازك، أو اتركها فارغة.",
   stepPostMore:"خيارات إضافية: رابط صورة أو فيديو",
@@ -3492,7 +3675,8 @@ en:{
   fTitle:"Post title", fCategory:"Category", fVideo:"YouTube video link (optional)", fBody:"Post text",
   fBodyHint:"Leave a blank line between paragraphs.", fImageUrl:"Or an image link (optional)",
   fImageFile:"Upload an image from your device", fPinned:"Pin at the top of the news list",
-  previewLabel:"Preview before publishing", publishBtn:"Publish post", updateBtn:"Save changes", resetBtn:"Clear form",
+  previewLabel:"Preview before publishing", publishBtn:"Publish post", publishingBtn:"Publishing...",
+  updateBtn:"Save changes", resetBtn:"Clear form",
   fStaffName:"Full name", fStaffRole:"Category", fStaffTitle:"Degree or title", fStaffSpec:"Specialisation",
   fStaffPhoto:"Or a personal photo link (optional)", addStaffBtn:"Add member",
   fLab:"Laboratory", saveLabBtn:"Save lab photo",
@@ -3607,6 +3791,8 @@ en:{
   reportsCount:"{n} open reports",
   adminCounts:"{p} published posts · {r} open reports",
   duplicateWarn:"A post with the same title was published within the last day. Review before publishing again.",
+  imageTypeFail:"The image must be JPG, PNG or WebP.",
+  imageSizeFail:"The image is too large. Choose one under 8 MB.",
   homeEmptyTitle:"Department news is on its way",
   homeEmptyText:"Physics Department news will appear here soon. Contact the department: physics@science.suez.edu.eg",
   labDescPending:"The approved laboratory description will be added here when supplied by the department.",
@@ -3667,6 +3853,19 @@ en:{
   adminHintDoc:"Write the document title, upload the PDF, then publish it for download.",
   adminHintModerate:"Review open reports and the latest community posts.",
   adminHintStats:"Numbers for the administration only, never shown to visitors or members.",
+  adminActOwners:"Manage admins", adminActOwnersD:"Promote accounts to admin or remove them, owner only",
+  adminHintOwners:"Search by email or name, then promote the account to admin or remove it. This section is for the owner only.",
+  ownersSearchLabel:"Search registered accounts", ownersSearchPh:"Email address or name",
+  ownersSearchBtn:"Search", ownersResultsTitle:"Search results",
+  ownersCurrentTitle:"Current admins", ownersPromote:"Promote to admin",
+  ownersDemote:"Remove admin", ownersConfirmDemote:"Confirm removal?",
+  ownersIsAdmin:"Admin", ownersEmpty:"No admins yet.",
+  ownersNoResults:"No matching accounts. Try another part of the email or name.",
+  ownersSearchHint:"Type at least two characters of the email or name.",
+  ownersLoading:"Loading...",
+  ownersPromoted:"The account is now an admin.", ownersDemoted:"Admin rights were removed from the account.",
+  ownersFail:"The server could not complete this request. Please try again shortly.",
+  ownersNotFound:"This account is not registered on the site. It must sign up first, then you can promote it.",
   stepPostTitle:"Post title and category", stepPostBody:"Post text",
   stepPostImage:"Post photo (optional)", stepPostImageD:"Upload a photo from your device, or leave it empty.",
   stepPostMore:"More options: photo link or video",
@@ -3914,7 +4113,8 @@ function refreshAdminFlag(){
          RLS let this account read. A profile role, a local
          variable or edited page code never grants the tools. */
       serverAdmin = !!(res && !res.error && res.data);
-      renderAuthArea(); renderForum();
+      adminFlagCheckedAt = Date.now();
+      renderAuthArea(); renderForum(); renderOwnerGate();
       loadShownStaffContacts();
       if(serverAdmin){ loadReports(); loadAdminStaffContacts(); if(!forumLoaded) loadForum(); }
       return serverAdmin;
@@ -3984,6 +4184,12 @@ var PROGRAMS = [
 var lang = document.documentElement.lang === "en" ? "en" : "ar";
 var currentPage = "home";
 var posts = [], staffMembers = [], labPhotos = {}, labOverrides = {}, dbLabs = [];
+/* The post currently open in the reader, plus short-lived local
+   proof of notifications just marked read. Opening a post and
+   its notification stay in sync through these (see the
+   notifications section): reading the post clears its bell
+   mark at once, and a stale list reload cannot bring it back. */
+var readerPostId = null, notifReadIds = {}, notifReadPostIds = {};
 var dbVideos = [], bylawsDoc = null;
 var forumPosts = [], forumReports = [], profiles = {};
 /* Exact per-post totals from the server count, plus the current
@@ -4020,6 +4226,7 @@ function pagerHtml(kind, pg){
 }
 function setPager(id, kind, pg){ var el = $(id); if(el) el.innerHTML = pagerHtml(kind, pg); }
 var currentUser = null, authMode = "signin", openTopicId = null, serverAdmin = false;
+var adminFlagCheckedAt = 0;
 var authResolved = false, forumLoaded = false, forumLoading = false, forumTryAt = 0;
 var pendingLikes = {}, likeSeq = {};
 var editingTopicId = null, topicImageRemoved = false, topicPreviewUrl = "";
@@ -4107,13 +4314,27 @@ function initials(name){
   var parts = String(name || "?").trim().split(/\s+/);
   return parts.slice(0,2).map(function(w){ return w.charAt(0); }).join("") || "?";
 }
-var ownerEmailCache = {}, ownerEmailPending = {};
+var ownerEmailCache = {}, ownerEmailPending = {}, siteOwnerEmailCache = {};
 function isOwnerEmail(email){
   if(!email) return false;
   var key = String(email).trim().toLowerCase();
   if(key in ownerEmailCache) return ownerEmailCache[key];
   checkOwnerEmail(key);
   return false;
+}
+/* The one account that may promote or demote admins. Display
+   gate only: the server owner_* functions check the same
+   fingerprint against the signed-in email and refuse everyone
+   else, regular admins included, whatever the page shows. */
+function isSiteOwnerEmail(email){
+  if(!email) return false;
+  var key = String(email).trim().toLowerCase();
+  if(key in siteOwnerEmailCache) return siteOwnerEmailCache[key];
+  checkOwnerEmail(key);
+  return false;
+}
+function isSiteOwner(){
+  return isAdmin(currentUser) && isSiteOwnerEmail(currentUser.email);
 }
 function checkOwnerEmail(key){
   if(ownerEmailPending[key] || !window.crypto || !crypto.subtle) return;
@@ -4122,7 +4343,9 @@ function checkOwnerEmail(key){
     var hex = Array.from(new Uint8Array(buf)).map(function(b){
       return b.toString(16).padStart(2, "0"); }).join("");
     ownerEmailCache[key] = OWNER_EMAIL_HASHES.indexOf(hex) !== -1;
+    siteOwnerEmailCache[key] = hex === SITE_OWNER_EMAIL_HASH;
     delete ownerEmailPending[key];
+    renderOwnerGate();
     if(ownerEmailCache[key]){
       renderAuthArea(); renderForum(); renderSettings();
       if(canSeeCommunity() && sb && !forumLoaded) loadForum();
@@ -4628,6 +4851,13 @@ function inlineRich(line){
 function openPost(id){
   var p = posts.filter(function(x){ return String(x.id) === String(id); })[0];
   if(!p || (p.published === false && !isAdmin(currentUser))) return;
+  /* Reading the full post, from anywhere (the read-more button,
+     a headline, prev/next, a related post, a deep link, a phone
+     notification or the bell list), marks this post's
+     notification read on the server right away and drops the
+     bell count in the same moment. */
+  readerPostId = p.id;
+  markPostNotificationsRead(p.id);
   $("#readerTitle").textContent = p.title;
   var cover = safeUrl(p.image_url);
   $("#readerMedia").innerHTML = cover
@@ -5537,7 +5767,7 @@ function closeOverlay(id){
   if(!el || !el.classList.contains("overlay")) return;
   el.classList.remove("open");
   if(!$$(".overlay.open").length) document.body.style.overflow = "";
-  if(id === "readerOverlay") $("#readerVideo").innerHTML = "";
+  if(id === "readerOverlay"){ $("#readerVideo").innerHTML = ""; readerPostId = null; }
   if(id === "topicOverlay") openTopicId = null;
 }
 var entered = false, returnPage = null, authRouteActive = false;
@@ -6268,6 +6498,8 @@ function signOut(){
     delete m.email; delete m.whatsapp; delete m.phone;
     delete m.office; delete m.office_hours; });
   clearNotifications();
+  clearOwnerAdminData();
+  closeOverlay("adminOverlay");
   myProfile = null; myProfileLoadedFor = null; prefsAppliedFor = null;
   returnPage = null;
   currentPage = "home";
@@ -6389,6 +6621,134 @@ function renderModeration(){
       + '</div></div>';
   }).join("") || '<p style="color:var(--muted)">' + esc(t("forumEmptyText")) + '</p>';
 }
+/* ---------- Owner only: manage admins ----------
+   The section renders for exactly one account, and every read
+   and write is an owner_* server function that checks that
+   same account against the signed-in email and refuses
+   everyone else, regular admins included. Nothing here writes
+   admin_emails directly, so editing the page cannot promote
+   anyone: at most it reveals buttons the server then rejects.
+   A promotion lands in admin_emails at once, so the promoted
+   account holds the same admin rights on its next server
+   check, with no site update and nobody else involved. */
+var ownerAdmins = [], ownerResults = [], ownerSearched = false;
+var ownerListState = "idle"; /* idle | loading | ready | fail */
+function renderOwnerGate(){
+  var btn = $("#adminOwnersBtn");
+  if(btn) btn.hidden = !isSiteOwner();
+  if(adminPane === "owners" && !isSiteOwner()) switchTab("home");
+}
+function clearOwnerAdminData(){
+  ownerAdmins = []; ownerResults = []; ownerSearched = false;
+  ownerListState = "idle";
+  var r = $("#ownersResults"), c = $("#ownersCurrent"), s = $("#ownersSearch");
+  if(r) r.innerHTML = "";
+  if(c) c.innerHTML = "";
+  if(s) s.value = "";
+  renderOwnerGate();
+}
+function ownerRowHtml(row, isCurrentList){
+  var email = String(row.email || "");
+  var name = row.full_name || email;
+  var badge = row.is_owner
+    ? ' <span class="chip gold">' + esc(t("ownerBadge")) + '</span>'
+    : (row.is_admin || isCurrentList
+        ? ' <span class="chip gold">' + esc(t("ownersIsAdmin")) + '</span>' : "");
+  var action = "";
+  if(!row.is_owner){
+    action = (row.is_admin || isCurrentList)
+      ? '<button class="btn danger small" type="button" data-owner-demote="' + esc(email)
+          + '" data-arm-text="' + esc(t("ownersConfirmDemote")) + '">'
+          + esc(t("ownersDemote")) + '</button>'
+      : '<button class="btn gold small" type="button" data-owner-promote="' + esc(email)
+          + '">' + esc(t("ownersPromote")) + '</button>';
+  }
+  return '<div class="manage-row"><div class="grow"><b>' + esc(name) + badge + '</b>'
+    + '<span dir="ltr" style="text-align:start">' + esc(email) + '</span></div>'
+    + (action ? '<div class="row-actions">' + action + '</div>' : '')
+    + '</div>';
+}
+function renderOwnerAdmins(){
+  var el = $("#ownersCurrent");
+  if(!el) return;
+  if(!isSiteOwner()){ el.innerHTML = ""; return; }
+  if(ownerListState === "loading"){
+    el.innerHTML = '<p style="color:var(--muted)">' + esc(t("ownersLoading")) + '</p>';
+    return;
+  }
+  if(ownerListState === "fail"){
+    el.innerHTML = '<p style="color:var(--muted)">' + esc(t("ownersFail")) + '</p>';
+    return;
+  }
+  el.innerHTML = ownerAdmins.length
+    ? ownerAdmins.map(function(r){ return ownerRowHtml(r, true); }).join("")
+    : '<p style="color:var(--muted)">' + esc(t("ownersEmpty")) + '</p>';
+}
+function renderOwnerResults(){
+  var el = $("#ownersResults");
+  if(!el) return;
+  if(!isSiteOwner() || !ownerSearched){ el.innerHTML = ""; return; }
+  el.innerHTML = ownerResults.length
+    ? ownerResults.map(function(r){ return ownerRowHtml(r, false); }).join("")
+    : '<p style="color:var(--muted)">' + esc(t("ownersNoResults")) + '</p>';
+}
+function loadOwnerAdmins(){
+  if(!isSiteOwner()){ renderOwnerAdmins(); return; }
+  if(!sb){ ownerListState = "fail"; renderOwnerAdmins(); return; }
+  ownerListState = "loading"; renderOwnerAdmins();
+  sb.rpc("owner_list_admins").then(function(res){
+    if(res.error || !res.data){
+      ownerListState = "fail"; renderOwnerAdmins(); return;
+    }
+    ownerAdmins = res.data;
+    ownerListState = "ready";
+    renderOwnerAdmins();
+  }).catch(function(){
+    ownerListState = "fail"; renderOwnerAdmins();
+  });
+}
+function searchOwnerMembers(){
+  if(!isSiteOwner() || !sb) return;
+  var q = ($("#ownersSearch").value || "").trim();
+  if(q.length < 2){ toast(t("ownersSearchHint")); return; }
+  var btn = $("#ownersSearchBtn");
+  if(btn) btn.disabled = true;
+  sb.rpc("owner_search_members", {p_query:q}).then(function(res){
+    if(btn) btn.disabled = false;
+    if(res.error || !res.data){ toast(t("ownersFail")); return; }
+    ownerResults = res.data;
+    ownerSearched = true;
+    renderOwnerResults();
+  }).catch(function(){
+    if(btn) btn.disabled = false;
+    toast(t("ownersFail"));
+  });
+}
+function setOwnerAdmin(email, makeAdmin, btn){
+  if(!isSiteOwner() || !sb || !email) return;
+  if(btn) btn.disabled = true;
+  sb.rpc("owner_set_admin", {p_email:email, p_make_admin:!!makeAdmin})
+    .then(function(res){
+      if(res.error){
+        if(btn) btn.disabled = false;
+        toast(String(res.error.message || "").indexOf("member_not_found") !== -1
+          ? t("ownersNotFound") : t("ownersFail"));
+        return;
+      }
+      toast(t(makeAdmin ? "ownersPromoted" : "ownersDemoted"));
+      logAudit(makeAdmin ? "admin.promote" : "admin.demote",
+        "admin_emails", null);
+      ownerResults.forEach(function(r){
+        if(String(r.email).toLowerCase() === String(email).toLowerCase())
+          r.is_admin = !!makeAdmin;
+      });
+      renderOwnerResults();
+      loadOwnerAdmins(); /* the list re-reads the server truth */
+    }).catch(function(){
+      if(btn) btn.disabled = false;
+      toast(t("ownersFail"));
+    });
+}
 var postPreviewFileUrl = "", postImageRemoved = false;
 function updatePreview(){
   var box = $("#postPreview");
@@ -6457,10 +6817,15 @@ var ADMIN_SECTIONS = {
   post:["adminActPost","adminHintPost"], manage:["adminActManage","adminHintManage"],
   video:["adminActVideo","adminHintVideo"], staff:["adminActStaff","adminHintStaff"],
   lab:["adminActLab","adminHintLab"], doc:["adminActDoc","adminHintDoc"],
-  moderate:["adminActModerate","adminHintModerate"], stats:["adminActStats","adminHintStats"]
+  moderate:["adminActModerate","adminHintModerate"], stats:["adminActStats","adminHintStats"],
+  owners:["adminActOwners","adminHintOwners"]
 };
 function switchTab(name){
   if(!isAdmin(currentUser)){ closeOverlay("adminOverlay"); return; }
+  /* The owners section exists for the one owner account only:
+     a regular admin never sees its button, and asking for the
+     pane directly lands back home. The server refuses him too. */
+  if(name === "owners" && !isSiteOwner()) name = "home";
   adminPane = ADMIN_SECTIONS[name] ? name : "home";
   $$("#adminOverlay [data-pane]").forEach(function(p){
     p.hidden = p.getAttribute("data-pane") !== adminPane;
@@ -6480,6 +6845,8 @@ function switchTab(name){
   if(adminPane === "stats") loadStats();
   if(adminPane === "manage") renderManage();
   if(adminPane === "staff") renderStaffManage();
+  if(adminPane === "owners"){ renderOwnerResults(); loadOwnerAdmins(); }
+  renderOwnerGate();
 }
 function openAdminPanel(){
   /* Interface guard only: the server decides every write. A
@@ -6494,7 +6861,7 @@ function confirmArm(btn){
     btn.setAttribute("data-armed", "1");
     var labelEl = btn.querySelector("[data-arm-label]") || btn;
     btn.dataset.old = labelEl.textContent;
-    labelEl.textContent = t("confirmDel");
+    labelEl.textContent = btn.getAttribute("data-arm-text") || t("confirmDel");
     setTimeout(function(){
       btn.removeAttribute("data-armed");
       if(btn.dataset.old) labelEl.textContent = btn.dataset.old;
@@ -7258,7 +7625,19 @@ $("#openAdminPanel").addEventListener("click", function(){
 $("#statsRefresh").addEventListener("click", loadStats);
 $("#adminOverlay").addEventListener("click", function(e){
   var go = e.target.closest("[data-admin-go]");
-  if(go) switchTab(go.getAttribute("data-admin-go"));
+  if(go){ switchTab(go.getAttribute("data-admin-go")); return; }
+  var promote = e.target.closest("[data-owner-promote]");
+  if(promote){
+    setOwnerAdmin(promote.getAttribute("data-owner-promote"), true, promote);
+    return;
+  }
+  var demote = e.target.closest("[data-owner-demote]");
+  if(demote && confirmArm(demote))
+    setOwnerAdmin(demote.getAttribute("data-owner-demote"), false, demote);
+});
+$("#ownersSearchForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  searchOwnerMembers();
 });
 $("#adminBack").addEventListener("click", function(){ switchTab("home"); });
 ["postTitle","postBody","postImageUrl","postCategory","postPinned","postFeatured"].forEach(function(id){
@@ -7291,14 +7670,28 @@ $("#postImageRemove").addEventListener("click", function(){
 $("#postForm").addEventListener("submit", function(e){
   e.preventDefault();
   if(!sb || !isAdmin(currentUser)){ toast(t("serverNotReady")); return; }
-  var postBtn = $("#postSubmit"); postBtn.disabled = true;
+  var id = $("#postId").value;
+  var title = $("#postTitle").value.trim().slice(0, 300);
+  /* Duplicate warning before any upload, so a doctor who taps
+     publish again never waits for the same image twice. */
+  if(!id && posts.some(function(x){
+    return x.title === title
+      && Date.now() - new Date(x.created_at).getTime() < 86400000;
+  }) && $("#postForm").getAttribute("data-dup-warned") !== title){
+    $("#postForm").setAttribute("data-dup-warned", title);
+    toast(t("duplicateWarn"));
+    return;
+  }
+  var postBtn = $("#postSubmit");
+  postBtn.disabled = true;
+  postBtn.textContent = t("publishingBtn");
   (postImageRemoved
     ? Promise.resolve("")
     : imageFromInputs($("#postImageFile"), $("#postImageUrl"), "news-images")
   ).then(function(imageUrl){
     var vidId = youtubeId($("#postVideo").value.trim());
     var row = {
-      title: $("#postTitle").value.trim().slice(0, 300),
+      title: title,
       body: $("#postBody").value.trim().slice(0, 20000),
       category: CATEGORIES.some(function(c){ return c.key === $("#postCategory").value; })
         ? $("#postCategory").value : CATEGORIES[0].key,
@@ -7309,17 +7702,7 @@ $("#postForm").addEventListener("submit", function(e){
       published: true,
       author_id: currentUser.id
     };
-    var id = $("#postId").value;
     if(id) delete row.published; /* an edit keeps the archived/published state */
-    if(!id && posts.some(function(x){
-      return x.title === row.title
-        && Date.now() - new Date(x.created_at).getTime() < 86400000;
-    }) && $("#postForm").getAttribute("data-dup-warned") !== row.title){
-      $("#postForm").setAttribute("data-dup-warned", row.title);
-      postBtn.disabled = false;
-      toast(t("duplicateWarn"));
-      return Promise.resolve(null);
-    }
     function saveRow(r){
       return id ? sb.from("posts").update(r).eq("id", id)
         : sb.from("posts").insert(r).select("id").single();
@@ -7349,7 +7732,12 @@ $("#postForm").addEventListener("submit", function(e){
       clearPostDraft();
       resetPostForm(); loadNews(); switchTab("manage");
     });
-  }).catch(function(){ postBtn.disabled = false; toast(t("saveFail")); });
+  }).catch(function(err){
+    postBtn.disabled = false;
+    postBtn.textContent = t(id ? "updateBtn" : "publishBtn");
+    toast(t(err && err.message === "type" ? "imageTypeFail"
+      : err && err.message === "size" ? "imageSizeFail" : "saveFail"));
+  });
 });
 function staffPhotoPreviewHtml(){
   var id = $("#staffId").value;
@@ -7886,8 +8274,12 @@ document.addEventListener("scroll", function(e){
    In-site: one notifications row per registered member per new
    post, written by the send-news-notification server function;
    RLS shows each member only his own. The bell badge counts
-   unread, tapping a notification opens the post and marks it
-   read. Realtime inserts update the badge live when the table
+   unread, and the two directions stay in sync: tapping a
+   notification opens the post and clears its mark, and opening
+   the full post from anywhere marks its notification read on
+   the server at once, dropping the badge and updating the list
+   in the same moment (openPost calls markPostNotificationsRead).
+   Realtime inserts update the badge live when the table
    is in the realtime publication, and a throttled refresh on
    returning to the tab covers the rest, so it stays light.
    Push: explicit opt-in only, after sign-in (banner, bell list
@@ -7895,7 +8287,7 @@ document.addEventListener("scroll", function(e){
    re-asked automatically; Settings always shows the state and
    can stop push for this device. */
 var notifications = [], notifUnread = 0, notifChannel = null;
-var notifLoadedAt = 0, notifLoading = false;
+var notifLoadedAt = 0, notifLoading = false, notifReloadQueued = false;
 var pushState = "unknown"; /* on | off | denied | unsupported */
 /* Notifications are ON by default for every registered member,
    from sign-up, with no choice needed. The only control is the
@@ -7972,7 +8364,13 @@ function loadNotifications(force){
     return Promise.resolve();
   }
   if(!sb || !currentUser){ renderNotifBadge(); return Promise.resolve(); }
-  if(notifLoading) return Promise.resolve();
+  if(notifLoading){
+    /* A forced resync (for example right after marking a post
+       read) is queued, never dropped, so the badge and list
+       always settle on the server truth. */
+    if(force) notifReloadQueued = true;
+    return Promise.resolve();
+  }
   if(!force && Date.now() - notifLoadedAt < 45000) return Promise.resolve();
   notifLoading = true;
   var uid = currentUser.id;
@@ -7981,17 +8379,40 @@ function loadNotifications(force){
     .eq("user_id", uid)
     .order("created_at", {ascending:false}).range(0, 49))
     .then(function(res){
-      notifLoading = false;
-      if(!currentUser || currentUser.id !== uid) return;
-      if(!res.error && res.data){
-        notifications = res.data;
-        notifUnread = notifications.filter(function(n){ return !n.is_read; }).length;
-        notifLoadedAt = Date.now();
+      var readerNeedsRead = false;
+      if(currentUser && currentUser.id === uid){
+        if(!res.error && res.data){
+          var now = Date.now();
+          res.data.forEach(function(n){
+            /* A reload that started before a mark-read landed
+               must not resurrect the unread mark the member
+               just cleared by reading the post. */
+            var justRead =
+              (notifReadIds[String(n.id)] && now - notifReadIds[String(n.id)] < 90000)
+              || (n.post_id != null && notifReadPostIds[String(n.post_id)]
+                  && now - notifReadPostIds[String(n.post_id)] < 90000);
+            if(!n.is_read && readerPostId != null && n.post_id != null
+                && String(n.post_id) === String(readerPostId))
+              readerNeedsRead = true;
+            if(justRead) n.is_read = true;
+          });
+          notifications = res.data;
+          notifUnread = notifications.filter(function(n){ return !n.is_read; }).length;
+          notifLoadedAt = Date.now();
+        }
+        /* Table not applied yet: quiet empty state, never an error
+           in the member's face, and the rest of the site is fine. */
+        renderNotifBadge(); renderNotifList();
       }
-      /* Table not applied yet: quiet empty state, never an error
-         in the member's face, and the rest of the site is fine. */
-      renderNotifBadge(); renderNotifList();
-    }).catch(function(){ notifLoading = false; });
+      notifLoading = false;
+      /* Signed in, or notified, while the post is already open
+         in the reader: he is reading it, so clear its mark. */
+      if(readerNeedsRead) markPostNotificationsRead(readerPostId);
+      if(notifReloadQueued){ notifReloadQueued = false; loadNotifications(true); }
+    }).catch(function(){
+      notifLoading = false;
+      if(notifReloadQueued){ notifReloadQueued = false; loadNotifications(true); }
+    });
 }
 function subscribeNotifChannel(){
   if(!sb || !currentUser || notifChannel || !notifEnabled()) return;
@@ -8004,11 +8425,18 @@ function subscribeNotifChannel(){
           if(!notifEnabled()) return;
           var n = payload && payload.new;
           if(!n || notifications.some(function(x){ return String(x.id) === String(n.id); })) return;
+          /* Arriving while its post is open in the reader: he is
+             already reading it, so it lands read, with no badge
+             bump and no toast, and the server row follows. */
+          var readingThisPost = n.post_id != null && readerPostId != null
+            && String(n.post_id) === String(readerPostId);
+          if(readingThisPost) n.is_read = true;
           notifications.unshift(n);
           if(!n.is_read) notifUnread++;
           notifLoadedAt = Date.now();
           renderNotifBadge(); renderNotifList();
-          if(document.visibilityState === "visible")
+          if(readingThisPost) markPostNotificationsRead(n.post_id);
+          else if(document.visibilityState === "visible")
             toast(t("notifNewNews") + ": " + String(n.title || "").slice(0, 80));
         })
       .subscribe();
@@ -8016,6 +8444,7 @@ function subscribeNotifChannel(){
 }
 function clearNotifications(){
   notifications = []; notifUnread = 0; notifLoadedAt = 0;
+  notifReadIds = {}; notifReadPostIds = {}; notifReloadQueued = false;
   pushBannerDismissed = false; pushOptedOut = false;
   if(notifChannel && sb){ try{ sb.removeChannel(notifChannel); }catch(e){} }
   notifChannel = null;
@@ -8023,6 +8452,11 @@ function clearNotifications(){
   renderNotifBadge(); renderNotifList(); renderPushUI();
 }
 function onAuthUserChanged(){
+  /* Read marks belong to one account only; a new sign-in starts
+     clean so one member's reading never clears another's bell.
+     Owner admin data likewise never survives an account change. */
+  notifReadIds = {}; notifReadPostIds = {};
+  clearOwnerAdminData();
   if(currentUser){
     renderNotifBadge();
     if(notifEnabled()){
@@ -8035,16 +8469,71 @@ function onAuthUserChanged(){
     clearNotifications();
   }
 }
+function rememberNotifRead(n){
+  if(!n) return;
+  if(n.id != null) notifReadIds[String(n.id)] = Date.now();
+  if(n.post_id != null) notifReadPostIds[String(n.post_id)] = Date.now();
+}
+/* Persist a mark-read on the server and keep the bell honest:
+   the local badge and list already moved in the same moment as
+   the tap, this writes the row (or rows) at once, retries once
+   on a network hiccup, and resyncs from the server whenever
+   the rows actually changed differ from what the screen showed
+   (a notification not loaded yet, or read on another device),
+   so the mark never silently comes back or stays stuck. */
+function persistNotifRead(makeQuery, localChanged){
+  if(!sb || !currentUser) return;
+  var uid = currentUser.id;
+  var attempt = function(triesLeft){
+    makeQuery(uid).then(function(res){
+      if(!currentUser || currentUser.id !== uid) return;
+      if(res && res.error) throw res.error;
+      var updated = res && res.data ? res.data.length : localChanged;
+      if(updated !== localChanged) loadNotifications(true);
+    }).catch(function(){
+      if(!currentUser || currentUser.id !== uid) return;
+      if(triesLeft > 0) setTimeout(function(){ attempt(triesLeft - 1); }, 1500);
+      else loadNotifications(true);
+    });
+  };
+  attempt(1);
+}
 function markNotifRead(n){
-  if(!n || n.is_read || !notifEnabled()) return;
+  if(!n || !notifEnabled()) return;
+  rememberNotifRead(n);
+  if(n.is_read) return;
   n.is_read = true;
   notifUnread = Math.max(0, notifUnread - 1);
   renderNotifBadge(); renderNotifList();
-  if(sb && currentUser){
-    sb.from("notifications").update({is_read:true})
-      .eq("id", n.id).eq("user_id", currentUser.id)
-      .then(function(){}).catch(function(){});
+  var nid = n.id;
+  persistNotifRead(function(uid){
+    return sb.from("notifications").update({is_read:true})
+      .eq("id", nid).eq("user_id", uid).eq("is_read", false).select("id");
+  }, 1);
+}
+/* The other direction: the full post was opened, from anywhere,
+   so every notification for that post is read now. The badge
+   drops and the list updates in the same moment, and the
+   server update is keyed by post, so it also clears a
+   notification the list has not loaded yet. */
+function markPostNotificationsRead(postId){
+  if(postId == null || !currentUser) return;
+  notifReadPostIds[String(postId)] = Date.now();
+  var changed = 0;
+  (notifications || []).forEach(function(n){
+    if(n.post_id != null && String(n.post_id) === String(postId)){
+      rememberNotifRead(n);
+      if(!n.is_read){ n.is_read = true; changed++; }
+    }
+  });
+  if(changed){
+    notifUnread = Math.max(0, notifUnread - changed);
+    renderNotifBadge(); renderNotifList();
   }
+  persistNotifRead(function(uid){
+    return sb.from("notifications").update({is_read:true})
+      .eq("user_id", uid).eq("post_id", postId).eq("is_read", false).select("id");
+  }, changed);
 }
 function openPostById(id){
   if(!id) return;
@@ -8532,14 +9021,14 @@ $("#notifBtn").addEventListener("click", function(){
 });
 $("#notifMarkAll").addEventListener("click", function(){
   if(!currentUser || !notifUnread || !notifEnabled()) return;
-  notifications.forEach(function(n){ n.is_read = true; });
+  var changed = notifUnread;
+  notifications.forEach(function(n){ rememberNotifRead(n); n.is_read = true; });
   notifUnread = 0;
   renderNotifBadge(); renderNotifList();
-  if(sb){
-    sb.from("notifications").update({is_read:true})
-      .eq("user_id", currentUser.id).eq("is_read", false)
-      .then(function(){}).catch(function(){});
-  }
+  persistNotifRead(function(uid){
+    return sb.from("notifications").update({is_read:true})
+      .eq("user_id", uid).eq("is_read", false).select("id");
+  }, changed);
 });
 $("#notifList").addEventListener("click", function(e){
   var item = e.target.closest("[data-notif-id]");
@@ -8548,7 +9037,12 @@ $("#notifList").addEventListener("click", function(e){
     return String(x.id) === item.getAttribute("data-notif-id");
   })[0];
   if(!n) return;
-  markNotifRead(n);
+  /* Clear the mark at once, duplicates for the same post
+     included, then open the post; openPost marks it read again
+     on arrival, so both directions agree even if the post
+     itself is gone. */
+  if(n.post_id) markPostNotificationsRead(n.post_id);
+  else markNotifRead(n);
   closeOverlay("notifOverlay");
   if(n.post_id) openPostById(n.post_id);
   else goPage("news");
@@ -8589,8 +9083,12 @@ document.addEventListener("click", function(e){
   }
 });
 document.addEventListener("visibilitychange", function(){
-  if(document.visibilityState === "visible" && currentUser && notifEnabled())
-    loadNotifications(false);
+  if(document.visibilityState !== "visible" || !currentUser) return;
+  if(notifEnabled()) loadNotifications(false);
+  /* A promotion or demotion by the owner takes effect here
+     without signing out: returning to the tab rechecks the
+     server admin list, at most once a minute. */
+  if(Date.now() - adminFlagCheckedAt > 60000) refreshAdminFlag();
 });
 if("serviceWorker" in navigator){
   navigator.serviceWorker.addEventListener("message", function(e){
