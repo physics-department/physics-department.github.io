@@ -596,10 +596,36 @@ nav.main button.active{background:var(--navy);color:#fff}
 @media(min-width:900px){.featured{grid-template-columns:1.1fr .9fr}.featured .thumb,.featured .thumb-ph{height:100%;min-height:330px;aspect-ratio:auto}}
 .video-grid{display:grid;gap:20px}
 @media(min-width:820px){.video-grid{grid-template-columns:repeat(2,1fr)}}
-.video-card{overflow:hidden}
-.video-card .ratio{aspect-ratio:16/9;background:#000}
+.video-card{overflow:hidden;display:flex;flex-direction:column;transition:transform .18s,border-color .18s}
+.video-card:hover{transform:translateY(-3px);border-color:var(--gold)}
+.video-card .body{padding:18px 18px 14px;display:flex;flex-direction:column;gap:8px}
+.video-card h3{font-size:1.18rem;font-weight:800}
+.video-desc{color:var(--muted);font-size:.96rem;margin:0;white-space:pre-line;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.video-card .ratio{aspect-ratio:16/9;margin:auto 14px 14px;border-radius:14px;overflow:hidden;
+  background:linear-gradient(140deg,var(--navy),var(--sky));position:relative}
 .video-card iframe{width:100%;height:100%;border:0;display:block}
-.video-card .body{padding:16px 18px}
+.play-cover{width:100%;height:100%;border:0;padding:0;background:transparent;cursor:pointer;
+  position:relative;display:block;color:#fff;font-family:inherit}
+.play-cover>img{width:100%;height:100%;object-fit:cover;opacity:.9}
+.play-cover::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(8,26,51,.05),rgba(8,26,51,.42))}
+.playlist-art{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  color:rgba(227,197,101,.55);
+  background:radial-gradient(420px 200px at 50% -40px,rgba(227,197,101,.35),transparent 65%),
+    linear-gradient(140deg,var(--navy),var(--sky))}
+.play-badge{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:11px}
+.play-circle{width:64px;height:64px;border-radius:50%;flex:none;
+  background:linear-gradient(160deg,var(--gold-bright),var(--gold));color:#241a02;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 12px 28px rgba(0,0,0,.38);transition:transform .18s}
+.play-cover:hover .play-circle,.play-cover:focus-visible .play-circle{transform:scale(1.08)}
+.play-cover:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.play-label{font-family:"Cairo",sans-serif;font-weight:800;font-size:.92rem;
+  background:rgba(8,26,51,.82);color:#fff;padding:4px 16px;border-radius:999px}
+@media(prefers-reduced-motion:reduce){.video-card,.play-circle{transition:none}
+  .video-card:hover,.play-cover:hover .play-circle{transform:none}}
 
 /* ---------- Head / vision / staff / labs / about / contact ---------- */
 .head-card{display:grid;gap:22px;padding:28px;align-items:center}
@@ -2264,7 +2290,7 @@ footer button.flink:hover{color:var(--gold-bright)}
     <div class="sec-head">
       <div>
         <h2><span class="bar"></span><span data-i18n="videosTitle">فيديوهات القسم</span></h2>
-        <p data-i18n="videosSub">تسجيلات الفعاليات والمحاضرات والأنشطة التي ينشرها القسم.</p>
+        <p data-i18n="videosSub">تسجيلات الفعاليات والمحاضرات والأنشطة وقوائم التشغيل التي ينشرها القسم، وتشتغل هنا داخل الموقع.</p>
       </div>
     </div>
     <div class="video-grid" id="videoGrid"></div>
@@ -2667,7 +2693,7 @@ footer button.flink:hover{color:var(--gold-bright)}
                   <input id="postImageUrl" dir="ltr" style="text-align:left" placeholder="https://...">
                 </div>
                 <div class="field">
-                  <label for="postVideo" data-i18n="fVideo">رابط فيديو يوتيوب (اختياري)</label>
+                  <label for="postVideo" data-i18n="fVideo">رابط فيديو أو قائمة تشغيل يوتيوب (اختياري)</label>
                   <input id="postVideo" dir="ltr" style="text-align:left" placeholder="https://www.youtube.com/watch?v=...">
                 </div>
               </div>
@@ -2713,17 +2739,24 @@ footer button.flink:hover{color:var(--gold-bright)}
         <form id="videoForm">
           <section class="admin-step">
             <div class="field">
-              <label for="videoTitle" data-i18n="fVideoTitle">عنوان الفيديو</label>
-              <input id="videoTitle" required maxlength="200">
+              <label for="videoTitle" data-i18n="fVideoTitle">عنوان الفيديو أو قائمة التشغيل</label>
+              <input id="videoTitle" required maxlength="200" data-i18n-ph="videoTitlePh" placeholder="مثال: الاحتفال السنوي لقسم الفيزياء">
             </div>
             <div class="field">
-              <label for="videoUrl" data-i18n="fVideoOnly">رابط فيديو يوتيوب</label>
-              <input id="videoUrl" required dir="ltr" style="text-align:left" placeholder="https://www.youtube.com/watch?v=...">
-              <div class="hint" data-i18n="fVideoHint">الصق الرابط بأي صورة، وسيتعرف النظام على الفيديو.</div>
+              <label for="videoDesc" data-i18n="fVideoDesc">وصف قصير يظهر تحت العنوان (اختياري)</label>
+              <textarea id="videoDesc" maxlength="1000" style="min-height:96px" data-i18n-ph="videoDescPh" placeholder="مثال: تسجيل كامل لاحتفال القسم وتكريم أوائل الطلاب."></textarea>
             </div>
-            <div id="videoPreview"></div>
+            <div class="field">
+              <label for="videoUrl" data-i18n="fVideoOnly">رابط فيديو أو قائمة تشغيل يوتيوب</label>
+              <input id="videoUrl" required dir="ltr" style="text-align:left" placeholder="https://www.youtube.com/watch?v=...">
+              <div class="hint" data-i18n="fVideoHint">الصق رابط الفيديو أو رابط قائمة التشغيل بأي صورة، وسيتعرف النظام عليه ويشغله داخل الموقع.</div>
+            </div>
+            <div class="field">
+              <label data-i18n="previewLabel">معاينة قبل النشر</label>
+              <div id="videoPreview" class="preview-box"></div>
+            </div>
             <div class="admin-pane-actions">
-              <button class="btn gold" type="submit" data-i18n="publishVideoBtn">نشر الفيديو</button>
+              <button class="btn gold" type="submit" id="videoSubmit" data-i18n="publishVideoBtn">نشر الفيديو</button>
             </div>
           </section>
         </form>
@@ -3310,7 +3343,9 @@ ar:{
   viewAll:"عرض الكل", aboutMore:"عن القسم والبرامج",
   newsTitle:"أخبار القسم", newsSub:"أحدث ما يصدر عن قسم الفيزياء من أخبار وفعاليات وإعلانات رسمية.",
   searchPh:"ابحث في الأخبار", staffSearchPh:"ابحث بالاسم أو التخصص", forumSearchPh:"ابحث في المجتمع",
-  videosTitle:"فيديوهات القسم", videosSub:"تسجيلات الفعاليات والمحاضرات والأنشطة التي ينشرها القسم.",
+  videosTitle:"فيديوهات القسم", videosSub:"تسجيلات الفعاليات والمحاضرات والأنشطة وقوائم التشغيل التي ينشرها القسم، وتشتغل هنا داخل الموقع.",
+  videoKind:"فيديو", playlistKind:"قائمة تشغيل",
+  playVideo:"تشغيل الفيديو", playPlaylist:"تشغيل قائمة التشغيل",
   headTitle:"كلمة رئيس القسم", headName:"الأستاذ الدكتور وليد السيد محمود", headRole:"رئيس قسم الفيزياء",
   headText:"يرحب قسم الفيزياء بطلابه وباحثيه وزواره في موقعه، حيث تجدون أخبار القسم وفعالياته وإنجازاته، والتعريف ببرامجه الدراسية ومعامله وهيئة تدريسه. يعمل القسم على تقديم دراسة متقدمة توازي المعايير العالمية، وتشجيع التميز العلمي والابتكار، وخدمة البيئة والمجتمع.",
   visionTitle:"الرؤية",
@@ -3409,7 +3444,7 @@ ar:{
   openReports:"بلاغات مفتوحة", recentTopics:"أحدث منشورات المجتمع",
   noReports:"لا توجد بلاغات مفتوحة، المجتمع هادئ.",
   dismissReport:"إغلاق البلاغ", reportBy:"بلاغ من", reportOnPost:"على منشور", reportOnComment:"على تعليق",
-  fTitle:"عنوان الخبر", fCategory:"التصنيف", fVideo:"رابط فيديو يوتيوب (اختياري)", fBody:"نص الخبر",
+  fTitle:"عنوان الخبر", fCategory:"التصنيف", fVideo:"رابط فيديو أو قائمة تشغيل يوتيوب (اختياري)", fBody:"نص الخبر",
   fBodyHint:"اترك سطرا فارغا بين الفقرات.", fImageUrl:"أو رابط صورة (اختياري)",
   fImageFile:"ارفع صورة من الجهاز", fPinned:"تثبيت الخبر أعلى قائمة الأخبار",
   previewLabel:"معاينة قبل النشر", publishBtn:"نشر الخبر", publishingBtn:"جارٍ النشر...",
@@ -3507,10 +3542,14 @@ ar:{
   adminSegPublish:"النشر", adminSegModerate:"الإشراف",
   tabVideo:"فيديو جديد", tabDoc:"مستند رسمي",
   fFeatured:"خبر مميز في الصفحة الرئيسية",
-  fPinnedShort:"مثبت", fVideoTitle:"عنوان الفيديو",
-  fVideoHint:"الصق الرابط بأي صورة، وسيتعرف النظام على الفيديو.",
+  fPinnedShort:"مثبت", fVideoTitle:"عنوان الفيديو أو قائمة التشغيل",
+  fVideoDesc:"وصف قصير يظهر تحت العنوان (اختياري)",
+  videoTitlePh:"مثال: الاحتفال السنوي لقسم الفيزياء",
+  videoDescPh:"مثال: تسجيل كامل لاحتفال القسم وتكريم أوائل الطلاب.",
+  videoPreviewEmpty:"اكتب العنوان والصق رابط يوتيوب، وهتظهر هنا المعاينة زي ما هتظهر في صفحة الفيديوهات بالظبط.",
+  fVideoHint:"الصق رابط الفيديو أو رابط قائمة التشغيل بأي صورة، وسيتعرف النظام عليه ويشغله داخل الموقع.",
   publishVideoBtn:"نشر الفيديو", videoPublished:"تم نشر الفيديو بنجاح.",
-  videoInvalid:"رابط اليوتيوب غير صحيح، تأكد منه وحاول مرة أخرى.",
+  videoInvalid:"رابط اليوتيوب غير صحيح، تأكد إنه رابط فيديو أو قائمة تشغيل وحاول مرة أخرى.",
   fDocTitle:"عنوان المستند", docTitlePh:"مثال: لائحة قسم الفيزياء",
   fDocFile:"ملف PDF (حتى 20 ميجا)", publishDocBtn:"رفع المستند ونشره",
   docPublished:"تم رفع المستند ونشره بنجاح.", docInvalid:"المستند يجب أن يكون PDF وحجمه حتى 20 ميجا.",
@@ -3576,7 +3615,7 @@ ar:{
   adminHomeSub:"اختر إجراء واحدا، وكل خطوة هتظهر لوحدها بشكل بسيط.",
   adminActPost:"إضافة خبر جديد", adminActPostD:"عنوان ونص وصورة، ثم معاينة ونشر",
   adminActManage:"الأخبار المنشورة", adminActManageD:"تعديل أو تثبيت أو أرشفة أو حذف",
-  adminActVideo:"إضافة فيديو", adminActVideoD:"فيديو من يوتيوب يظهر في صفحة الفيديوهات",
+  adminActVideo:"إضافة فيديو", adminActVideoD:"فيديو أو قائمة تشغيل يوتيوب تظهر في صفحة الفيديوهات",
   adminActStaff:"هيئة التدريس", adminActStaffD:"إضافة عضو أو تعديل بياناته وصورته",
   adminActLab:"صور المعامل", adminActLabD:"تغيير صورة أي معمل من معامل القسم",
   adminActDoc:"المستندات الرسمية", adminActDocD:"رفع لائحة أو مستند PDF للتحميل",
@@ -3584,7 +3623,7 @@ ar:{
   adminActStats:"الإحصائيات", adminActStatsD:"الزيارات والحسابات ومشتركو الإشعارات",
   adminHintPost:"أربع خطوات بسيطة: العنوان، النص، الصورة، ثم المعاينة والنشر.",
   adminHintManage:"كل خبر منشور هنا، وتقدر تعدله أو تثبته أو تأرشفه أو تحذفه.",
-  adminHintVideo:"اكتب عنوان الفيديو والصق رابط يوتيوب، ثم انشر.",
+  adminHintVideo:"اكتب العنوان والوصف، والصق رابط الفيديو أو قائمة التشغيل، وراجع المعاينة ثم انشر.",
   adminHintStaff:"البيانات الأساسية أولا، وبعدها بيانات الاتصال ومفاتيح إظهارها.",
   adminHintLab:"اختر المعمل وارفع صورته الجديدة، ثم احفظ.",
   adminHintDoc:"اكتب عنوان المستند وارفع ملف PDF، ثم انشره للتحميل.",
@@ -3636,7 +3675,7 @@ ar:{
   fNotifyD:"يوصل إشعار لكل المسجلين على الموقع. أوقفه لو الخبر مش عاجل.",
   fFeaturedD:"يظهر كخبر رئيسي كبير في أول الموقع وأعلى صفحة الأخبار.",
   fPinnedD:"يفضل الخبر في الأول حتى لو نزلت أخبار أحدث منه.",
-  fVideoOnly:"رابط فيديو يوتيوب",
+  fVideoOnly:"رابط فيديو أو قائمة تشغيل يوتيوب",
   stepStaffBasic:"البيانات الأساسية",
   stepStaffMore:"خيارات إضافية: رابط صورة ونبذة قصيرة",
   stepLabMore:"أو استخدم رابط صورة",
@@ -3681,7 +3720,9 @@ en:{
   viewAll:"View all", aboutMore:"About and programmes",
   newsTitle:"Department news", newsSub:"The latest news, events and official announcements from the Physics Department.",
   searchPh:"Search the news", staffSearchPh:"Search by name or specialisation", forumSearchPh:"Search the community",
-  videosTitle:"Department videos", videosSub:"Recordings of department events, lectures and activities.",
+  videosTitle:"Department videos", videosSub:"Recordings of department events, lectures, activities and playlists, played here inside the site.",
+  videoKind:"Video", playlistKind:"Playlist",
+  playVideo:"Play video", playPlaylist:"Play playlist",
   headTitle:"Head of Department", headName:"Prof. Waleed Elsayed Mahmoud", headRole:"Head of the Physics Department",
   headText:"The Physics Department welcomes its students, researchers and visitors to its website, where you will find department news, events and achievements, along with its study programmes, laboratories and staff. The department works to offer advanced study matching international standards, encourage scientific excellence and innovation, and serve the environment and society.",
   visionTitle:"Vision",
@@ -3780,7 +3821,7 @@ en:{
   openReports:"Open reports", recentTopics:"Latest community posts",
   noReports:"No open reports. The community is calm.",
   dismissReport:"Close report", reportBy:"Reported by", reportOnPost:"on a post", reportOnComment:"on a comment",
-  fTitle:"Post title", fCategory:"Category", fVideo:"YouTube video link (optional)", fBody:"Post text",
+  fTitle:"Post title", fCategory:"Category", fVideo:"YouTube video or playlist link (optional)", fBody:"Post text",
   fBodyHint:"Leave a blank line between paragraphs.", fImageUrl:"Or an image link (optional)",
   fImageFile:"Upload an image from your device", fPinned:"Pin at the top of the news list",
   previewLabel:"Preview before publishing", publishBtn:"Publish post", publishingBtn:"Publishing...",
@@ -3878,10 +3919,14 @@ en:{
   adminSegPublish:"Publishing", adminSegModerate:"Moderation",
   tabVideo:"New video", tabDoc:"Official document",
   fFeatured:"Featured story on the home page",
-  fPinnedShort:"Pinned", fVideoTitle:"Video title",
-  fVideoHint:"Paste the link in any shape and the system will recognise the video.",
+  fPinnedShort:"Pinned", fVideoTitle:"Video or playlist title",
+  fVideoDesc:"Short description under the title (optional)",
+  videoTitlePh:"Example: Physics Department annual celebration",
+  videoDescPh:"Example: Full recording of the department celebration and top students awards.",
+  videoPreviewEmpty:"Write the title and paste a YouTube link, and the preview will appear here exactly as on the Videos page.",
+  fVideoHint:"Paste a video link or a playlist link in any shape. The system recognises it and plays it inside the site.",
   publishVideoBtn:"Publish video", videoPublished:"Video published successfully.",
-  videoInvalid:"That YouTube link is not valid. Check it and try again.",
+  videoInvalid:"That YouTube link is not valid. Check it is a video or playlist link and try again.",
   fDocTitle:"Document title", docTitlePh:"Example: Physics Department bylaws",
   fDocFile:"PDF file (up to 20 MB)", publishDocBtn:"Upload and publish document",
   docPublished:"Document uploaded and published successfully.", docInvalid:"The document must be a PDF of up to 20 MB.",
@@ -3947,7 +3992,7 @@ en:{
   adminHomeSub:"Choose one action, and each step will appear on its own, simply.",
   adminActPost:"Add a news post", adminActPostD:"Title, text and photo, then preview and publish",
   adminActManage:"Published news", adminActManageD:"Edit, pin, archive or delete",
-  adminActVideo:"Add a video", adminActVideoD:"A YouTube video for the Videos page",
+  adminActVideo:"Add a video", adminActVideoD:"A YouTube video or playlist for the Videos page",
   adminActStaff:"Staff", adminActStaffD:"Add a member or edit their details and photo",
   adminActLab:"Lab photos", adminActLabD:"Change the photo of any department lab",
   adminActDoc:"Official documents", adminActDocD:"Upload bylaws or a PDF for download",
@@ -3955,7 +4000,7 @@ en:{
   adminActStats:"Statistics", adminActStatsD:"Visits, accounts and notification subscribers",
   adminHintPost:"Four simple steps: title, text, photo, then preview and publish.",
   adminHintManage:"Every published post is here: edit, pin, archive or delete it.",
-  adminHintVideo:"Write the video title, paste the YouTube link, then publish.",
+  adminHintVideo:"Write the title and description, paste the video or playlist link, check the preview, then publish.",
   adminHintStaff:"Basic details first, then contact details and their visibility switches.",
   adminHintLab:"Choose the lab, upload its new photo, then save.",
   adminHintDoc:"Write the document title, upload the PDF, then publish it for download.",
@@ -4007,7 +4052,7 @@ en:{
   fNotifyD:"Every registered member gets a notification. Turn it off if the post is not urgent.",
   fFeaturedD:"Shown as the large main story on Home and at the top of News.",
   fPinnedD:"Stays first in the news list even when newer posts arrive.",
-  fVideoOnly:"YouTube video link",
+  fVideoOnly:"YouTube video or playlist link",
   stepStaffBasic:"Basic details",
   stepStaffMore:"More options: photo link and short bio",
   stepLabMore:"Or use a photo link",
@@ -4416,22 +4461,62 @@ function timeAgo(iso){
   if(diff < 86400*30) return t("dayAgo").replace("{n}", Math.round(diff/86400));
   return fmtDate(iso);
 }
-function youtubeId(url){
+/* One parser for every YouTube shape the department may paste:
+   a single video (watch, youtu.be, shorts, live, embed), a whole
+   playlist (playlist?list= or embed/videoseries), or a video
+   inside a playlist (watch?v=..&list=..). Only https links on
+   YouTube hosts pass, and only the ids survive: the stored link
+   is rebuilt canonically and playback always uses the
+   privacy-enhanced embed host inside the site. */
+function youtubeMedia(url){
   if(!url) return null;
   try{
     var u = new URL(String(url).trim());
     if(u.protocol !== "https:") return null;
-    var id = null;
-    if(u.hostname === "youtu.be") id = u.pathname.slice(1).split("/")[0];
-    else if(["youtube.com","www.youtube.com","m.youtube.com","www.youtube-nocookie.com"].indexOf(u.hostname) !== -1){
-      if(u.pathname === "/watch") id = u.searchParams.get("v");
+    var videoId = null, playlistId = u.searchParams.get("list");
+    if(u.hostname === "youtu.be"){
+      videoId = u.pathname.slice(1).split("/")[0];
+    } else if(["youtube.com","www.youtube.com","m.youtube.com",
+        "music.youtube.com","www.youtube-nocookie.com"].indexOf(u.hostname) !== -1){
+      if(u.pathname === "/watch") videoId = u.searchParams.get("v");
+      else if(u.pathname === "/embed/videoseries") videoId = null;
       else{
-        var m = u.pathname.match(/^\/(?:embed|shorts)\/([A-Za-z0-9_-]{6,20})$/);
-        id = m ? m[1] : null;
+        var m = u.pathname.match(/^\/(?:embed|shorts|live)\/([A-Za-z0-9_-]{6,20})$/);
+        videoId = m ? m[1] : null;
       }
-    }
-    return (id && /^[A-Za-z0-9_-]{6,20}$/.test(id)) ? id : null;
+    } else return null;
+    if(videoId && !/^[A-Za-z0-9_-]{6,20}$/.test(videoId)) videoId = null;
+    if(playlistId && !/^[A-Za-z0-9_-]{10,64}$/.test(playlistId)) playlistId = null;
+    if(!videoId && !playlistId) return null;
+    return {
+      videoId: videoId, playlistId: playlistId,
+      kind: playlistId ? "playlist" : "video",
+      key: (videoId || "") + "|" + (playlistId || ""),
+      canonical: videoId
+        ? "https://www.youtube.com/watch?v=" + videoId
+          + (playlistId ? "&list=" + playlistId : "")
+        : "https://www.youtube.com/playlist?list=" + playlistId,
+      thumb: videoId ? "https://i.ytimg.com/vi/" + videoId + "/hqdefault.jpg" : ""
+    };
   }catch(e){ return null; }
+}
+function youtubeId(url){
+  var media = youtubeMedia(url);
+  return media ? media.videoId : null;
+}
+function youtubeEmbedUrl(videoId, playlistId, autoplay){
+  var params = [];
+  if(playlistId && /^[A-Za-z0-9_-]{10,64}$/.test(playlistId))
+    params.push("list=" + playlistId);
+  if(autoplay) params.push("autoplay=1");
+  params.push("rel=0");
+  if(videoId && /^[A-Za-z0-9_-]{6,20}$/.test(videoId))
+    return "https://www.youtube-nocookie.com/embed/" + videoId
+      + "?" + params.join("&");
+  if(playlistId && /^[A-Za-z0-9_-]{10,64}$/.test(playlistId))
+    return "https://www.youtube-nocookie.com/embed/videoseries?"
+      + params.join("&");
+  return "";
 }
 var toastTimer = null;
 function toast(msg){
@@ -4926,29 +5011,59 @@ function renderNews(){
   renderManage();
   renderAdminCounts();
 }
+/* One organised widget per video or playlist: the title, the
+   description under it, then the player cover with a clear gold
+   play arrow. Tapping the arrow opens the YouTube player inside
+   the widget itself, never leaving the site. The same widget is
+   the admin preview, so what the admin sees is what publishes. */
+function videoWidgetHtml(item){
+  var media = youtubeMedia(item.video_url);
+  if(!media) return "";
+  var isPlaylist = media.kind === "playlist";
+  var playLabel = t(isPlaylist ? "playPlaylist" : "playVideo");
+  var desc = String(item.body || "")
+    .replace(/^##\s+/gm, "").replace(/\*\*/g, "").trim();
+  var cover = media.thumb
+    ? '<img src="' + esc(media.thumb) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">'
+    : '<span class="playlist-art" aria-hidden="true">'
+      + '<svg width="92" height="92" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h13M4 11h13M4 16h8"/><path d="m16.5 14.5 5 3-5 3z" fill="currentColor" stroke="none"/></svg></span>';
+  return '<article class="card video-card">'
+    + '<div class="body"><div class="meta">'
+    + '<span class="chip' + (isPlaylist ? " gold" : "") + '">'
+    + esc(t(isPlaylist ? "playlistKind" : "videoKind")) + '</span>'
+    + (item.created_at ? '<span>' + esc(fmtDate(item.created_at)) + '</span>' : '')
+    + '</div><h3>' + esc(item.title) + '</h3>'
+    + (desc ? '<p class="video-desc">' + esc(desc) + '</p>' : '')
+    + '</div>'
+    + '<div class="ratio"><button type="button" class="play-cover" data-play-video="'
+    + esc(media.videoId || "") + '" data-play-playlist="' + esc(media.playlistId || "")
+    + '" data-play-title="' + esc(item.title) + '" aria-label="'
+    + esc(playLabel + ": " + item.title) + '">'
+    + cover
+    + '<span class="play-badge"><span class="play-circle" aria-hidden="true">'
+    + '<svg width="27" height="27" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>'
+    + '</span><span class="play-label">' + esc(playLabel) + '</span></span>'
+    + '</button></div></article>';
+}
 function renderVideos(){
   var seen = {}, vids = [];
-  visiblePosts().filter(function(p){ return youtubeId(p.video_url); }).forEach(function(p){
-    seen[youtubeId(p.video_url)] = true; vids.push(p);
+  visiblePosts().forEach(function(p){
+    var media = youtubeMedia(p.video_url);
+    if(!media || seen[media.key]) return;
+    seen[media.key] = true;
+    vids.push({title: p.title, body: p.body || "",
+      video_url: media.canonical, created_at: p.created_at});
   });
   dbVideos.forEach(function(v){
-    var id = youtubeId(v.video_url);
-    if(!id || seen[id]) return;
-    seen[id] = true;
+    var media = youtubeMedia(v.video_url);
+    if(!media || seen[media.key]) return;
+    seen[media.key] = true;
     vids.push({title: (lang === "en" && v.title_en) ? v.title_en : v.title,
-      video_url: v.video_url, category: "", pinned: false, body: v.description || "",
+      body: v.description || "", video_url: media.canonical,
       created_at: v.created_at});
   });
   var pg = paginate("videos", vids);
-  $("#videoGrid").innerHTML = pg.items.map(function(p){
-    var vid = youtubeId(p.video_url);
-    return '<article class="card video-card"><div class="ratio">'
-      + '<button type="button" data-play-video="' + esc(vid) + '" aria-label="' + esc(p.title) + '" style="width:100%;height:100%;border:0;padding:0;background:#000;cursor:pointer;position:relative">'
-      + '<img src="https://i.ytimg.com/vi/' + esc(vid) + '/hqdefault.jpg" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;opacity:.88">'
-      + '<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><span style="width:62px;height:62px;border-radius:50%;background:rgba(184,134,11,.94);color:#1C1A14;display:flex;align-items:center;justify-content:center;font-size:24px">&#9654;</span></span>'
-      + '</button></div>'
-      + '<div class="body"><div class="meta"><span>' + esc(fmtDate(p.created_at)) + '</span></div><h3 style="margin-top:6px">' + esc(p.title) + '</h3></div></article>';
-  }).join("");
+  $("#videoGrid").innerHTML = pg.items.map(videoWidgetHtml).join("");
   setPager("#videoPager", "videos", pg);
   $("#videoEmpty").innerHTML = vids.length ? "" : emptyBox(t("videosEmptyTitle"), t("videosEmptyText"));
 }
@@ -4998,13 +5113,15 @@ function openPost(id){
   /* The author address is never shown to readers. */
   $("#readerMeta").innerHTML = postMeta(p);
   $("#readerBody").innerHTML = renderRichText(p.body);
-  var vid = youtubeId(p.video_url);
+  var media = youtubeMedia(p.video_url);
   var idx = posts.indexOf(p);
   var related = visiblePosts().filter(function(x){
     return x.id !== p.id && normalizeNewsCategory(x.category) === normalizeNewsCategory(p.category);
   }).slice(0, 3);
-  $("#readerVideo").innerHTML = (vid
-    ? '<div class="ratio"><iframe src="https://www.youtube-nocookie.com/embed/' + vid + '" title="' + esc(p.title) + '" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' : "")
+  $("#readerVideo").innerHTML = (media
+    ? '<div class="ratio"><iframe src="'
+      + youtubeEmbedUrl(media.videoId, media.playlistId, false)
+      + '" title="' + esc(p.title) + '" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' : "")
     + (isAdmin(currentUser)
         ? '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">'
           + '<button type="button" class="btn ghost small" data-edit-post="' + esc(p.id) + '">' + esc(t("edit")) + '</button>'
@@ -7348,7 +7465,7 @@ function applyLang(){
     $("#composerTitle").textContent = t("editPost");
     $("#topicSubmit").textContent = t("updateBtn");
   }
-  updatePreview();
+  updatePreview(); updateVideoPreview();
   if($("#adminOverlay").classList.contains("open")) switchTab(adminPane);
   refreshInstallBar();
   syncCustomSelects();
@@ -7432,10 +7549,14 @@ document.addEventListener("click", function(e){
   if(e.target.closest("#moreSignOut")){ closeOverlay("moreOverlay"); signOut(); return; }
   var playBtn = e.target.closest("[data-play-video]");
   if(playBtn){
-    var vid = playBtn.getAttribute("data-play-video");
-    if(!/^[A-Za-z0-9_-]{6,20}$/.test(vid || "")) return;
-    playBtn.outerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + vid
-      + '?autoplay=1" title="video" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:100%;border:0"></iframe>';
+    var embed = youtubeEmbedUrl(playBtn.getAttribute("data-play-video"),
+      playBtn.getAttribute("data-play-playlist"), true);
+    if(!embed) return;
+    playBtn.outerHTML = '<iframe src="' + embed + '" title="'
+      + esc(playBtn.getAttribute("data-play-title") || "video")
+      + '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen'
+      + ' referrerpolicy="strict-origin-when-cross-origin"'
+      + ' style="width:100%;height:100%;border:0"></iframe>';
     return;
   }
   var pinPost = e.target.closest("[data-pin-post]");
@@ -8123,6 +8244,10 @@ $("#postImageRemove").addEventListener("click", function(){
 $("#postForm").addEventListener("submit", function(e){
   e.preventDefault();
   if(!sb || !isAdmin(currentUser)){ toast(t("serverNotReady")); return; }
+  var postMedia = youtubeMedia($("#postVideo").value.trim());
+  if($("#postVideo").value.trim() && !postMedia){
+    toast(t("videoInvalid")); $("#postVideo").focus(); return;
+  }
   var id = $("#postId").value;
   var title = $("#postTitle").value.trim().slice(0, 300);
   /* Duplicate warning before any upload, so a doctor who taps
@@ -8142,14 +8267,13 @@ $("#postForm").addEventListener("submit", function(e){
     ? Promise.resolve("")
     : imageFromInputs($("#postImageFile"), $("#postImageUrl"), "news-images")
   ).then(function(imageUrl){
-    var vidId = youtubeId($("#postVideo").value.trim());
     var row = {
       title: title,
       body: $("#postBody").value.trim().slice(0, 20000),
       category: CATEGORIES.some(function(c){ return c.key === $("#postCategory").value; })
         ? $("#postCategory").value : CATEGORIES[0].key,
       image_url: safeUrl(imageUrl) || null,
-      video_url: vidId ? "https://www.youtube.com/watch?v=" + vidId : null,
+      video_url: postMedia ? postMedia.canonical : null,
       pinned: $("#postPinned").checked,
       featured: $("#postFeatured").checked,
       published: true,
@@ -8370,27 +8494,50 @@ $("#staffForm").addEventListener("submit", function(e){
     toast(t("saveFail"));
   });
 });
-$("#videoUrl").addEventListener("input", function(){
-  var vid = youtubeId(this.value);
-  $("#videoPreview").innerHTML = vid
-    ? '<img src="https://i.ytimg.com/vi/' + esc(vid) + '/hqdefault.jpg" alt="" style="width:100%;border-radius:14px">'
-    : "";
+function updateVideoPreview(){
+  var box = $("#videoPreview");
+  if(!box) return;
+  var media = youtubeMedia($("#videoUrl").value);
+  if(!media){
+    box.className = "preview-box";
+    box.innerHTML = '<span style="color:var(--muted)">'
+      + esc(t("videoPreviewEmpty")) + '</span>';
+    return;
+  }
+  box.className = "";
+  box.innerHTML = videoWidgetHtml({
+    title: $("#videoTitle").value.trim() || t("fVideoTitle"),
+    body: $("#videoDesc").value.trim(),
+    video_url: media.canonical,
+    created_at: new Date().toISOString()
+  });
+}
+["videoTitle", "videoDesc", "videoUrl"].forEach(function(id){
+  $("#" + id).addEventListener("input", updateVideoPreview);
 });
+updateVideoPreview();
 $("#videoForm").addEventListener("submit", function(e){
   e.preventDefault();
   if(!sb || !isAdmin(currentUser)){ toast(t("serverNotReady")); return; }
-  var vid = youtubeId($("#videoUrl").value);
-  if(!vid){ toast(t("videoInvalid")); return; }
+  var media = youtubeMedia($("#videoUrl").value);
+  if(!media){ toast(t("videoInvalid")); $("#videoUrl").focus(); return; }
+  var btn = $("#videoSubmit");
+  btn.disabled = true;
   sb.from("videos").insert({
-    title: $("#videoTitle").value.trim(),
-    video_url: "https://www.youtube.com/watch?v=" + vid,
+    title: $("#videoTitle").value.trim().slice(0, 200),
+    description: $("#videoDesc").value.trim().slice(0, 1000) || null,
+    video_url: media.canonical,
     published: true, author_id: currentUser.id
   }).then(function(res){
+    btn.disabled = false;
     if(res.error){ toast(t("saveFail")); return; }
     toast(t("videoPublished"));
     logAudit("video.create", "video", null);
-    $("#videoForm").reset(); $("#videoPreview").innerHTML = "";
+    $("#videoForm").reset(); updateVideoPreview();
     loadData();
+  }).catch(function(){
+    btn.disabled = false;
+    toast(t("saveFail"));
   });
 });
 $("#docForm").addEventListener("submit", function(e){
