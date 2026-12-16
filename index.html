@@ -35,6 +35,18 @@
         document.title = "Physics Department News | Faculty of Science, Suez Canal University";
       }
     }
+    /* Refresh keeps the exact screen: an app route paints the app
+       shell (never the sign-in gate), a sign-up route holds the
+       card until the main script sets the mode, so no other page
+       flashes first. */
+    var route = (location.hash || "").replace(/^#\/?/, "").split("/")[0];
+    if(["home","news","videos","forum","department","staff","labs","about","contact"].indexOf(route) !== -1){
+      root.classList.add("boot-app");
+    } else if(route === "signup"){
+      root.classList.add("boot-signup");
+    }
+    /* Safety: boot paint never leaves a blank page behind. */
+    setTimeout(function(){ root.classList.remove("boot-app", "boot-signup"); }, 6000);
     if(prefs.theme === "dark" || prefs.theme === "light" || prefs.theme === "system"){
       var dark = prefs.theme === "dark" || (prefs.theme === "system"
         && window.matchMedia
@@ -128,6 +140,17 @@ var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
    sign-in, so doctors added there get the dashboard with no
    site update. */
 var ADMIN_EMAILS = [];
+/* Site owner (Mohamed), recognised in the interface as owner and
+   admin until the final server permissions are settled. Only a
+   SHA-256 fingerprint of his address ships in the page, never the
+   address itself; the server admin_emails allowlist remains the
+   real authority for writes. */
+var OWNER_EMAIL_HASH = "c7997c2a54e58881186bd608c357ed963d027de5eb4539279c6af8bd0f77d94e";
+/* Community is in private preview: only the owner, admins and
+   accounts the server marks as testers (profiles.role or auth
+   metadata role) see it. Everyone else sees a calm coming-soon
+   page while it is developed. */
+var COMMUNITY_PREVIEW_ROLES = ["owner","admin","tester","test","qa"];
 /* Department contact emails, shown in More > Contact and on the
    About page. Add the contact and complaints addresses here when
    the department approves them, one entry per address with its
@@ -162,6 +185,9 @@ var DEPARTMENT_CONTACTS = [
 }
 *{box-sizing:border-box}
 [hidden]{display:none !important}
+html.boot-app #entryGate{display:none !important}
+html.boot-app #appShell{display:block !important;visibility:hidden}
+html.boot-signup .gate-card{visibility:hidden}
 html{scroll-behavior:smooth}
 body{
   margin:0;background:var(--bg);color:var(--ink);
@@ -1431,32 +1457,35 @@ footer button.flink:hover{color:var(--gold-bright)}
 }
 .about-vm p{margin:0;color:var(--muted);line-height:1.9}
 .about-note{margin:20px 0 0;color:var(--muted);font-size:.86rem}
+.about-block-lead{margin:0 0 20px;color:var(--muted);line-height:1.9;max-width:720px}
+.about-section .prog-main{display:inline-flex;margin:2px 0 8px;padding:2px 12px;border-radius:999px;background:var(--gold-soft);color:var(--gold);font-size:.8rem;font-weight:800}
+.prog-group{grid-column:1/-1;font-family:"Cairo",sans-serif;font-weight:800;color:var(--gold);padding-top:10px}
+.about-bylaws{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-top:34px;padding-top:28px;border-top:1px solid var(--line)}
+.about-bylaws p{margin:0;color:var(--muted);line-height:1.9}
 .about-block + .about-block{margin-top:38px;padding-top:34px;border-top:1px solid var(--line)}
 .about-sections{display:grid;gap:24px}
 @media(min-width:700px){.about-sections{grid-template-columns:1fr 1fr;gap:24px 44px}}
+@media(min-width:980px){.about-sections{grid-template-columns:repeat(3,1fr);gap:24px 36px}}
 .about-section .num{
   display:block;color:var(--gold);font-family:"Cairo",sans-serif;
   font-weight:800;font-size:.86rem;letter-spacing:.08em;margin-bottom:5px;
 }
 .about-section b{display:block;font-family:"Cairo","IBM Plex Sans Arabic",sans-serif;font-size:1.13rem;margin-bottom:5px}
 .about-section p{margin:0;color:var(--muted);line-height:1.85}
-#aboutProgramsGrid{display:grid;counter-reset:about-prog}
-@media(min-width:860px){#aboutProgramsGrid{grid-template-columns:1fr 1fr;column-gap:48px}}
-#aboutProgramsGrid .program{
+#programsGrid{display:grid;counter-reset:about-prog}
+@media(min-width:860px){#programsGrid{grid-template-columns:1fr 1fr;column-gap:48px}}
+#programsGrid .program{
   background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;
   padding:15px 2px;align-items:flex-start;
 }
-#aboutProgramsGrid .program svg{display:none}
-#aboutProgramsGrid .program::before{
+#programsGrid .program svg{display:none}
+#programsGrid .program::before{
   counter-increment:about-prog;content:counter(about-prog,decimal-leading-zero);
   color:var(--gold);font-family:"Cairo",sans-serif;font-weight:800;font-size:.88rem;
   min-width:32px;padding-top:4px;
 }
-#aboutProgramsGrid .program b{font-size:1.03rem}
-#aboutProgramsGrid .program span{font-size:.93rem}
-#aboutContactList{display:flex;flex-wrap:wrap;gap:10px 30px}
-#aboutContactList .contact-row{font-size:.95rem;padding:0;border:0;flex-wrap:wrap}
-#aboutContactList .contact-row .lbl{font-weight:700;color:var(--ink);min-width:0}
+#programsGrid .program b{font-size:1.03rem}
+#programsGrid .program span{font-size:.93rem}
 .contact-rows{display:grid;gap:4px}
 .contact-rows .contact-row{font-size:1rem;padding:7px 0;border-bottom:1px solid var(--line)}
 .contact-rows .contact-row:last-child{border-bottom:0}
@@ -1466,8 +1495,7 @@ footer button.flink:hover{color:var(--gold-bright)}
   .about-sheet{padding:23px 19px}
   .about-vm{gap:26px;margin-top:30px}
   .about-block + .about-block{margin-top:32px;padding-top:28px}
-  #aboutProgramsGrid .program{padding:13px 0}
-  #aboutContactList{flex-direction:column;gap:9px}
+  #programsGrid .program{padding:13px 0}
   .contact-rows .contact-row{flex-wrap:wrap;padding:5px 0}
   .contact-rows .contact-row .lbl{min-width:0}
 }
@@ -1532,6 +1560,40 @@ footer button.flink:hover{color:var(--gold-bright)}
   #guestBtn{min-height:43px}
   .gate-or{margin:7px 0 6px}
 }
+
+/* Community preview + post reading polish (2026-12-16): same calm
+   gold/navy language, roomier text, fixed image ratio, one clear
+   like button whose state is unmistakable. */
+.forum-soon{max-width:640px;margin:26px auto 8px;text-align:center;padding:44px 28px 40px}
+.forum-soon .soon-ic{width:76px;height:76px;margin:0 auto 18px;border-radius:50%;background:var(--gold-soft);color:var(--gold);display:flex;align-items:center;justify-content:center}
+.forum-soon h3{font-size:clamp(1.35rem,4vw,1.7rem);font-weight:900;margin-bottom:10px}
+.forum-soon p{color:var(--muted);font-size:1.02rem;line-height:1.95;margin:0 auto;max-width:460px}
+.forum-soon .soon-chip{display:inline-flex;margin-top:20px;padding:5px 16px;border-radius:999px;background:var(--gold-soft);color:var(--gold);font-weight:800;font-size:.88rem}
+.forum-preview-note{display:flex;align-items:center;gap:9px;background:var(--gold-soft);border:1px solid var(--line);border-radius:14px;padding:11px 15px;margin-bottom:16px;font-size:.92rem;font-weight:700;color:var(--ink)}
+.forum-preview-note svg{color:var(--gold);flex:none}
+.fpost{padding:22px 22px 18px;margin-bottom:18px}
+.fpost-head{align-items:flex-start;margin-bottom:14px}
+.fpost-head .sub{font-size:.86rem}
+.fpost h3{font-size:1.24rem;line-height:1.65;letter-spacing:0;overflow-wrap:anywhere}
+.fpost .fbody{color:var(--ink);opacity:.86;font-size:1.01rem;line-height:1.95;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-line-clamp:4}
+.fpost .fimg{display:block;aspect-ratio:16/10;height:auto;max-height:none;margin-top:16px;background:var(--surface2)}
+.topic-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:2;font-size:1.04rem;margin:12px 0 0}
+.topic-img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:16px;margin-top:18px;background:var(--surface2)}
+.fpost-actions{gap:10px;margin-top:18px;padding-top:16px}
+.act-btn{min-height:44px;padding:8px 17px;font-size:.94rem}
+.act-btn .count{min-width:1.2em;text-align:center;font-variant-numeric:tabular-nums}
+.act-btn.liked{background:#fde8ec;border-color:var(--red);color:var(--red);font-weight:800}
+.act-btn.liked svg{fill:currentColor}
+.act-btn[disabled]{opacity:.65;cursor:wait}
+.comment .cb p{line-height:1.9;overflow-wrap:anywhere}
+@media(max-width:640px){
+  .forum-soon{padding:36px 20px 32px;margin-top:18px}
+  .fpost{padding:18px 17px 15px;margin-bottom:15px}
+  .fpost h3{font-size:1.14rem}
+  .fpost .fbody{font-size:.99rem;line-height:1.9}
+  .fpost .fimg,.topic-img{aspect-ratio:4/3;border-radius:14px}
+  .act-btn{flex:1;justify-content:center;min-height:44px}
+}
 </style>
 </head>
 <body>
@@ -1562,7 +1624,7 @@ footer button.flink:hover{color:var(--gold-bright)}
     </div>
     <h1 data-i18n="gateTitle">قسم الفيزياء</h1>
     <div class="gate-sub" data-i18n="brandSub">كلية العلوم، جامعة قناة السويس</div>
-    <p class="gate-lead" data-i18n="authSub">سجل دخولك لتدخل موقع قسم الفيزياء وتشارك في مجتمع القسم.</p>
+    <p class="gate-lead" data-i18n="authSub">سجل دخولك لتدخل موقع قسم الفيزياء وتتابع أخباره وفعالياته.</p>
     <div id="authNotice"></div>
     <div class="auth-tabs" role="tablist">
       <button type="button" id="tabSignIn" class="active" data-i18n="signIn">تسجيل الدخول</button>
@@ -1637,7 +1699,7 @@ footer button.flink:hover{color:var(--gold-bright)}
     </div>
     <div class="gate-or"><span data-i18n="gateOr">أو</span></div>
     <button class="btn ghost" type="button" id="guestBtn" data-i18n="guestEnter">تصفح الموقع كزائر</button>
-    <p class="gate-foot" data-i18n="gateFoot">الأخبار والفعاليات متاحة للجميع، والنشر في المجتمع للأعضاء المسجلين.</p>
+    <p class="gate-foot" data-i18n="gateFoot">الأخبار والفعاليات متاحة للجميع، والمجتمع قيد التجهيز وهيفتح قريبا.</p>
   </div>
 </section>
 
@@ -1757,21 +1819,23 @@ footer button.flink:hover{color:var(--gold-bright)}
       <div class="forum-head">
         <div>
           <h2><span class="bar"></span><span data-i18n="navForum">المجتمع</span></h2>
-          <p data-i18n="forumHeroText">مساحة الطلاب والباحثين: انشروا محتوى الفيزياء، واسألوا، وشاركوا التجارب والفرص.</p>
+          <p id="forumHeroText" data-i18n="forumHeroText">مساحة الطلاب والباحثين: انشروا محتوى الفيزياء، واسألوا، وشاركوا التجارب والفرص.</p>
         </div>
-        <button class="btn gold" type="button" id="newTopicBtn">
+        <button class="btn gold" type="button" id="newTopicBtn" hidden>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
           <span data-i18n="newTopic">منشور جديد</span>
         </button>
       </div>
-      <div class="rules-line" data-i18n="forumRulesLine">قواعد المجتمع: فيزياء ودراسة وتجارب وفرص وحياة القسم، باحترام متبادل. لا إساءة ولا إزعاج ولا إعلانات ولا بيانات شخصية لغيرك ولا انتحال صفة.</div>
-      <div class="forum-tools">
+      <div class="forum-preview-note" id="forumPreviewNote" hidden></div>
+      <div class="rules-line" id="forumRules" data-i18n="forumRulesLine">قواعد المجتمع: فيزياء ودراسة وتجارب وفرص وحياة القسم، باحترام متبادل. لا إساءة ولا إزعاج ولا إعلانات ولا بيانات شخصية لغيرك ولا انتحال صفة.</div>
+      <div class="forum-tools" id="forumTools">
         <div class="search">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
           <input id="forumSearch" type="search" data-i18n-ph="forumSearchPh" placeholder="ابحث في المجتمع">
         </div>
         <div class="forum-chips" id="forumCats"></div>
       </div>
+      <div id="forumSoon"></div>
       <div id="forumList"></div>
       <div id="forumEmpty"></div>
       <div id="forumPager"></div>
@@ -1788,63 +1852,64 @@ footer button.flink:hover{color:var(--gold-bright)}
     <div class="dept-segs" id="deptSegs" role="tablist"></div>
 
     <div data-dept-pane="about">
-      <div class="about-nav" role="tablist" aria-label="عن القسم">
-        <button type="button" role="tab" data-about-page="0" class="active" aria-selected="true" data-i18n="aboutPage1">نبذة القسم</button>
-        <button type="button" role="tab" data-about-page="1" aria-selected="false" data-i18n="aboutPage2">الشعبتان والبرامج</button>
-      </div>
-
       <div class="about-page on" data-about-pane="0">
         <div class="card about-sheet narrow">
-          <p class="about-lead" data-i18n="aboutIntro1">قسم الفيزياء بكلية العلوم، جامعة قناة السويس بالإسماعيلية، يقدم برامج دراسية في الفيزياء وتطبيقاتها لمرحلتي البكالوريوس والدراسات العليا، منها الفيزياء والكيمياء والفيزياء والبيولوجي.</p>
-          <p class="about-lead" data-i18n="aboutIntro2">يضم القسم شعبة الفيزياء وشعبة الفيزياء والكيمياء، وثمانية معامل تخدم التدريس والبحث العلمي في فروع الفيزياء المختلفة. ويعمل القسم على تقديم دراسة متقدمة توازي المعايير العالمية، وتشجيع التميز العلمي والابتكار، وخدمة البيئة والمجتمع.</p>
+          <p class="about-lead" data-i18n="aboutIntro1">قسم الفيزياء بكلية العلوم، جامعة قناة السويس بالإسماعيلية، هو موطن دراسة الفيزياء وتطبيقاتها بالجامعة. يقدم القسم دراسة متقدمة في الفيزياء وتطبيقاتها، تجمع بين التخصص العميق في فروع الفيزياء والدراسة البينية التي تربطها بالعلوم الأخرى.</p>
+          <p class="about-lead" data-i18n="aboutIntro2">يعتمد القسم في تدريسه وبحثه العلمي على ثمانية معامل تخدم فروع الفيزياء المختلفة. ويعمل القسم على تقديم دراسة متقدمة توازي المعايير العالمية، وتشجيع التميز العلمي والابتكار، وخدمة البيئة والمجتمع.</p>
           <p class="about-headline" data-i18n="aboutHeadLine">يرأس القسم الدكتور وليد السيد محمود.</p>
           <div class="about-vm">
             <div>
               <h3 class="about-h" data-i18n="visionTitle">الرؤية</h3>
-              <p dir="ltr" style="text-align:left">The department looks forward to providing advanced study equivalent to international standards in order to graduate distinguished cadres that contribute to scientific research and interact with environmental and community problems.</p>
+              <p data-i18n="visionText">أن يقدم القسم دراسة متقدمة توازي المعايير العالمية، ويخرج كوادر متميزة تسهم في البحث العلمي وتتفاعل مع مشكلات البيئة والمجتمع.</p>
             </div>
             <div>
               <h3 class="about-h" data-i18n="missionTitle">الرسالة</h3>
-              <p dir="ltr" style="text-align:left">Teach and develop physics programs and apply them in a way that encourages scientific excellence and innovation.</p>
+              <p data-i18n="missionText">تدريس برامج الفيزياء وتطويرها وتطبيقها بما يشجع التميز العلمي والابتكار.</p>
             </div>
           </div>
-          <p class="about-note" data-i18n="officialPending">النص العربي الرسمي قيد الاعتماد من القسم.</p>
+          <div class="about-bylaws">
+            <div>
+              <h3 class="about-h" data-i18n="bylawsTitle">لائحة قسم الفيزياء</h3>
+              <p data-i18n="bylawsText">ستتاح هنا للتحميل بصيغة PDF فور اعتماد النسخة النهائية.</p>
+            </div>
+            <div id="bylawsAction"></div>
+          </div>
         </div>
       </div>
 
-      <div class="about-page" data-about-pane="1">
-        <div class="card about-sheet">
-          <div class="about-block">
-            <h3 class="about-h" data-i18n="sectionsTitle">شعبتا القسم</h3>
-            <div class="about-sections">
-              <div class="about-section">
-                <span class="num" aria-hidden="true">01</span>
-                <b data-i18n="sectionPhysics">شعبة الفيزياء</b>
-                <p data-i18n="sectionPhysicsText">دراسة الفيزياء وفروعها وتطبيقاتها، ضمن برامج البكالوريوس والدراسات العليا بالقسم.</p>
-              </div>
-              <div class="about-section">
-                <span class="num" aria-hidden="true">02</span>
-                <b data-i18n="sectionPhysicsChem">شعبة الفيزياء والكيمياء</b>
-                <p data-i18n="sectionPhysicsChemText">دراسة تجمع بين الفيزياء والكيمياء، ضمن برامج القسم الدراسية.</p>
-              </div>
-            </div>
-            <p class="about-note" data-i18n="sectionsText">تستكمل البيانات الرسمية للشعبتين هنا فور اعتمادها من القسم.</p>
-          </div>
-          <div class="about-block">
-            <h3 class="about-h" data-i18n="aboutProgramsTitle">برامج الدراسة</h3>
-            <div class="programs" id="aboutProgramsGrid"></div>
-          </div>
-          <div class="about-block">
-            <h3 class="about-h" data-i18n="contactTitle">تواصل مع القسم</h3>
-            <div id="aboutContactList"></div>
-          </div>
-        </div>
-      </div>
       <div id="aboutPager"></div>
     </div>
 
     <div data-dept-pane="programs" hidden>
-      <div class="card" style="padding:10px 20px"><div class="programs" id="programsGrid"></div></div>
+      <div class="card about-sheet">
+        <div class="about-block">
+          <h3 class="about-h" data-i18n="deptProgramsTitle">برامج القسم الثلاثة</h3>
+          <p class="about-block-lead" data-i18n="deptProgramsLead">للقسم ثلاثة برامج دراسية، أولها برنامجه الأساسي، ويكمله برنامجان بينيان يربطان الفيزياء بالكيمياء وعلوم الحياة.</p>
+          <div class="about-sections">
+            <div class="about-section">
+              <span class="num" aria-hidden="true">01</span>
+              <b data-i18n="progPhysics">برنامج الفيزياء</b>
+              <span class="prog-main" data-i18n="progMain">البرنامج الأساسي بالقسم</span>
+              <p data-i18n="progPhysicsText">دراسة معمقة للفيزياء وفروعها وتطبيقاتها، بنظام الساعات المعتمدة، 146 ساعة معتمدة.</p>
+            </div>
+            <div class="about-section">
+              <span class="num" aria-hidden="true">02</span>
+              <b data-i18n="progPhysicsChem">برنامج الفيزياء والكيمياء</b>
+              <p data-i18n="progPhysicsChemText">دراسة بينية تجمع بين الفيزياء والكيمياء، وتفتح باب التخصص في المجالات المشتركة بين العلمين.</p>
+            </div>
+            <div class="about-section">
+              <span class="num" aria-hidden="true">03</span>
+              <b data-i18n="progPhysicsBio">برنامج الفيزياء والبيولوجي</b>
+              <p data-i18n="progPhysicsBioText">دراسة بينية تجمع بين الفيزياء وعلوم الحياة، وتوظف أدوات الفيزياء في فهم الظواهر الحيوية وتطبيقاتها.</p>
+            </div>
+          </div>
+        </div>
+        <div class="about-block">
+          <h3 class="about-h" data-i18n="pathwaysTitle">مسارات يدرس طلابها مع القسم</h3>
+          <p class="about-block-lead" data-i18n="pathwaysLead">إلى جانب برامج القسم الثلاثة، يدرس مع القسم طلاب مسارات أخرى يتلقون مقررات الفيزياء على أيدي أعضاء هيئة تدريسه:</p>
+          <div class="programs" id="programsGrid"></div>
+        </div>
+      </div>
       <div id="programsPager"></div>
     </div>
 
@@ -2527,14 +2592,14 @@ ar:{
   headTitle:"كلمة رئيس القسم", headName:"الدكتور وليد السيد محمود", headRole:"رئيس قسم الفيزياء",
   headText:"يرحب قسم الفيزياء بطلابه وباحثيه وزواره في موقعه، حيث تجدون أخبار القسم وفعالياته وإنجازاته، والتعريف ببرامجه الدراسية ومعامله وهيئة تدريسه. يعمل القسم على تقديم دراسة متقدمة توازي المعايير العالمية، وتشجيع التميز العلمي والابتكار، وخدمة البيئة والمجتمع.",
   visionTitle:"الرؤية",
-  visionText:"The department looks forward to providing advanced study equivalent to international standards in order to graduate distinguished cadres that contribute to scientific research and interact with environmental and community problems.",
+  visionText:"أن يقدم القسم دراسة متقدمة توازي المعايير العالمية، ويخرج كوادر متميزة تسهم في البحث العلمي وتتفاعل مع مشكلات البيئة والمجتمع.",
   missionTitle:"الرسالة",
-  missionText:"Teach and develop physics programs and apply them in a way that encourages scientific excellence and innovation.",
+  missionText:"تدريس برامج الفيزياء وتطويرها وتطبيقها بما يشجع التميز العلمي والابتكار.",
   staffTitle:"هيئة التدريس والهيئة المعاونة", staffSub:"أعضاء هيئة التدريس والهيئة المعاونة بقسم الفيزياء.",
   labsTitle:"معامل القسم", labsSub:"ثمانية معامل تخدم التدريس والبحث العلمي في فروع الفيزياء المختلفة.",
   labsNote:"الصور المعروضة توضيحية لأجواء المعامل، وستستبدل بصور معامل القسم الرسمية عند توفرها.",
   aboutTitle:"عن القسم والبرامج الدراسية",
-  aboutText:"قسم الفيزياء بكلية العلوم، جامعة قناة السويس بالإسماعيلية، يقدم برامج دراسية في الفيزياء وتطبيقاتها، منها الفيزياء والكيمياء والفيزياء والبيولوجي، لمرحلتي البكالوريوس والدراسات العليا، ويشجع التميز العلمي والابتكار وخدمة البيئة والمجتمع.",
+  aboutText:"قسم الفيزياء بكلية العلوم، جامعة قناة السويس بالإسماعيلية، يقدم ثلاثة برامج دراسية: برنامج الفيزياء وهو البرنامج الأساسي بالقسم، وبرنامج الفيزياء والكيمياء، وبرنامج الفيزياء والبيولوجي، ويشجع التميز العلمي والابتكار وخدمة البيئة والمجتمع.",
   contactTitle:"تواصل مع القسم", contactEmail:"البريد الرسمي", contactPlace:"المقر",
   contactPlaceText:"كلية العلوم، جامعة قناة السويس، الإسماعيلية", contactSite:"صفحة القسم بالجامعة",
   footText:"موقع أخبار قسم الفيزياء بكلية العلوم، جامعة قناة السويس بالإسماعيلية.",
@@ -2549,6 +2614,12 @@ ar:{
   rule3:"تأكد من صحة المعلومات قبل نشرها، واذكر المصدر عند الحاجة.",
   rule4:"لا تنشر بيانات شخصية لغيرك، ولا محتوى مسيئا أو مكررا.",
   rule5:"للمشرفين حذف أو تثبيت أي محتوى يخالف القواعد.",
+  forumSoonTitle:"المجتمع قريبا",
+  forumSoonText:"بنجهز مجتمع قسم الفيزياء دلوقتي: أسئلة ومنشورات وفرص وتفاعل بين الطلاب والباحثين. هيفتح للجميع قريبا، تابع أخبار القسم لحد ما يجهز.",
+  forumSoonChip:"قيد التجهيز",
+  forumChecking:"جارٍ تجهيز المجتمع...",
+  forumPreviewNote:"وضع المعاينة: المجتمع مغلق عن العامة حاليا، وانت شايفه كامل للتجربة والتطوير.",
+  ownerBadge:"مالك الموقع",
   forumEmptyTitle:"المجتمع يبدأ بكم",
   forumEmptyText:"لا توجد منشورات بعد في هذا التصنيف. كن أول من ينشر سؤالا أو تجربة أو فرصة لزملائه.",
   forumEmptyServer:"سيفتح النشر في المجتمع فور ربط الموقع بالسيرفر وتفعيل الحسابات.",
@@ -2571,9 +2642,9 @@ ar:{
   reportTitle:"إبلاغ المشرفين", reportReason:"سبب الإبلاغ", reportNote:"توضيح إضافي (اختياري)",
   sendReport:"إرسال البلاغ", reportSent:"وصل بلاغك للمشرفين، شكرا لحرصك على المجتمع.",
   authTitle:"حسابك في مجتمع القسم",
-  authSub:"سجل دخولك لتدخل موقع قسم الفيزياء وتشارك في مجتمع القسم.",
+  authSub:"سجل دخولك لتدخل موقع قسم الفيزياء وتتابع أخباره وفعالياته.",
   gateTitle:"قسم الفيزياء", gateOr:"أو", guestEnter:"تصفح الموقع كزائر",
-  gateFoot:"الأخبار والفعاليات متاحة للجميع، والنشر في المجتمع للأعضاء المسجلين.",
+  gateFoot:"الأخبار والفعاليات متاحة للجميع، والمجتمع قيد التجهيز وهيفتح قريبا.",
   forumNote:"احترام متبادل، ومحتوى يخص الفيزياء والدراسة والبحث فقط.",
   bylawsTitle:"لائحة قسم الفيزياء", bylawsText:"ستتاح هنا للتحميل بصيغة PDF فور اعتماد النسخة النهائية.", bylawsSoon:"قريبا",
   signIn:"تسجيل الدخول", signUp:"حساب جديد", nameLabel:"الاسم الكامل (ثلاثي)",
@@ -2685,16 +2756,19 @@ ar:{
   websiteBtn:"الموقع أو صفحة الباحث",
   latestTitle:"أحدث الأخبار", deptTitle:"القسم", navDept:"القسم",
   segAbout:"عن القسم", segPrograms:"البرامج", segLabs:"المعامل", segStaff:"هيئة التدريس", segDocuments:"المستندات",
-  sectionsTitle:"شعبتا القسم",
-  sectionsText:"تستكمل البيانات الرسمية للشعبتين هنا فور اعتمادها من القسم.",
-  aboutPage1:"نبذة القسم", aboutPage2:"الشعبتان والبرامج",
-  aboutIntro1:"قسم الفيزياء بكلية العلوم، جامعة قناة السويس بالإسماعيلية، يقدم برامج دراسية في الفيزياء وتطبيقاتها لمرحلتي البكالوريوس والدراسات العليا، منها الفيزياء والكيمياء والفيزياء والبيولوجي.",
-  aboutIntro2:"يضم القسم شعبة الفيزياء وشعبة الفيزياء والكيمياء، وثمانية معامل تخدم التدريس والبحث العلمي في فروع الفيزياء المختلفة. ويعمل القسم على تقديم دراسة متقدمة توازي المعايير العالمية، وتشجيع التميز العلمي والابتكار، وخدمة البيئة والمجتمع.",
+  aboutIntro1:"قسم الفيزياء بكلية العلوم، جامعة قناة السويس بالإسماعيلية، هو موطن دراسة الفيزياء وتطبيقاتها بالجامعة. يقدم القسم دراسة متقدمة في الفيزياء وتطبيقاتها، تجمع بين التخصص العميق في فروع الفيزياء والدراسة البينية التي تربطها بالعلوم الأخرى.",
+  aboutIntro2:"يعتمد القسم في تدريسه وبحثه العلمي على ثمانية معامل تخدم فروع الفيزياء المختلفة. ويعمل القسم على تقديم دراسة متقدمة توازي المعايير العالمية، وتشجيع التميز العلمي والابتكار، وخدمة البيئة والمجتمع.",
   aboutHeadLine:"يرأس القسم الدكتور وليد السيد محمود.",
-  aboutProgramsTitle:"برامج الدراسة",
-  sectionPhysics:"شعبة الفيزياء", sectionPhysicsText:"دراسة الفيزياء وفروعها وتطبيقاتها، ضمن برامج البكالوريوس والدراسات العليا بالقسم.",
-  sectionPhysicsChem:"شعبة الفيزياء والكيمياء", sectionPhysicsChemText:"دراسة تجمع بين الفيزياء والكيمياء، ضمن برامج القسم الدراسية.",
-  officialPending:"النص العربي الرسمي قيد الاعتماد من القسم.",
+  deptProgramsTitle:"برامج القسم الثلاثة",
+  deptProgramsLead:"للقسم ثلاثة برامج دراسية، أولها برنامجه الأساسي، ويكمله برنامجان بينيان يربطان الفيزياء بالكيمياء وعلوم الحياة.",
+  progPhysics:"برنامج الفيزياء", progMain:"البرنامج الأساسي بالقسم",
+  progPhysicsText:"دراسة معمقة للفيزياء وفروعها وتطبيقاتها، بنظام الساعات المعتمدة، 146 ساعة معتمدة.",
+  progPhysicsChem:"برنامج الفيزياء والكيمياء",
+  progPhysicsChemText:"دراسة بينية تجمع بين الفيزياء والكيمياء، وتفتح باب التخصص في المجالات المشتركة بين العلمين.",
+  progPhysicsBio:"برنامج الفيزياء والبيولوجي",
+  progPhysicsBioText:"دراسة بينية تجمع بين الفيزياء وعلوم الحياة، وتوظف أدوات الفيزياء في فهم الظواهر الحيوية وتطبيقاتها.",
+  pathwaysTitle:"مسارات يدرس طلابها مع القسم",
+  pathwaysLead:"إلى جانب برامج القسم الثلاثة، يدرس مع القسم طلاب مسارات أخرى يتلقون مقررات الفيزياء على أيدي أعضاء هيئة تدريسه:",
   officialTextLabel:"النص الرسمي المورد من القسم",
   prevPage:"السابق", nextPage:"التالي", pageOf:"صفحة {a} من {b}",
   readMin:"{n} دقيقة قراءة", editedMark:"عدل {when}",
@@ -2762,7 +2836,7 @@ en:{
   labsTitle:"Department laboratories", labsSub:"Eight laboratories serving teaching and research across the branches of physics.",
   labsNote:"The photos shown illustrate laboratory settings and will be replaced with official department photos when available.",
   aboutTitle:"About the department and its programmes",
-  aboutText:"The Physics Department at the Faculty of Science, Suez Canal University in Ismailia, offers study programmes in physics and its applications, including the Physics and Chemistry and Physics and Biology programmes, at undergraduate and postgraduate levels, encouraging scientific excellence, innovation and service to the environment and society.",
+  aboutText:"The Physics Department at the Faculty of Science, Suez Canal University in Ismailia, offers three study programmes: Physics, the department's main programme, Physics and Chemistry, and Physics and Biology, encouraging scientific excellence, innovation and service to the environment and society.",
   contactTitle:"Contact the department", contactEmail:"Official email", contactPlace:"Location",
   contactPlaceText:"Faculty of Science, Suez Canal University, Ismailia", contactSite:"Department page at the university",
   footText:"The news website of the Physics Department, Faculty of Science, Suez Canal University, Ismailia.",
@@ -2777,6 +2851,12 @@ en:{
   rule3:"Check information before posting, and cite sources when needed.",
   rule4:"Do not post other people's personal data, or offensive or repeated content.",
   rule5:"Moderators may remove or pin any content that breaks the rules.",
+  forumSoonTitle:"The community is coming soon",
+  forumSoonText:"We are preparing the Physics Department community now: questions, posts, opportunities and interaction between students and researchers. It will open to everyone soon.",
+  forumSoonChip:"In preparation",
+  forumChecking:"Preparing the community...",
+  forumPreviewNote:"Preview mode: the community is closed to the public for now, and you see it in full for testing and development.",
+  ownerBadge:"Site owner",
   forumEmptyTitle:"The community starts with you",
   forumEmptyText:"There are no posts in this category yet. Be the first to share a question, an experiment or an opportunity.",
   forumEmptyServer:"Posting will open as soon as the site is connected to the server and accounts are activated.",
@@ -2799,9 +2879,9 @@ en:{
   reportTitle:"Report to moderators", reportReason:"Reason for reporting", reportNote:"Extra detail (optional)",
   sendReport:"Send report", reportSent:"Your report reached the moderators. Thank you for caring for the community.",
   authTitle:"Your community account",
-  authSub:"Sign in to enter the Physics Department site and join its community.",
+  authSub:"Sign in to enter the Physics Department site and follow its news and events.",
   gateTitle:"Department of Physics", gateOr:"or", guestEnter:"Browse as a guest",
-  gateFoot:"News and events are open to everyone. Posting in the community is for registered members.",
+  gateFoot:"News and events are open to everyone. The community is in preparation and will open soon.",
   forumNote:"Mutual respect, and content about physics, study and research only.",
   bylawsTitle:"Physics Department bylaws", bylawsText:"The bylaws will be available here as a downloadable PDF once the final version is approved.", bylawsSoon:"Coming soon",
   signIn:"Sign in", signUp:"New account", nameLabel:"Full name (three parts)",
@@ -2913,16 +2993,19 @@ en:{
   websiteBtn:"Website or researcher page",
   latestTitle:"Latest news", deptTitle:"Department", navDept:"Department",
   segAbout:"About", segPrograms:"Programs", segLabs:"Laboratories", segStaff:"Staff", segDocuments:"Documents",
-  sectionsTitle:"Department sections",
-  sectionsText:"Official details for both sections will be completed here once approved by the department.",
-  aboutPage1:"Overview", aboutPage2:"Sections and programmes",
-  aboutIntro1:"The Physics Department at the Faculty of Science, Suez Canal University in Ismailia, offers study programmes in physics and its applications at undergraduate and postgraduate levels, including Physics and Chemistry and Physics and Biology.",
-  aboutIntro2:"The department includes the Physics section and the Physics and Chemistry section, with eight laboratories serving teaching and research across the branches of physics. It works to offer advanced study matching international standards, encourage scientific excellence and innovation, and serve the environment and society.",
+  aboutIntro1:"The Physics Department at the Faculty of Science, Suez Canal University in Ismailia, is the university's home for the study of physics and its applications. The department offers advanced study in physics and its applications, combining deep specialisation in the branches of physics with interdisciplinary study linking it to the other sciences.",
+  aboutIntro2:"Teaching and research in the department rest on eight laboratories serving the branches of physics. The department works to offer advanced study matching international standards, encourage scientific excellence and innovation, and serve the environment and society.",
   aboutHeadLine:"The department is headed by Dr. Waleed Elsayed Mahmoud.",
-  aboutProgramsTitle:"Study programmes",
-  sectionPhysics:"Physics section", sectionPhysicsText:"The study of physics, its branches and applications, within the department's undergraduate and postgraduate programmes.",
-  sectionPhysicsChem:"Physics and Chemistry section", sectionPhysicsChemText:"A study combining physics and chemistry, within the department's study programmes.",
-  officialPending:"The official Arabic text is pending department approval.",
+  deptProgramsTitle:"The department's three programmes",
+  deptProgramsLead:"The department has three study programmes: its main programme, complemented by two interdisciplinary programmes linking physics to chemistry and the life sciences.",
+  progPhysics:"Physics programme", progMain:"The department's main programme",
+  progPhysicsText:"In-depth study of physics, its branches and applications, under the credit hour system, 146 credit hours.",
+  progPhysicsChem:"Physics and Chemistry programme",
+  progPhysicsChemText:"Interdisciplinary study combining physics and chemistry, opening specialisation in the fields shared by both sciences.",
+  progPhysicsBio:"Physics and Biology programme",
+  progPhysicsBioText:"Interdisciplinary study combining physics and the life sciences, applying the tools of physics to biological phenomena and their applications.",
+  pathwaysTitle:"Pathways whose students study with the department",
+  pathwaysLead:"Alongside its three programmes, students from other pathways study with the department, taking their physics courses with its staff:",
   officialTextLabel:"Official text supplied by the department",
   prevPage:"Previous", nextPage:"Next", pageOf:"Page {a} of {b}",
   readMin:"{n} min read", editedMark:"Edited {when}",
@@ -3133,7 +3216,7 @@ function refreshAdminFlag(){
       serverAdmin = !!(res && !res.error && res.data)
         || !!(myProfile && myProfile.role === "admin");
       renderAuthArea(); renderForum();
-      if(serverAdmin) loadReports();
+      if(serverAdmin){ loadReports(); if(!forumLoaded) loadForum(); }
       return serverAdmin;
     }).catch(function(){ return serverAdmin; });
 }
@@ -3184,13 +3267,17 @@ function labRowFor(lab){
       || (r.name_en && (lab.alias || []).indexOf(r.name_en) !== -1);
   })[0];
 }
+/* Display list for About and the Programmes pane: the first three
+   are the department's own programmes, the rest are pathways
+   whose students study with the department. Registration choices
+   live separately in PROGRAM_KEYS and stay exactly as they are. */
 var PROGRAMS = [
-  {ar:"بكالوريوس الفيزياء", en:"Bachelor of Physics", arD:"بنظام الساعات المعتمدة، 146 ساعة معتمدة.", enD:"Credit hour system, 146 credit hours."},
-  {ar:"بكالوريوس الفيزياء والكيمياء", en:"Bachelor of Physics and Chemistry", arD:"برنامج يجمع بين الفيزياء والكيمياء ضمن برامج القسم.", enD:"A programme combining physics and chemistry within the department."},
-  {ar:"بكالوريوس الفيزياء والبيولوجي", en:"Bachelor of Physics and Biology", arD:"برنامج يجمع بين الفيزياء والبيولوجي ضمن برامج القسم.", enD:"A programme combining physics and biology within the department."},
-  {ar:"طلاب البكالوريوس الثاني", en:"Second Bachelor Students", arD:"الذين أنهوا تربية وأكملوا دراستهم بالقسم.", enD:"Graduates of Education who continued their studies in the department."},
-  {ar:"تربية فيزياء (كلية التربية، قسم الفيزياء)", en:"Education Physics (Faculty of Education, Physics Department)", arD:"إعداد معلمي الفيزياء بكلية التربية، قسم الفيزياء.", enD:"Preparing physics teachers at the Faculty of Education, Physics Department."},
-  {ar:"دراسات عليا", en:"Postgraduate Studies", arD:"برامج الدراسات العليا في فروع الفيزياء المختلفة.", enD:"Postgraduate programmes across the branches of physics."}
+  {ar:"برنامج الفيزياء", en:"Physics programme", arD:"البرنامج الأساسي بالقسم، بنظام الساعات المعتمدة، 146 ساعة معتمدة.", enD:"The department's main programme, credit hour system, 146 credit hours."},
+  {ar:"برنامج الفيزياء والكيمياء", en:"Physics and Chemistry programme", arD:"دراسة بينية تجمع بين الفيزياء والكيمياء.", enD:"Interdisciplinary study combining physics and chemistry."},
+  {ar:"برنامج الفيزياء والبيولوجي", en:"Physics and Biology programme", arD:"دراسة بينية تجمع بين الفيزياء وعلوم الحياة.", enD:"Interdisciplinary study combining physics and the life sciences."},
+  {ar:"طلاب البكالوريوس الثاني", en:"Second Bachelor Students", arD:"يدرسون مقررات الفيزياء مع القسم.", enD:"Study their physics courses with the department."},
+  {ar:"تربية فيزياء (كلية التربية، قسم الفيزياء)", en:"Education Physics (Faculty of Education, Physics Department)", arD:"يدرسون مقررات الفيزياء مع القسم.", enD:"Study their physics courses with the department."},
+  {ar:"دراسات عليا", en:"Postgraduate Studies", arD:"يدرسون مقررات الفيزياء مع القسم.", enD:"Study their physics courses with the department."}
 ];
 
 /* The head script already restored the saved language before paint. */
@@ -3229,6 +3316,8 @@ function pagerHtml(kind, pg){
 }
 function setPager(id, kind, pg){ var el = $(id); if(el) el.innerHTML = pagerHtml(kind, pg); }
 var currentUser = null, authMode = "signin", openTopicId = null, serverAdmin = false;
+var authResolved = false, forumLoaded = false, forumLoading = false, forumTryAt = 0;
+var pendingLikes = {};
 var editingTopicId = null, topicImageRemoved = false, topicPreviewUrl = "";
 var myProfile = null, myProfileLoadedFor = null, prefsAppliedFor = null;
 var pendingStaffPhoto = null, pendingStaffPhotoUrl = "", staffPhotoRemoved = false;
@@ -3302,10 +3391,58 @@ function initials(name){
   var parts = String(name || "?").trim().split(/\s+/);
   return parts.slice(0,2).map(function(w){ return w.charAt(0); }).join("") || "?";
 }
+var ownerEmailCache = {}, ownerEmailPending = {};
+function isOwnerEmail(email){
+  if(!email) return false;
+  var key = String(email).toLowerCase();
+  if(key in ownerEmailCache) return ownerEmailCache[key];
+  checkOwnerEmail(key);
+  return false;
+}
+function checkOwnerEmail(key){
+  if(ownerEmailPending[key] || !window.crypto || !crypto.subtle) return;
+  ownerEmailPending[key] = true;
+  crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)).then(function(buf){
+    var hex = Array.from(new Uint8Array(buf)).map(function(b){
+      return b.toString(16).padStart(2, "0"); }).join("");
+    ownerEmailCache[key] = hex === OWNER_EMAIL_HASH;
+    delete ownerEmailPending[key];
+    if(ownerEmailCache[key]){
+      renderAuthArea(); renderForum();
+      if(canSeeCommunity() && sb && !forumLoaded) loadForum();
+    }
+  }).catch(function(){ delete ownerEmailPending[key]; });
+}
 function isAdmin(user){
   if(!user || !user.email) return false;
+  if(isOwnerEmail(user.email)) return true;
   if(currentUser && user.id === currentUser.id && serverAdmin) return true;
   return ADMIN_EMAILS.some(function(e){ return e.toLowerCase() === user.email.toLowerCase(); });
+}
+function myCommunityRole(){
+  if(!currentUser) return "";
+  if(isOwnerEmail(currentUser.email)) return "owner";
+  /* Server-controlled sources only: app_metadata (set by the
+     server) or the profile role. user_metadata is editable by
+     the member himself, so it never grants preview access. */
+  var meta = currentUser.app_metadata || {};
+  var role = (myProfile && myProfile.role) || meta.role || "";
+  role = String(role).toLowerCase();
+  if(COMMUNITY_PREVIEW_ROLES.indexOf(role) !== -1) return role;
+  if(serverAdmin || isAdmin(currentUser)) return "admin";
+  return "";
+}
+/* Private preview gate: owner, admins and server-marked test
+   accounts only. Regular members and guests get coming-soon. */
+function canSeeCommunity(){ return !!myCommunityRole(); }
+function requireCommunity(){
+  if(canSeeCommunity()) return true;
+  toast(t("forumSoonTitle"));
+  return false;
+}
+function clearCommunityData(){
+  forumPosts = []; forumReactions = []; forumReports = [];
+  commentCounts = {}; detailComments = {}; forumLoaded = false;
 }
 function myName(){
   if(!currentUser) return "";
@@ -3477,7 +3614,7 @@ function goPage(page, push){
       || (b.hasAttribute("data-more") && (page === "department" || page === "videos")));
   });
   if(page === "department") renderDeptSegs();
-  var hash = "#/" + page + (page === "department" ? "/" + deptSeg : "");
+  var hash = pageHash(page);
   if(push === "replace"){
     try{ history.replaceState(null, "", hash); }catch(e){}
   } else if(push !== false){
@@ -3499,12 +3636,47 @@ function renderDeptSegs(){
   });
   renderAbout();
 }
-function pageFromHash(){
-  var h = (location.hash || "").replace(/^#\/?/, "");
-  var parts = h.split("/");
-  if(parts[0] === "department" && PAGE_ALIASES[parts[1]]) deptSeg = PAGE_ALIASES[parts[1]];
+function pageHash(page){
+  var hash = "#/" + page;
+  if(page === "department"){
+    hash += "/" + deptSeg;
+    if(deptSeg === "about" && pageIdx.about > 0) hash += "/" + (pageIdx.about + 1);
+  }
+  return hash;
+}
+function parsePageParts(parts){
+  if(!parts || !parts.length) return "home";
+  if(parts[0] === "department"){
+    if(PAGE_ALIASES[parts[1]]) deptSeg = PAGE_ALIASES[parts[1]];
+    if(deptSeg === "about" && parts[2]) pageIdx.about = Math.max(0, (parseInt(parts[2], 10) || 1) - 1);
+    return "department";
+  }
   if(PAGE_ALIASES[parts[0]]){ deptSeg = PAGE_ALIASES[parts[0]]; return "department"; }
   return PAGES.indexOf(parts[0]) !== -1 ? parts[0] : "home";
+}
+function pageFromHash(){
+  return parsePageParts((location.hash || "").replace(/^#\/?/, "").split("/"));
+}
+/* Sign-in is a real route (#/login/home, #/signup/news, ...):
+   the second part is the page to return to, so refreshing on the
+   sign-in screen stays on the sign-in screen, exactly. */
+function authRouteFromHash(){
+  var parts = (location.hash || "").replace(/^#\/?/, "").split("/");
+  if(parts[0] !== "login" && parts[0] !== "signup") return null;
+  return {mode: parts[0] === "signup" ? "signup" : "signin",
+          returnPage: parsePageParts(parts.slice(1))};
+}
+function authHash(mode){
+  return "#/" + (mode === "signup" ? "signup" : "login")
+    + pageHash(returnPage || currentPage || "home").slice(1);
+}
+function syncAuthHash(push){
+  var hash = authHash(authMode);
+  if(location.hash === hash) return;
+  try{
+    if(push) history.pushState(null, "", hash);
+    else history.replaceState(null, "", hash);
+  }catch(e){}
 }
 
 /* Contact emails come from DEPARTMENT_CONTACTS at the top of the
@@ -3526,7 +3698,7 @@ function contactRowsHtml(){
 }
 function renderContacts(){
   var html = contactRowsHtml();
-  ["#contactList", "#aboutContactList"].forEach(function(id){
+  ["#contactList"].forEach(function(id){
     var el = $(id); if(el) el.innerHTML = html;
   });
 }
@@ -3846,15 +4018,13 @@ function renderLabs(){
   setPager("#labsPager", "labs", pg);
 }
 function renderPrograms(){
-  var rows = PROGRAMS.map(function(p){
+  var row = function(p){
     return '<div class="program">' + icon("book", 20)
       + '<div><b>' + esc(p[lang]) + '</b><span>' + esc(lang === "ar" ? p.arD : p.enD) + '</span></div></div>';
-  });
-  var pg = paginate("programs", rows);
-  $("#programsGrid").innerHTML = pg.items.join("");
-  var aboutGrid = $("#aboutProgramsGrid");
-  if(aboutGrid) aboutGrid.innerHTML = rows.join("");
-  setPager("#programsPager", "programs", pg);
+  };
+  var pathwayRows = PROGRAMS.slice(3).map(row);
+  $("#programsGrid").innerHTML = pathwayRows.join("");
+  setPager("#programsPager", "programs", {page:0, pages:1});
 }
 function renderAbout(){
   var pages = $$(".about-page");
@@ -3934,8 +4104,54 @@ function safeUrl(u){
   if(/^assets\//.test(u)) return u;
   return "";
 }
+/* Reactions aggregate by distinct account: one like per account
+   per post, duplicates from the server or a double tap never
+   inflate the count. */
+function dedupeReactions(rows){
+  var seen = {}, out = [];
+  (rows || []).forEach(function(r){
+    if(!r || (r.type && r.type !== "like")) return;
+    var key = String(r.post_id) + "|" + String(r.user_id || r.user_email || "");
+    if(seen[key]) return;
+    seen[key] = true; out.push(r);
+  });
+  return out;
+}
 function likeCount(postId){
-  return forumReactions.filter(function(r){ return String(r.post_id) === String(postId); }).length;
+  var seen = {}, n = 0;
+  forumReactions.forEach(function(r){
+    if(String(r.post_id) !== String(postId)) return;
+    if(r.type && r.type !== "like") return;
+    var key = String(r.user_id || r.user_email || "");
+    if(seen[key]) return;
+    seen[key] = true; n++;
+  });
+  return n;
+}
+function paintLikeButtons(postId){
+  var liked = iLiked(postId), count = likeCount(postId);
+  $$("[data-like]").forEach(function(btn){
+    if(String(btn.getAttribute("data-like")) !== String(postId)) return;
+    btn.classList.toggle("liked", liked);
+    btn.setAttribute("aria-pressed", liked ? "true" : "false");
+    btn.disabled = !!pendingLikes[String(postId)];
+    btn.setAttribute("aria-busy", pendingLikes[String(postId)] ? "true" : "false");
+    var c = btn.querySelector(".count");
+    if(c) c.textContent = count;
+  });
+}
+/* After a like lands, re-read that post's reactions from the
+   server so the shown total is the stored total, not a guess. */
+function refreshPostReactions(postId){
+  if(!sb) return;
+  sb.from("community_reactions").select("post_id,user_id,type")
+    .eq("post_id", postId).range(0, 4999).then(function(res){
+      if(res.error || !res.data) return;
+      forumReactions = dedupeReactions(
+        forumReactions.filter(function(r){ return String(r.post_id) !== String(postId); })
+          .concat(res.data));
+      paintLikeButtons(postId);
+    }).catch(function(){});
 }
 function commentCount(postId){ return commentCounts[String(postId)] || 0; }
 function iLiked(postId){
@@ -3954,7 +4170,8 @@ function authorHead(email, name, when, extraChip, authorId){
     + avatarHtml(email, dn, "", ' role="button" tabindex="0" data-profile="' + esc(key) + '" aria-label="' + esc(dn) + '" style="cursor:pointer"', authorId)
     + '<div style="flex:1;min-width:0">'
     + '<button type="button" class="author-btn" data-profile="' + esc(key) + '">' + esc(dn) + '</button>'
-    + ((isAdmin({email:email}) || (prof && prof.is_admin)) ? ' <span class="chip gold">' + esc(t("adminBadge")) + '</span>' : '')
+    + (isOwnerEmail(email) ? ' <span class="chip gold">' + esc(t("ownerBadge")) + '</span>'
+        : ((isAdmin({email:email}) || (prof && prof.is_admin)) ? ' <span class="chip gold">' + esc(t("adminBadge")) + '</span>' : ''))
     + '<div class="sub">' + esc(((prof && prof.academic_level)
         ? labelOf(LEVELS, prof.academic_level) + " · " : "") + timeAgo(when)) + '</div></div>'
     + (extraChip || '') + '</div>';
@@ -3962,7 +4179,7 @@ function authorHead(email, name, when, extraChip, authorId){
 function topicActions(p){
   var liked = iLiked(p.id);
   return '<div class="fpost-actions">'
-    + '<button type="button" class="act-btn' + (liked ? " liked" : "") + '" data-like="' + esc(p.id) + '" aria-pressed="' + liked + '">'
+    + '<button type="button" class="act-btn' + (liked ? " liked" : "") + '" data-like="' + esc(p.id) + '" aria-pressed="' + liked + '"' + (pendingLikes[String(p.id)] ? ' disabled aria-busy="true"' : '') + '>'
     + icon("heart", 18) + '<span>' + esc(t("like")) + '</span><span class="count">' + likeCount(p.id) + '</span></button>'
     + '<button type="button" class="act-btn" data-open-topic="' + esc(p.id) + '">'
     + icon("chat", 18) + '<span>' + esc(t("comment")) + '</span><span class="count">' + commentCount(p.id) + '</span></button>'
@@ -4028,6 +4245,39 @@ function renderForumCats(){
   }).join("");
 }
 function renderForum(){
+  var soon = $("#forumSoon"), tools = $("#forumTools"),
+      rules = $("#forumRules"), newBtn = $("#newTopicBtn"),
+      note = $("#forumPreviewNote");
+  if(!canSeeCommunity()){
+    /* Closed preview: guests and regular members see one calm
+       coming-soon page, no posts, no search, no composer. While
+       the session is still resolving, hold a quiet checking
+       state so the owner never flashes the closed page. */
+    if(tools) tools.hidden = true;
+    var heroText = $("#forumHeroText"); if(heroText) heroText.hidden = true;
+    if(rules) rules.hidden = true;
+    if(newBtn) newBtn.hidden = true;
+    if(note) note.hidden = true;
+    $("#forumList").innerHTML = "";
+    $("#forumEmpty").innerHTML = "";
+    setPager("#forumPager", "forum", {page:0, pages:1});
+    if(soon) soon.innerHTML = !authResolved
+      ? '<div class="card forum-soon" role="status"><div class="soon-ic">' + icon("users", 34) + '</div>'
+        + '<h3>' + esc(t("navForum")) + '</h3><p>' + esc(t("forumChecking")) + '</p></div>'
+      : '<div class="card forum-soon"><div class="soon-ic">' + icon("users", 34) + '</div>'
+        + '<h3>' + esc(t("forumSoonTitle")) + '</h3><p>' + esc(t("forumSoonText")) + '</p>'
+        + '<span class="soon-chip">' + esc(t("forumSoonChip")) + '</span></div>';
+    if($("#topicOverlay").classList.contains("open")) closeOverlay("topicOverlay");
+    if($("#composerOverlay").classList.contains("open")) closeOverlay("composerOverlay");
+    return;
+  }
+  if(soon) soon.innerHTML = "";
+  if(tools) tools.hidden = false;
+  var heroText2 = $("#forumHeroText"); if(heroText2) heroText2.hidden = false;
+  if(rules) rules.hidden = false;
+  if(newBtn) newBtn.hidden = false;
+  if(note){ note.hidden = false; note.innerHTML = icon("info", 18) + '<span>' + esc(t("forumPreviewNote")) + '</span>'; }
+  if(sb && !forumLoaded && !forumLoading && Date.now() - forumTryAt > 15000) loadForum();
   renderForumCats();
   var q = ($("#forumSearch").value || "").trim().toLowerCase();
   var list = forumPosts.filter(function(p){
@@ -4087,8 +4337,8 @@ function renderTopicDetail(id, keepScroll){
     authorHead(p.author_email, p.author_name, p.created_at,
       '<span class="chip">' + esc(labelOf(FORUM_CATS, p.category)) + '</span>' + postMenuHtml(p), p.author_id)
     + '<h3 class="font-head" style="font-size:1.35rem;font-weight:800">' + esc(p.title) + '</h3>'
-    + '<p style="white-space:pre-wrap;margin:10px 0 0">' + esc(p.body) + '</p>'
-    + (img ? '<img src="' + esc(img) + '" alt="' + esc(p.title) + '" loading="lazy" decoding="async" style="width:100%;max-height:440px;object-fit:cover;border-radius:16px;margin-top:16px">' : '')
+    + '<p class="topic-body">' + esc(p.body) + '</p>'
+    + (img ? '<img class="topic-img" src="' + esc(img) + '" alt="' + esc(p.title) + '" loading="lazy" decoding="async">' : '')
     + topicActions(p)
     + '<h4 class="font-head" style="font-size:1.08rem;margin:24px 0 4px">' + esc(t("comments")) + ' (' + comments.length + ')</h4>'
     + '<div>' + (comments.length ? comments.map(commentHtml).join("")
@@ -4100,7 +4350,7 @@ function renderTopicDetail(id, keepScroll){
   var form = $("#commentForm");
   if(form) form.addEventListener("submit", function(e){
     e.preventDefault();
-    if(!requireLogin()) return;
+    if(!requireLogin() || !requireCommunity()) return;
     if(Date.now() - lastCommentAt < 8000){ toast(lang === "ar" ? "تمهل قليلا بين التعليقات." : "Please wait a little between comments."); return; }
     var body = $("#commentBody").value.trim();
     if(!body || spammy(body)) return;
@@ -4152,8 +4402,9 @@ function openProfile(key){
   });
   var likesGot = myPosts.reduce(function(sum,p){ return sum + likeCount(p.id); }, 0);
   var adminBadge = isMe ? isAdmin(currentUser) : !!prof.is_admin;
-  var chips = '<span class="chip' + (adminBadge ? " gold" : "") + '">'
-    + esc(adminBadge ? t("adminBadge") : t("memberBadge")) + '</span>';
+  var ownerBadge = isOwnerEmail(email);
+  var chips = '<span class="chip' + ((adminBadge || ownerBadge) ? " gold" : "") + '">'
+    + esc(ownerBadge ? t("ownerBadge") : (adminBadge ? t("adminBadge") : t("memberBadge"))) + '</span>';
   if(prof.academic_level) chips += ' <span class="chip">' + esc(labelOf(LEVELS, prof.academic_level)) + '</span>';
   if(prof.program) chips += ' <span class="chip">' + esc(labelOf(PROGRAM_KEYS, prof.program)) + '</span>';
   var contact = {};
@@ -4234,7 +4485,10 @@ function loadNews(){
     }).catch(function(){ loadLine(false); renderNews(); });
 }
 function loadForum(){
+  if(!canSeeCommunity()){ renderForum(); return; }
   if(!sb){ renderForum(); return; }
+  if(forumLoading) return;
+  forumLoading = true; forumTryAt = Date.now();
   withTimeout(sb.from("community_posts")
     .select("id,body,category,image_url,pinned,status,author_id,created_at,updated_at")
     .eq("status", "published")
@@ -4244,9 +4498,10 @@ function loadForum(){
         forumHasMore = res.data.length > forumLimit;
         forumPosts = res.data.slice(0, forumLimit).map(decodeCommunityPost);
       }
+      forumLoading = false; forumLoaded = true;
       renderForum();
       loadForumMeta();
-    }).catch(function(){ renderForum(); });
+    }).catch(function(){ forumLoading = false; renderForum(); });
   if(isAdmin(currentUser)) loadReports();
 }
 function loadForumMeta(){
@@ -4260,7 +4515,7 @@ function loadForumMeta(){
   });
   withTimeout(sb.from("community_reactions").select("post_id,user_id,type").in("post_id", ids).range(0, 4999))
     .then(function(res){
-      if(!res.error && res.data) forumReactions = res.data;
+      if(!res.error && res.data) forumReactions = dedupeReactions(res.data);
       renderForum();
     }).catch(function(){});
   withTimeout(sb.from("community_comments").select("post_id").in("post_id", ids).range(0, 4999))
@@ -4357,6 +4612,7 @@ function loadData(){
       if(!res.error && res.data){
         allDocuments = res.data;
         bylawsDoc = res.data.filter(function(d){ return d.category === "bylaws"; })[0] || null;
+        renderBylaws();
       }
       renderDocuments();
     }).catch(function(){ renderDocuments(); });
@@ -4373,9 +4629,11 @@ function closeOverlay(id){
   if(id === "readerOverlay") $("#readerVideo").innerHTML = "";
   if(id === "topicOverlay") openTopicId = null;
 }
-var entered = false, returnPage = null;
+var entered = false, returnPage = null, authRouteActive = false;
 function showGate(){
   entered = false;
+  authRouteActive = true;
+  document.documentElement.classList.remove("boot-app", "boot-signup");
   $("#appShell").hidden = true;
   var gate = $("#entryGate");
   gate.hidden = false;
@@ -4396,6 +4654,8 @@ function playCrestReveal(){
 }
 function enterApp(page, hashMode){
   entered = true;
+  authRouteActive = false;
+  document.documentElement.classList.remove("boot-app", "boot-signup");
   $("#appShell").hidden = false;
   var gate = $("#entryGate");
   gate.classList.add("leaving");
@@ -4427,10 +4687,12 @@ function checkServerLive(){
 }
 function openAuth(mode){
   if(entered) returnPage = currentPage;
+  if(!returnPage) returnPage = currentPage || "home";
   $$(".overlay.open").forEach(function(o){ closeOverlay(o.id); });
   setAuthMode(mode || "signin");
   renderAuthNotice();
   showGate();
+  syncAuthHash(true); /* refresh now stays on this exact screen */
 }
 /* ---------- Password policy: 8+ chars, upper, lower, digit, symbol ---------- */
 function passwordChecks(p){
@@ -4481,6 +4743,11 @@ function setAuthMode(mode){
   $("#forgotBtn").hidden = mode === "signup";
   $("#authSubmit").textContent = mode === "signup" ? t("signUp") : t("signIn");
   $("#authPass").setAttribute("autocomplete", mode === "signup" ? "new-password" : "current-password");
+  /* Only an auth route (or the bare first-visit gate) syncs its
+     hash. On an app route the gate is merely behind the boot
+     paint, and syncing would rewrite #/news to #/login/news
+     before init can open the app. */
+  if(!entered && gate && !gate.hidden && (authRouteFromHash() || !location.hash)) syncAuthHash(false);
 }
 /* ---------- Email confirmation code (6 digits, typed in the site) ----------
    Sign-up sends one message carrying a 6-digit code, never a
@@ -4640,7 +4907,8 @@ function renderSettings(){
   $("#settingsName").textContent = myName();
   $("#settingsBadges").innerHTML =
     '<span class="chip' + (isAdmin(currentUser) ? " gold" : "") + '">'
-    + esc(isAdmin(currentUser) ? t("adminBadge") : t("memberBadge")) + '</span>'
+    + esc(isOwnerEmail(currentUser && currentUser.email) ? t("ownerBadge")
+        : (isAdmin(currentUser) ? t("adminBadge") : t("memberBadge"))) + '</span>'
     + (prof.academic_level ? '<span class="chip">' + esc(labelOf(LEVELS, prof.academic_level)) + '</span>' : '');
   $("#settingsJoined").textContent = prof.created_at
     ? t("joinedLabel") + " " + fmtDate(prof.created_at) : "";
@@ -5002,7 +5270,7 @@ $("#settingsSignOutAll").addEventListener("click", function(){
 });
 function signOut(){
   if(sb) sb.auth.signOut();
-  currentUser = null; serverAdmin = false;
+  currentUser = null; serverAdmin = false; authResolved = true; clearCommunityData();
   myProfile = null; myProfileLoadedFor = null; prefsAppliedFor = null;
   returnPage = null;
   currentPage = "home";
@@ -5201,7 +5469,7 @@ function applyLang(){
   setAuthMode(authMode);
   renderChrome();
   renderFilters();
-  renderNews(); renderStaff(); renderLabs(); renderPrograms(); renderForum(); renderDocuments(); renderContacts(); renderDeptSegs();
+  renderNews(); renderStaff(); renderLabs(); renderPrograms(); renderForum(); renderDocuments(); renderContacts(); renderDeptSegs(); renderBylaws();
   if($("#settingsOverlay").classList.contains("open")) renderSettings();
   if(editingTopicId){
     $("#composerTitle").textContent = t("editPost");
@@ -5249,6 +5517,7 @@ document.addEventListener("click", function(e){
       programs:renderPrograms, about:renderAbout, documents:renderDocuments,
       videos:renderVideos}[kind] || function(){})();
     if(kind === "about"){
+      try{ history.replaceState(null, "", pageHash("department")); }catch(err){}
       var nav = document.querySelector(".about-nav");
       if(nav) nav.scrollIntoView({behavior:"smooth", block:"start"});
     }
@@ -5258,6 +5527,7 @@ document.addEventListener("click", function(e){
   if(aboutBtn){
     pageIdx.about = Number(aboutBtn.getAttribute("data-about-page")) || 0;
     renderAbout();
+    try{ history.replaceState(null, "", pageHash("department")); }catch(err){}
     return;
   }
   if(e.target.closest("#moreContact")){
@@ -5268,7 +5538,7 @@ document.addEventListener("click", function(e){
   if(deptBtn){
     deptSeg = deptBtn.getAttribute("data-dept-seg");
     renderDeptSegs();
-    try{ history.replaceState(null, "", "#/department/" + deptSeg); }catch(err){}
+    try{ history.replaceState(null, "", pageHash("department")); }catch(err){}
     return;
   }
   if(e.target.closest("#moreAdmin")){
@@ -5355,24 +5625,49 @@ document.addEventListener("click", function(e){
   if(prof){ openProfile(prof.getAttribute("data-profile")); return; }
   var like = e.target.closest("[data-like]");
   if(like){
-    if(!requireLogin()) return;
+    if(!requireLogin() || !requireCommunity()) return;
     var pid = like.getAttribute("data-like");
-    if(iLiked(pid)){
+    if(pendingLikes[String(pid)]) return; /* one tap, one change */
+    var wasLiked = iLiked(pid);
+    pendingLikes[String(pid)] = true;
+    if(wasLiked){
       forumReactions = forumReactions.filter(function(r){
         return !(String(r.post_id) === String(pid) && isMine(r.user_id, r.user_email)); });
-      renderForum();
-      sb.from("community_reactions").delete().eq("post_id", pid).eq("user_id", currentUser.id)
-        .then(function(res){ if(res.error) loadForum(); });
-    } else {
-      forumReactions.push({post_id: pid, user_id: currentUser.id});
-      renderForum();
-      sb.from("community_reactions").insert({post_id: pid, user_id: currentUser.id, type: "like"})
-        .then(function(res){ if(res.error) loadForum(); });
+    } else if(!forumReactions.some(function(r){
+        return String(r.post_id) === String(pid) && isMine(r.user_id, r.user_email); })){
+      forumReactions.push({post_id: pid, user_id: currentUser.id, type: "like"});
     }
+    paintLikeButtons(pid); /* count and state update instantly, in place */
+    var finishLike = function(ok){
+      delete pendingLikes[String(pid)];
+      if(!ok){
+        /* Roll back to the exact previous state and say so. */
+        if(wasLiked && !iLiked(pid))
+          forumReactions.push({post_id: pid, user_id: currentUser.id, type: "like"});
+        if(!wasLiked)
+          forumReactions = forumReactions.filter(function(r){
+            return !(String(r.post_id) === String(pid) && isMine(r.user_id, r.user_email)); });
+        toast(t("saveFail"));
+      }
+      paintLikeButtons(pid);
+      if(ok) refreshPostReactions(pid);
+    };
+    if(!sb){ finishLike(false); return; }
+    var req = wasLiked
+      ? sb.from("community_reactions").delete().eq("post_id", pid).eq("user_id", currentUser.id)
+      : sb.from("community_reactions").insert({post_id: pid, user_id: currentUser.id, type: "like"});
+    req.then(function(res){
+      /* A duplicate-key answer means the like is already stored
+         for this account: that is success, never a second like. */
+      var dup = res.error && (res.error.code === "23505"
+        || /duplicate|unique/i.test(res.error.message || ""));
+      finishLike(!res.error || dup);
+    }).catch(function(){ finishLike(false); });
     return;
   }
   var topic = e.target.closest("[data-open-topic]");
   if(topic){
+    if(!requireCommunity()) return;
     closeOverlay("profileOverlay");
     renderTopicDetail(topic.getAttribute("data-open-topic"));
     return;
@@ -5473,7 +5768,19 @@ document.addEventListener("keydown", function(e){
     openProfile(e.target.getAttribute("data-profile"));
   }
 });
-window.addEventListener("hashchange", function(){ goPage(pageFromHash(), false); });
+window.addEventListener("hashchange", function(){
+  var auth = authRouteFromHash();
+  if(auth){
+    returnPage = auth.returnPage;
+    currentPage = auth.returnPage;
+    $$(".overlay.open").forEach(function(o){ closeOverlay(o.id); });
+    setAuthMode(auth.mode);
+    renderAuthNotice();
+    showGate();
+    return;
+  }
+  enterApp(pageFromHash(), false);
+});
 $("#newsSearch").addEventListener("input", function(){ pageIdx.news = 0; renderNews(); });
 $("#staffSearch").addEventListener("input", function(){ pageIdx.staff = 0; renderStaff(); });
 $("#forumSearch").addEventListener("input", function(){ pageIdx.forum = 0; renderForum(); });
@@ -5563,7 +5870,7 @@ function resetComposer(){
   syncComposerCounts();
 }
 $("#newTopicBtn").addEventListener("click", function(){
-  if(!requireLogin()) return;
+  if(!requireLogin() || !requireCommunity()) return;
   openComposer(null);
 });
 ["topicTitle","topicBody"].forEach(function(id){
@@ -5729,7 +6036,7 @@ $("#otpBack").addEventListener("click", function(){
 });
 $("#composerForm").addEventListener("submit", function(e){
   e.preventDefault();
-  if(!requireLogin()) return;
+  if(!requireLogin() || !requireCommunity()) return;
   var editing = editingTopicId
     ? forumPosts.filter(function(x){ return String(x.id) === String(editingTopicId); })[0]
     : null;
@@ -5796,7 +6103,7 @@ $("#topicImageFile").addEventListener("change", function(){
 });
 $("#reportForm").addEventListener("submit", function(e){
   e.preventDefault();
-  if(!requireLogin()) return;
+  if(!requireLogin() || !requireCommunity()) return;
   var commentId = $("#reportCommentId").value || null;
   var postId = $("#reportPostId").value || null;
   var note = $("#reportNote").value.trim();
@@ -6425,46 +6732,68 @@ if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)){
   });
 })();
 
-/* ---------- Init: entry page first, session and page survive refresh ---------- */
-currentPage = pageFromHash();
+/* ---------- Init: refresh keeps the exact current screen ---------- */
+var bootAuth = authRouteFromHash();
+currentPage = bootAuth ? bootAuth.returnPage : pageFromHash();
 applyLang();
 refreshInstallBar();
 loadData();
-if(/#\/(home|news|videos|forum|department|staff|labs|about|contact)/.test(location.hash || "")){
+if(bootAuth){
+  /* Refresh on sign-in / sign-up: stay there, whatever the
+     session turns out to be. The return page rides in the hash. */
+  returnPage = bootAuth.returnPage;
+  setAuthMode(bootAuth.mode);
+  showGate();
+} else if(/#\/(home|news|videos|forum|department|staff|labs|about|contact)/.test(location.hash || "")){
   /* Refresh inside the app: stay on the same page. */
   enterApp(currentPage, false);
 }
 function initAuthSession(){
   sb.auth.getSession().then(function(res){
     currentUser = res.data && res.data.session ? res.data.session.user : null;
+    authResolved = true;
+    if(!canSeeCommunity()) clearCommunityData();
     renderAuthArea(); renderForum();
     if(currentUser){
-      ensureProfile().then(function(){ renderForum(); return refreshAdminFlag(); })
-        .catch(function(){});
-      if(!entered) enterApp(returnPage || currentPage || "home", "replace");
+      ensureProfile().then(function(){
+          renderForum();
+          if(canSeeCommunity() && !forumLoaded) loadForum();
+          return refreshAdminFlag();
+        }).catch(function(){});
+      if(!entered && !authRouteActive) enterApp(returnPage || currentPage || "home", "replace");
     }
   });
   sb.auth.onAuthStateChange(function(_event, session){
     var nextUser = session ? session.user : null;
+    authResolved = true;
     if(!nextUser){
       currentUser = null; serverAdmin = false;
       myProfile = null; myProfileLoadedFor = null; prefsAppliedFor = null;
+      clearCommunityData();
     } else if(!currentUser || currentUser.id !== nextUser.id){
       currentUser = nextUser; serverAdmin = false;
       myProfile = null; myProfileLoadedFor = null; prefsAppliedFor = null;
-      ensureProfile().then(function(){ renderForum(); return refreshAdminFlag(); })
-        .catch(function(){});
+      clearCommunityData();
+      ensureProfile().then(function(){
+          renderForum();
+          if(canSeeCommunity() && !forumLoaded) loadForum();
+          return refreshAdminFlag();
+        }).catch(function(){});
     } else {
       currentUser = nextUser;
     }
+    if(!canSeeCommunity()) clearCommunityData();
     renderAuthArea(); renderForum();
-    if(currentUser && !entered) enterApp(returnPage || currentPage || "home", "replace");
+    if(currentUser && !entered && !authRouteActive) enterApp(returnPage || currentPage || "home", "replace");
   });
 }
 /* Page first, server second: the library and the session arrive in
    the background and refresh the data when they land. */
+setTimeout(function(){
+  if(!authResolved){ authResolved = true; renderForum(); }
+}, 7000);
 connectServer().then(function(client){
-  if(!client){ renderAuthNotice(); return; }
+  if(!client){ authResolved = true; renderForum(); renderAuthNotice(); return; }
   checkServerLive();
   loadData();
   initAuthSession();
