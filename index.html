@@ -2818,7 +2818,7 @@ footer button.flink:hover{color:var(--gold-bright)}
           <button class="btn ghost small" type="button" id="statsRefresh" data-i18n="statsRefresh">تحديث الأرقام</button>
         </div>
         <div class="stats-grid" id="statsGrid"></div>
-        <p class="note" data-i18n="statsPrivacyNote">إحصائيات خاصة بالإدارة فقط، ولا تظهر للزوار أو الأعضاء. التتبع خفيف: زيارة عند الفتح ونبضة حضور كل دقيقة، من غير بيانات شخصية زائدة.</p>
+        <p class="note" data-i18n="statsPrivacyNote">إحصائيات خاصة بالإدارة فقط، ولا تظهر للزوار أو الأعضاء. التتبع خفيف: زيارة واحدة لكل جهاز أو حساب في اليوم، والتحديث لا يزودها، ونبضة حضور كل دقيقة، من غير بيانات شخصية زائدة.</p>
       </div>
 
       <!-- Staff: basics first, contact visibility one clear switch each -->
@@ -3719,7 +3719,7 @@ ar:{
   statsNew30:"مسجلون جدد (30 يوم)", statsPushSubs:"مشتركو الإشعارات",
   statsPushDevices:"على {n} جهاز", statsNews:"أخبار منشورة",
   statsCommunityPosts:"منشورات المجتمع",
-  statsPrivacyNote:"إحصائيات خاصة بالإدارة فقط، ولا تظهر للزوار أو الأعضاء. التتبع خفيف: زيارة عند الفتح ونبضة حضور كل دقيقة، من غير بيانات شخصية زائدة."
+  statsPrivacyNote:"إحصائيات خاصة بالإدارة فقط، ولا تظهر للزوار أو الأعضاء. التتبع خفيف: زيارة واحدة لكل جهاز أو حساب في اليوم، والتحديث لا يزودها، ونبضة حضور كل دقيقة، من غير بيانات شخصية زائدة."
 },
 en:{
   brandTitle:"Physics Department News", brandSub:"Faculty of Science, Suez Canal University",
@@ -4096,7 +4096,7 @@ en:{
   statsNew30:"New accounts (30 days)", statsPushSubs:"Notification subscribers",
   statsPushDevices:"on {n} devices", statsNews:"Published news",
   statsCommunityPosts:"Community posts",
-  statsPrivacyNote:"Statistics are for the administration only and never shown to visitors or members. Tracking is light: one visit on open and a presence heartbeat every minute, with no extra personal data."
+  statsPrivacyNote:"Statistics are for the administration only and never shown to visitors or members. Tracking is light: one visit per device or account per day, refreshing never adds to it, plus a presence heartbeat every minute, with no extra personal data."
 }};
 
 var PAGES = ["home","news","videos","forum","department"];
@@ -9726,37 +9726,122 @@ if("serviceWorker" in navigator){
 
 
 /* ---------- Private analytics: light, privacy-respecting ----------
-   One visit row when the site opens and one presence heartbeat
-   every minute while it stays open and visible. The session key
-   is random per page load and kept in memory only: no cookie,
-   no fingerprint, no personal data beyond the optional account
-   id of a signed-in member. Rows land in site_analytics
-   (id, session_key, user_id, event_type visit/heartbeat, page,
-   created_at); RLS lets guests and members insert, and only
-   admins read, so the numbers are queryable on the server at
-   any time and never shown to the public. Sending is
-   fire-and-forget and never slows the page; a missing table
-   fails silently. Do Not Track is honoured. */
+   A visit counts ONCE per device or account per day: refreshing
+   never inflates the numbers. A small day marker on the device
+   (localStorage "physics-dept-visit-day": {d:"YYYY-MM-DD",
+   u:[identities counted today]}) remembers who already counted;
+   a signed-in member's identity is his account id, a guest's is
+   the device itself. A guest visit that later signs in is linked
+   to that account instead of counting a second time, and a
+   signed-in member is also checked against today's server rows
+   so the same account on another device does not recount where
+   the read policy allows seeing it. Presence is separate: one
+   heartbeat on open and every minute while visible, never
+   counted as a visit, so "online now" keeps working after a
+   refresh. The session key is random per page load and kept in
+   memory only: no cookie, no fingerprint, no personal data
+   beyond the optional account id of a signed-in member. Rows
+   land in site_analytics (id, session_key, user_id, event_type
+   visit/heartbeat, page, created_at); RLS lets guests and
+   members insert, and only admins read, so the numbers are
+   queryable on the server at any time and never shown to the
+   public. Sending is fire-and-forget and never slows the page;
+   a missing table fails silently. Do Not Track is honoured. */
 var analyticsSessionKey = (window.crypto && crypto.randomUUID)
   ? crypto.randomUUID()
   : "s-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12);
 var analyticsStarted = false, analyticsTimer = null;
-function sendAnalytics(eventType){
-  if(!sb) return;
-  if(navigator.doNotTrack === "1" || window.doNotTrack === "1") return;
+var VISIT_DAY_KEY = "physics-dept-visit-day";
+function analyticsOptedOut(){
+  return navigator.doNotTrack === "1" || window.doNotTrack === "1";
+}
+function sendAnalytics(eventType, asUserId){
+  if(!sb || analyticsOptedOut()) return Promise.resolve(null);
   try{
-    sb.from("site_analytics").insert({
+    return sb.from("site_analytics").insert({
       session_key: analyticsSessionKey,
-      user_id: currentUser ? currentUser.id : null,
+      user_id: typeof asUserId !== "undefined" ? asUserId
+        : (currentUser ? currentUser.id : null),
       event_type: eventType,
       page: PAGES.indexOf(currentPage) !== -1 ? currentPage : "home"
-    }).then(function(){}, function(){});
-  }catch(e){ /* analytics never breaks the site */ }
+    }).then(function(res){ return res; }, function(){ return null; });
+  }catch(e){ /* analytics never breaks the site */ return Promise.resolve(null); }
+}
+function visitDayString(){
+  var d = new Date();
+  var pad = function(n){ return (n < 10 ? "0" : "") + n; };
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
+function readVisitMarker(){
+  try{
+    var m = JSON.parse(localStorage.getItem(VISIT_DAY_KEY) || "null");
+    if(m && m.d === visitDayString() && Array.isArray(m.u)) return m;
+  }catch(e){}
+  return {d: visitDayString(), u: []};
+}
+function writeVisitMarker(marker){
+  try{ localStorage.setItem(VISIT_DAY_KEY, JSON.stringify(marker)); }catch(e){}
+}
+/* Count today's visit for this device/account, once. Called on
+   open and again when a member signs in mid-session, so each
+   account counts its own single daily visit and nobody else's
+   refresh adds anything. */
+function countVisitOnce(){
+  if(!sb || analyticsOptedOut()) return;
+  var uid = currentUser ? currentUser.id : null;
+  var marker = readVisitMarker();
+  if(uid){
+    if(marker.u.indexOf(uid) !== -1) return; /* already counted today */
+    if(marker.u.length === 1 && marker.u[0] === "guest"){
+      /* This device already counted as a guest today; link that
+         visit to the account instead of counting it twice. */
+      marker.u = [uid];
+      writeVisitMarker(marker);
+      return;
+    }
+  } else if(marker.u.length){
+    return; /* this device already counted today */
+  }
+  var identity = uid || "guest";
+  var recordVisit = function(){
+    /* Mark before sending, so a fast refresh cannot double-count;
+       unmark only if the server plainly refused the row. */
+    var fresh = readVisitMarker();
+    if(fresh.u.indexOf(identity) === -1) fresh.u.push(identity);
+    writeVisitMarker(fresh);
+    sendAnalytics("visit", uid).then(function(res){
+      if(res && !res.error) return;
+      var m = readVisitMarker();
+      var i = m.u.indexOf(identity);
+      if(i !== -1){ m.u.splice(i, 1); writeVisitMarker(m); }
+    });
+  };
+  if(!uid){ recordVisit(); return; }
+  /* Signed in on a device that has not counted him today: ask the
+     server whether this account already counted today elsewhere.
+     The read policy is admin-only, so for a regular member this
+     simply comes back empty and the device marker above remains
+     the guard; where the row is visible, link and skip. */
+  var startToday = new Date(); startToday.setHours(0, 0, 0, 0);
+  try{
+    sb.from("site_analytics").select("id")
+      .eq("event_type", "visit").eq("user_id", uid)
+      .gte("created_at", startToday.toISOString()).limit(1)
+      .then(function(res){
+        if(res && !res.error && res.data && res.data.length){
+          var m = readVisitMarker();
+          if(m.u.indexOf(uid) === -1){ m.u.push(uid); writeVisitMarker(m); }
+          return;
+        }
+        recordVisit();
+      }, recordVisit);
+  }catch(e){ recordVisit(); }
 }
 function startAnalytics(){
   if(analyticsStarted || !sb) return;
   analyticsStarted = true;
-  sendAnalytics("visit");
+  countVisitOnce();
+  sendAnalytics("heartbeat");
   analyticsTimer = setInterval(function(){
     if(document.visibilityState === "visible") sendAnalytics("heartbeat");
   }, 60000);
@@ -9982,6 +10067,10 @@ function initAuthSession(){
       currentUser = nextUser;
     }
     if(!canSeeCommunity()) clearCommunityData();
+    /* Signing in mid-session links today's device visit to the
+       account, or counts this account's one daily visit if the
+       device had not counted it yet; refreshes add nothing. */
+    if(analyticsStarted && currentUser) countVisitOnce();
     renderAuthArea(); renderForum();
     if(currentUser && !entered && !authRouteActive) enterApp(returnPage || currentPage || "home", "replace");
   });
