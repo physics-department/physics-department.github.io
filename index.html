@@ -831,6 +831,10 @@ footer a{color:#c6d6ee}
 .preview-box img{border-radius:12px;aspect-ratio:16/9;height:auto;width:100%;object-fit:cover;object-position:center;margin-bottom:12px}
 .preview-box .thumb-ph{aspect-ratio:16/9;border-radius:12px;margin-bottom:12px}
 .notice{border:1.5px solid var(--gold);background:var(--gold-soft);border-radius:14px;padding:14px 16px;margin-bottom:18px;font-size:.94rem}
+.owner-error{border:1.5px solid var(--red);background:color-mix(in srgb,var(--red) 8%,var(--surface));border-radius:14px;padding:14px 16px;margin-bottom:18px;font-size:.94rem}
+.owner-error b{display:block;font-family:"Cairo",sans-serif;margin-bottom:2px}
+.owner-error-detail{margin-top:8px;color:var(--muted);font-size:.88rem;overflow-wrap:anywhere}
+.owner-error-detail code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem;color:var(--ink);unicode-bidi:embed}
 .toast{
   position:fixed;bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   inset-inline:0;margin-inline:auto;width:fit-content;max-width:calc(100% - 32px);z-index:120;
@@ -2882,6 +2886,7 @@ footer button.flink:hover{color:var(--gold-bright)}
            write here is an owner_* server function that accepts
            the one owner account and refuses everyone else. -->
       <div data-pane="owners" hidden>
+        <div id="ownersError" class="owner-error" role="alert" hidden></div>
         <form id="ownersSearchForm">
           <section class="admin-step">
             <div class="field">
@@ -2906,6 +2911,7 @@ footer button.flink:hover{color:var(--gold-bright)}
            comes from owner_online_users on the server, which
            refuses every account but the owner's. -->
       <div data-pane="online" hidden>
+        <div id="onlineError" class="owner-error" role="alert" hidden></div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px">
           <span class="meta" id="onlineNote" style="flex:1;min-width:180px"></span>
           <button class="btn ghost small" type="button" id="onlineRefresh" data-i18n="onlineRefresh">تحديث الآن</button>
@@ -3596,6 +3602,23 @@ ar:{
   ownersLoading:"جارٍ التحميل...",
   ownersPromoted:"تمت ترقية الحساب لأدمن.", ownersDemoted:"تمت إزالة صلاحية الأدمن من الحساب.",
   ownersFail:"تعذر تنفيذ الطلب على السيرفر. حاول مرة أخرى بعد قليل.",
+  ownersErrList:"تعذر تحميل قائمة الأدمن الحاليين.",
+  ownersErrSearch:"تعذر البحث عن الحسابات.",
+  ownersErrPromote:"تعذرت ترقية الحساب لأدمن.",
+  ownersErrDemote:"تعذرت إزالة صلاحية الأدمن.",
+  onlineErrLoad:"تعذر تحميل الموجودين الآن.",
+  serverErrReason:"سبب الخطأ من السيرفر:",
+  errOwnerOnly:"السيرفر رفض الطلب لأن الحساب المسجل دلوقتي مش هو حساب المالك الوحيد المسموح له. سجل دخولك بحساب المالك وحاول تاني.",
+  errOwnerLocked:"حساب المالك نفسه ما ينفعش تتشال منه صلاحية الأدمن.",
+  errFunctionMissing:"دالة السيرفر المطلوبة مش موجودة، أو ذاكرة السيرفر لسه ما اتحدثتش بعد إضافتها.",
+  errPermission:"السيرفر رفض الطلب لعدم وجود صلاحية تنفيذ الدالة لهذا الحساب.",
+  errSessionExpired:"جلسة تسجيل الدخول منتهية أو غير صالحة. سجل خروجك وادخل تاني ثم حاول.",
+  errSessionMismatch:"جلسة المتصفح الحالية لحساب مختلف عن الحساب الظاهر في الصفحة. حدث الصفحة أو سجل دخولك تاني.",
+  errNoSession:"مفيش جلسة تسجيل دخول صالحة في المتصفح دلوقتي. سجل دخولك تاني ثم حاول.",
+  errTimeout:"السيرفر ما ردش في الوقت المحدد، فالطلب اتوقف. حاول مرة أخرى.",
+  errNetwork:"الطلب ما وصلش للسيرفر، غالبا بسبب الاتصال. تأكد من الإنترنت وحاول تاني.",
+  errNoServer:"مكتبة الاتصال بالسيرفر ما اتحملتش. حدث الصفحة وحاول تاني.",
+  errEmptyResponse:"السيرفر رد من غير بيانات، فما قدرناش نكمل الطلب.",
   ownersNotFound:"الحساب ده مش مسجل على الموقع. لازم يسجل الأول وبعدين ترقيه.",
   adminActOnline:"الموجودون الآن", adminActOnlineD:"إيميلات المسجلين الفاتحين الموقع دلوقتي، للمالك فقط",
   adminHintOnline:"المسجلون اللي فتحوا الموقع آخر 5 دقائق، والقائمة بتتحدث لوحدها. الزوار من غير حساب بيظهروا عدد بس.",
@@ -3950,6 +3973,23 @@ en:{
   ownersLoading:"Loading...",
   ownersPromoted:"The account is now an admin.", ownersDemoted:"Admin rights were removed from the account.",
   ownersFail:"The server could not complete this request. Please try again shortly.",
+  ownersErrList:"The current admins list could not be loaded.",
+  ownersErrSearch:"Accounts could not be searched.",
+  ownersErrPromote:"The account could not be promoted to admin.",
+  ownersErrDemote:"Admin rights could not be removed.",
+  onlineErrLoad:"Who is online could not be loaded.",
+  serverErrReason:"Server error:",
+  errOwnerOnly:"The server refused this request because the signed-in account is not the one owner account allowed to do this. Sign in with the owner account and try again.",
+  errOwnerLocked:"Admin rights cannot be removed from the owner account itself.",
+  errFunctionMissing:"The required server function does not exist, or the server cache has not refreshed since it was added.",
+  errPermission:"The server refused this request because this account has no permission to run the function.",
+  errSessionExpired:"The sign-in session has expired or is invalid. Sign out, sign in again, then retry.",
+  errSessionMismatch:"The browser session belongs to a different account than the one shown on the page. Refresh the page or sign in again.",
+  errNoSession:"There is no valid sign-in session in this browser right now. Sign in again, then retry.",
+  errTimeout:"The server did not respond in time, so the request was stopped. Please try again.",
+  errNetwork:"The request never reached the server, most likely a connection problem. Check your internet and try again.",
+  errNoServer:"The server connection library did not load. Refresh the page and try again.",
+  errEmptyResponse:"The server replied with no data, so the request could not be completed.",
   ownersNotFound:"This account is not registered on the site. It must sign up first, then you can promote it.",
   adminActOnline:"Online now", adminActOnlineD:"Emails of signed-in members on the site right now, owner only",
   adminHintOnline:"Signed-in members who opened the site in the last 5 minutes, refreshed automatically. Guests without an account appear as a count only.",
@@ -6726,6 +6766,8 @@ function renderModeration(){
    check, with no site update and nobody else involved. */
 var ownerAdmins = [], ownerResults = [], ownerSearched = false;
 var ownerListState = "idle"; /* idle | loading | ready | fail */
+var ownerError = null; /* {op, info}: last owner_* failure, shown verbatim */
+var ownerListSeq = 0, ownerSearchSeq = 0;
 function renderOwnerGate(){
   var btn = $("#adminOwnersBtn");
   if(btn) btn.hidden = !isSiteOwner();
@@ -6736,13 +6778,159 @@ function renderOwnerGate(){
 }
 function clearOwnerAdminData(){
   ownerAdmins = []; ownerResults = []; ownerSearched = false;
-  ownerListState = "idle";
+  ownerListState = "idle"; ownerError = null;
+  ownerListSeq++; ownerSearchSeq++; /* in-flight replies land nowhere */
   var r = $("#ownersResults"), c = $("#ownersCurrent"), s = $("#ownersSearch");
   if(r) r.innerHTML = "";
   if(c) c.innerHTML = "";
   if(s) s.value = "";
+  renderOwnerError();
   clearOnlineData();
   renderOwnerGate();
+}
+/* ---------- Owner requests: real server errors, fresh session ----------
+   Every owner_* call goes through ownerRpc, which first proves
+   the browser session is alive, belongs to the account on
+   screen, and is not about to expire (refreshing it when it
+   is), then calls the function with the exact parameter names
+   the server defines (p_query, p_email, p_make_admin). A reply
+   rejected for an expired token is retried once after a token
+   refresh: the server refused it before running anything, so
+   the retry cannot double-apply a promotion. Any other
+   failure is shown as the server sent it (HTTP status, code,
+   message, details, hint) under a plain explanation, never as
+   a generic try-again line, so the cause is visible at once. */
+function clientError(kind, message){
+  var e = new Error(message); e.clientKind = kind; return e;
+}
+function serverErrorInfo(err, status){
+  err = err || {};
+  var info = {
+    code: String(err.code || ""),
+    message: String(err.message || ""),
+    details: String(err.details || ""),
+    hint: String(err.hint || ""),
+    status: status || err.status || "",
+    kind: err.clientKind || ""
+  };
+  if(!info.message && typeof err === "string") info.message = err;
+  return info;
+}
+function serverErrorDetail(info){
+  var parts = [];
+  if(info.status) parts.push("HTTP " + info.status);
+  if(info.code) parts.push("code: " + info.code);
+  if(info.message) parts.push(info.message);
+  if(info.details) parts.push("details: " + info.details);
+  if(info.hint) parts.push("hint: " + info.hint);
+  return parts.join(" · ") || t("errEmptyResponse");
+}
+function friendlyServerError(info){
+  var m = (info.code + " " + info.message + " " + info.details).toLowerCase();
+  if(info.kind === "no-server") return t("errNoServer");
+  if(info.kind === "no-session") return t("errNoSession");
+  if(info.kind === "session-mismatch") return t("errSessionMismatch");
+  if(info.kind === "empty") return t("errEmptyResponse");
+  if(m.indexOf("member_not_found") !== -1) return t("ownersNotFound");
+  if(m.indexOf("owner_only") !== -1) return t("errOwnerOnly");
+  if(m.indexOf("owner_locked") !== -1) return t("errOwnerLocked");
+  if(info.code === "PGRST202"
+      || m.indexOf("could not find the function") !== -1
+      || m.indexOf("schema cache") !== -1) return t("errFunctionMissing");
+  if(info.code === "42501" || m.indexOf("permission denied") !== -1)
+    return t("errPermission");
+  if(info.code === "PGRST303" || String(info.status) === "401"
+      || m.indexOf("jwt expired") !== -1
+      || m.indexOf("invalid jwt") !== -1) return t("errSessionExpired");
+  if(info.message === "timeout") return t("errTimeout");
+  if(m.indexOf("failed to fetch") !== -1
+      || m.indexOf("networkerror") !== -1
+      || m.indexOf("load failed") !== -1) return t("errNetwork");
+  return "";
+}
+function serverErrorHtml(title, info){
+  var friendly = friendlyServerError(info);
+  return '<b>' + esc(title) + '</b>'
+    + (friendly ? '<div>' + esc(friendly) + '</div>' : '')
+    + '<div class="owner-error-detail"><span>' + esc(t("serverErrReason"))
+    + '</span> <code dir="ltr">' + esc(serverErrorDetail(info))
+    + '</code></div>';
+}
+function ownerErrorTitle(op){
+  return t(op === "search" ? "ownersErrSearch"
+    : op === "promote" ? "ownersErrPromote"
+    : op === "demote" ? "ownersErrDemote" : "ownersErrList");
+}
+function renderOwnerError(){
+  var el = $("#ownersError");
+  if(!el) return;
+  if(!ownerError || !isSiteOwner()){
+    el.hidden = true; el.innerHTML = ""; return;
+  }
+  el.hidden = false;
+  el.innerHTML = serverErrorHtml(ownerErrorTitle(ownerError.op), ownerError.info);
+}
+function showOwnerError(op, err, status){
+  ownerError = {op: op, info: serverErrorInfo(err, status)};
+  if(window.console && console.error)
+    console.error("owner request failed:", op, err);
+  renderOwnerError();
+  return ownerError.info;
+}
+function clearOwnerError(op){
+  if(ownerError && (!op || ownerError.op === op)) ownerError = null;
+  renderOwnerError();
+}
+function ownerToastError(op, err, status){
+  var info = showOwnerError(op, err, status);
+  toast(friendlyServerError(info) || ownerErrorTitle(op));
+}
+function ensureOwnerSession(){
+  if(!sb) return Promise.reject(
+    clientError("no-server", "Supabase client is not loaded"));
+  return withTimeout(sb.auth.getSession()).then(function(res){
+    if(res.error) throw res.error;
+    var session = res.data && res.data.session;
+    if(!session || !session.user) throw clientError(
+      "no-session", "No active Supabase session in this browser");
+    if(currentUser && session.user.id !== currentUser.id)
+      throw clientError("session-mismatch",
+        "Browser session user " + (session.user.email || session.user.id)
+        + " differs from page user "
+        + (currentUser.email || currentUser.id));
+    currentUser = session.user;
+    var exp = session.expires_at ? session.expires_at * 1000 : 0;
+    if(exp && exp - Date.now() < 60000){
+      return withTimeout(sb.auth.refreshSession()).then(function(r){
+        if(r.error) throw r.error;
+        if(r.data && r.data.user) currentUser = r.data.user;
+        return true;
+      });
+    }
+    return true;
+  });
+}
+function isAuthExpiredError(err, status){
+  var info = serverErrorInfo(err, status);
+  var m = (info.code + " " + info.message).toLowerCase();
+  return info.code === "PGRST303" || String(info.status) === "401"
+    || m.indexOf("jwt expired") !== -1
+    || m.indexOf("invalid jwt") !== -1;
+}
+function ownerRpc(name, args){
+  function call(){
+    return withTimeout(args ? sb.rpc(name, args) : sb.rpc(name));
+  }
+  return ensureOwnerSession().then(call).then(function(res){
+    if(res && res.error && isAuthExpiredError(res.error, res.status)){
+      return withTimeout(sb.auth.refreshSession()).then(function(r){
+        if(r.error) return res; /* surface the original refusal */
+        if(r.data && r.data.user) currentUser = r.data.user;
+        return call();
+      }).catch(function(){ return res; });
+    }
+    return res;
+  });
 }
 function ownerRowHtml(row, isCurrentList){
   var email = String(row.email || "");
@@ -6768,13 +6956,17 @@ function ownerRowHtml(row, isCurrentList){
 function renderOwnerAdmins(){
   var el = $("#ownersCurrent");
   if(!el) return;
+  renderOwnerError();
   if(!isSiteOwner()){ el.innerHTML = ""; return; }
   if(ownerListState === "loading"){
     el.innerHTML = '<p style="color:var(--muted)">' + esc(t("ownersLoading")) + '</p>';
     return;
   }
   if(ownerListState === "fail"){
-    el.innerHTML = '<p style="color:var(--muted)">' + esc(t("ownersFail")) + '</p>';
+    var msg = ownerError && ownerError.op === "list"
+      ? (friendlyServerError(ownerError.info) || t("ownersErrList"))
+      : t("ownersErrList");
+    el.innerHTML = '<p style="color:var(--red)">' + esc(msg) + '</p>';
     return;
   }
   el.innerHTML = ownerAdmins.length
@@ -6791,59 +6983,77 @@ function renderOwnerResults(){
 }
 function loadOwnerAdmins(){
   if(!isSiteOwner()){ renderOwnerAdmins(); return; }
-  if(!sb){ ownerListState = "fail"; renderOwnerAdmins(); return; }
+  var seq = ++ownerListSeq;
   ownerListState = "loading"; renderOwnerAdmins();
-  sb.rpc("owner_list_admins").then(function(res){
-    if(res.error || !res.data){
-      ownerListState = "fail"; renderOwnerAdmins(); return;
+  ownerRpc("owner_list_admins").then(function(res){
+    if(seq !== ownerListSeq) return; /* a newer load owns the list */
+    if(res.error || !Array.isArray(res.data)){
+      ownerListState = "fail";
+      showOwnerError("list", res.error || clientError(
+        "empty", "owner_list_admins returned no data"), res.status);
+      renderOwnerAdmins(); return;
     }
     ownerAdmins = res.data;
     ownerListState = "ready";
+    clearOwnerError("list");
     renderOwnerAdmins();
-  }).catch(function(){
-    ownerListState = "fail"; renderOwnerAdmins();
+  }).catch(function(err){
+    if(seq !== ownerListSeq) return;
+    ownerListState = "fail";
+    showOwnerError("list", err);
+    renderOwnerAdmins();
   });
 }
 function searchOwnerMembers(){
-  if(!isSiteOwner() || !sb) return;
+  if(!isSiteOwner()) return;
   var q = ($("#ownersSearch").value || "").trim();
   if(q.length < 2){ toast(t("ownersSearchHint")); return; }
   var btn = $("#ownersSearchBtn");
   if(btn) btn.disabled = true;
-  sb.rpc("owner_search_members", {p_query:q}).then(function(res){
+  var seq = ++ownerSearchSeq;
+  ownerRpc("owner_search_members", {p_query:q}).then(function(res){
+    if(seq !== ownerSearchSeq) return;
     if(btn) btn.disabled = false;
-    if(res.error || !res.data){ toast(t("ownersFail")); return; }
+    if(res.error || !Array.isArray(res.data)){
+      ownerToastError("search", res.error || clientError(
+        "empty", "owner_search_members returned no data"), res.status);
+      return;
+    }
     ownerResults = res.data;
     ownerSearched = true;
+    clearOwnerError("search");
     renderOwnerResults();
-  }).catch(function(){
+  }).catch(function(err){
+    if(seq !== ownerSearchSeq) return;
     if(btn) btn.disabled = false;
-    toast(t("ownersFail"));
+    ownerToastError("search", err);
   });
 }
 function setOwnerAdmin(email, makeAdmin, btn){
-  if(!isSiteOwner() || !sb || !email) return;
+  if(!isSiteOwner() || !email) return;
+  email = String(email).trim().toLowerCase();
+  var op = makeAdmin ? "promote" : "demote";
   if(btn) btn.disabled = true;
-  sb.rpc("owner_set_admin", {p_email:email, p_make_admin:!!makeAdmin})
+  ownerRpc("owner_set_admin", {p_email:email, p_make_admin:!!makeAdmin})
     .then(function(res){
       if(res.error){
         if(btn) btn.disabled = false;
-        toast(String(res.error.message || "").indexOf("member_not_found") !== -1
-          ? t("ownersNotFound") : t("ownersFail"));
+        ownerToastError(op, res.error, res.status);
         return;
       }
+      clearOwnerError(op);
       toast(t(makeAdmin ? "ownersPromoted" : "ownersDemoted"));
       logAudit(makeAdmin ? "admin.promote" : "admin.demote",
         "admin_emails", null);
       ownerResults.forEach(function(r){
-        if(String(r.email).toLowerCase() === String(email).toLowerCase())
+        if(String(r.email).toLowerCase() === email)
           r.is_admin = !!makeAdmin;
       });
       renderOwnerResults();
       loadOwnerAdmins(); /* the list re-reads the server truth */
-    }).catch(function(){
+    }).catch(function(err){
       if(btn) btn.disabled = false;
-      toast(t("ownersFail"));
+      ownerToastError(op, err);
     });
 }
 /* ---------- Owner only: who is online now ----------
@@ -6859,31 +7069,58 @@ function setOwnerAdmin(email, makeAdmin, btn){
 var onlineUsers = [], onlineGuestCount = null;
 var onlineState = "idle"; /* idle | loading | ready | fail */
 var onlineLoading = false, onlineTimer = null, onlineUpdatedAt = null;
+var onlineError = null; /* last owner_online_users failure, shown verbatim */
+var onlineSeq = 0;
+function renderOnlineError(){
+  var el = $("#onlineError");
+  if(!el) return;
+  if(!onlineError || !isSiteOwner()){
+    el.hidden = true; el.innerHTML = ""; return;
+  }
+  el.hidden = false;
+  el.innerHTML = serverErrorHtml(t("onlineErrLoad"), onlineError);
+}
+function showOnlineError(err, status){
+  onlineError = serverErrorInfo(err, status);
+  if(window.console && console.error)
+    console.error("owner request failed: online", err);
+  renderOnlineError();
+}
+function clearOnlineError(){
+  onlineError = null;
+  renderOnlineError();
+}
 function clearOnlineData(){
   onlineUsers = []; onlineGuestCount = null;
   onlineState = "idle"; onlineUpdatedAt = null;
+  onlineError = null; onlineSeq++; onlineLoading = false;
   stopOnlineAutoRefresh();
   var list = $("#onlineList"), sum = $("#onlineSummary"), note = $("#onlineNote");
   if(list) list.innerHTML = "";
   if(sum) sum.innerHTML = "";
   if(note) note.textContent = "";
+  renderOnlineError();
 }
 function renderOnline(){
   var list = $("#onlineList"), sum = $("#onlineSummary"), note = $("#onlineNote");
   if(!list || !sum || !note) return;
+  renderOnlineError();
   if(!isSiteOwner()){ list.innerHTML = ""; sum.innerHTML = ""; note.textContent = ""; return; }
+  var failMsg = onlineError
+    ? (friendlyServerError(onlineError) || t("onlineErrLoad"))
+    : t("onlineErrLoad");
   if(onlineState === "loading" && onlineUpdatedAt == null){
     note.textContent = t("onlineLoading");
     sum.innerHTML = ""; list.innerHTML = "";
     return;
   }
   if(onlineState === "fail" && onlineUpdatedAt == null){
-    note.textContent = t("onlineFail");
+    note.textContent = failMsg;
     sum.innerHTML = ""; list.innerHTML = "";
     return;
   }
   note.textContent = onlineState === "fail"
-    ? t("onlineFail")
+    ? failMsg
     : t("onlineUpdated") + " " + new Date(onlineUpdatedAt).toLocaleTimeString(
         lang === "ar" ? "ar-EG" : "en-GB",
         {hour:"2-digit", minute:"2-digit", second:"2-digit"});
@@ -6910,24 +7147,32 @@ function renderOnline(){
 }
 function loadOnlineUsers(){
   if(!isSiteOwner()){ renderOnline(); return; }
-  if(!sb){ onlineState = "fail"; renderOnline(); return; }
   if(onlineLoading) return;
   onlineLoading = true;
+  var seq = ++onlineSeq;
   if(onlineUpdatedAt == null){ onlineState = "loading"; renderOnline(); }
-  withTimeout(sb.rpc("owner_online_users")).then(function(res){
+  ownerRpc("owner_online_users").then(function(res){
+    if(seq !== onlineSeq) return;
     onlineLoading = false;
-    if(res.error || !res.data){
-      onlineState = "fail"; renderOnline(); return;
+    if(res.error || !Array.isArray(res.data)){
+      onlineState = "fail";
+      showOnlineError(res.error || clientError(
+        "empty", "owner_online_users returned no data"), res.status);
+      renderOnline(); return;
     }
     var rows = res.data;
     onlineGuestCount = rows.length ? Number(rows[0].guest_sessions || 0) : 0;
     onlineUsers = rows.filter(function(r){ return r.email; });
     onlineState = "ready";
     onlineUpdatedAt = Date.now();
+    clearOnlineError();
     renderOnline();
-  }).catch(function(){
+  }).catch(function(err){
+    if(seq !== onlineSeq) return;
     onlineLoading = false;
-    onlineState = "fail"; renderOnline();
+    onlineState = "fail";
+    showOnlineError(err);
+    renderOnline();
   });
 }
 function startOnlineAutoRefresh(){
