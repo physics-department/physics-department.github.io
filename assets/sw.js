@@ -2,7 +2,7 @@
    IMPORTANT for the GitHub publish: copy this file to the repository
    root as sw.js, next to index.html, so its scope covers the site.
    API and auth requests (Supabase) are never cached. */
-var CACHE = "physics-dept-v9";
+var CACHE = "physics-dept-v10";
 var SHELL = [
   "./",
   "./index.html",
@@ -79,11 +79,14 @@ self.addEventListener("push", function(event){
     try{ payload = {body: event.data ? event.data.text() : ""}; }catch(e2){}
   }
   var postId = payload.post_id || payload.postId || null;
-  var title = payload.title || "أخبار قسم الفيزياء";
-  var target = payload.url || (scopeRootIndex()
-    + (postId ? "#/news/" + encodeURIComponent(postId) : "#/news"));
+  if(postId && !/^[A-Za-z0-9-]{1,64}$/.test(String(postId))) postId = null;
+  var title = String(payload.title || "أخبار قسم الفيزياء").slice(0, 120);
+  /* The tap target is always this site, never a URL carried in
+     the payload: a forged push cannot send members elsewhere. */
+  var target = scopeRootIndex()
+    + (postId ? "#/news/" + encodeURIComponent(postId) : "#/news");
   event.waitUntil(self.registration.showNotification(title, {
-    body: payload.body || "خبر جديد من قسم الفيزياء، اضغط للقراءة.",
+    body: String(payload.body || "خبر جديد من قسم الفيزياء، اضغط للقراءة.").slice(0, 240),
     icon: scopeIcon(),
     badge: scopeIcon(),
     dir: "rtl",
@@ -96,7 +99,9 @@ self.addEventListener("push", function(event){
 self.addEventListener("notificationclick", function(event){
   event.notification.close();
   var data = event.notification.data || {};
-  var target = data.url || scopeRootIndex();
+  var target = scopeRootIndex()
+    + (data.postId && /^[A-Za-z0-9-]{1,64}$/.test(String(data.postId))
+        ? "#/news/" + encodeURIComponent(data.postId) : "#/news");
   event.waitUntil(
     self.clients.matchAll({type: "window", includeUncontrolled: true})
       .then(function(clients){

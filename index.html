@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src https://www.youtube.com https://www.youtube-nocookie.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src https://www.youtube.com https://www.youtube-nocookie.com; manifest-src 'self'; worker-src 'self'; media-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="الموقع الرسمي لأخبار قسم الفيزياء، كلية العلوم، جامعة قناة السويس بالإسماعيلية.">
 <link rel="icon" type="image/jpeg" href="assets/logo-physics.jpg">
 <link rel="preload" as="image" type="image/webp" href="assets/logo-physics-t.webp" fetchpriority="high">
@@ -390,19 +390,19 @@ nav.main button.active{background:var(--navy);color:#fff}
 @media(min-width:1024px){.news-grid{grid-template-columns:repeat(3,1fr)}}
 .post-card{overflow:hidden;display:flex;flex-direction:column;transition:transform .18s,border-color .18s}
 .post-card:hover{transform:translateY(-3px);border-color:var(--gold)}
-.post-card .thumb{height:190px;object-fit:cover;width:100%}
+.post-card .thumb{aspect-ratio:16/9;height:auto;object-fit:cover;object-position:center;width:100%}
 .thumb-ph{background:linear-gradient(140deg,var(--navy),var(--sky));display:flex;align-items:center;justify-content:center;color:rgba(227,197,101,.9)}
-.post-card .thumb-ph{height:190px}
+.post-card .thumb-ph{aspect-ratio:16/9;height:auto}
 .post-card .body{padding:18px;display:flex;flex-direction:column;gap:9px;flex:1}
 .post-card h3{font-size:1.13rem;font-weight:800}
 .excerpt{color:var(--muted);font-size:.96rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:0}
 .post-card .foot{margin-top:auto;padding-top:6px}
 .featured{display:grid;overflow:hidden;margin-bottom:22px}
-.featured .thumb{width:100%;height:260px;object-fit:cover}
-.featured .thumb-ph{min-height:240px}
+.featured .thumb{width:100%;aspect-ratio:16/9;height:auto;object-fit:cover;object-position:center}
+.featured .thumb-ph{aspect-ratio:16/9;min-height:0}
 .featured .body{padding:26px;display:flex;flex-direction:column;gap:11px;justify-content:center}
 .featured h3{font-size:clamp(1.35rem,3vw,1.75rem);font-weight:800}
-@media(min-width:900px){.featured{grid-template-columns:1.1fr .9fr}.featured .thumb{height:100%;min-height:330px}}
+@media(min-width:900px){.featured{grid-template-columns:1.1fr .9fr}.featured .thumb,.featured .thumb-ph{height:100%;min-height:330px;aspect-ratio:auto}}
 .video-grid{display:grid;gap:20px}
 @media(min-width:820px){.video-grid{grid-template-columns:repeat(2,1fr)}}
 .video-card{overflow:hidden}
@@ -574,7 +574,7 @@ footer a{color:#c6d6ee}
   display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 22px;border-bottom:1px solid var(--line)}
 .modal .m-head h3{font-size:1.18rem;font-weight:800}
 .modal .m-body{padding:22px}
-.reader img.cover{width:100%;max-height:380px;object-fit:cover}
+.reader img.cover{width:100%;aspect-ratio:16/9;height:auto;object-fit:cover;object-position:center}
 .reader .content p{margin:0 0 14px;white-space:pre-wrap}
 .reader .ratio{aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden;margin:16px 0}
 .reader iframe{width:100%;height:100%;border:0}
@@ -637,7 +637,8 @@ footer a{color:#c6d6ee}
 .manage-row .grow b{display:block;line-height:1.5}
 .manage-row .grow span{color:var(--muted);font-size:.86rem}
 .preview-box{border:1.5px dashed var(--line);border-radius:16px;padding:18px;background:var(--surface2)}
-.preview-box img{border-radius:12px;max-height:240px;width:100%;object-fit:cover;margin-bottom:12px}
+.preview-box img{border-radius:12px;aspect-ratio:16/9;height:auto;width:100%;object-fit:cover;object-position:center;margin-bottom:12px}
+.preview-box .thumb-ph{aspect-ratio:16/9;border-radius:12px;margin-bottom:12px}
 .notice{border:1.5px solid var(--gold);background:var(--gold-soft);border-radius:14px;padding:14px 16px;margin-bottom:18px;font-size:.94rem}
 .toast{
   position:fixed;bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
@@ -818,8 +819,6 @@ footer{padding:32px 0 26px;background:#081a33}
   .head-card .avatar{width:72px;height:72px;font-size:1.5rem}
   .person .avatar{width:60px;height:60px;font-size:1.2rem}
   .lab img{height:170px}
-  .post-card .thumb,.post-card .thumb-ph{height:170px}
-  .featured .thumb{height:210px}
   .featured .body{padding:20px}
   .contact-card{padding:18px}
   .contact-card .ic{width:48px;height:48px;margin-bottom:9px}
@@ -829,7 +828,6 @@ footer{padding:32px 0 26px;background:#081a33}
   .modal{width:100%;border-radius:22px 22px 0 0;max-height:94dvh;overflow-y:auto}
   .modal .m-head{border-radius:22px 22px 0 0}
   .modal .m-body{padding:18px}
-  .reader img.cover{max-height:240px}
   .sheet-grid button{min-height:84px;padding:14px 6px}
   .profile-stats{gap:8px}
 }
@@ -1489,6 +1487,18 @@ footer button.flink:hover{color:var(--gold-bright)}
 .headline-row b{flex:1;font-family:"Cairo",sans-serif;line-height:1.5}
 .headline-row span{color:var(--muted);font-size:.82rem;white-space:nowrap}
 .featured{border-top:2px solid var(--gold-bright)}
+/* News layout: a post with an image shows the image first and the
+   words under it. A post without an image is a text box only,
+   with no placeholder shape where a picture would have been. */
+.featured{grid-template-columns:1fr}
+.featured .thumb{width:100%;aspect-ratio:16/9;height:auto;min-height:0;max-height:460px;object-fit:cover;object-position:center}
+.post-card.text-only{border-top:3px solid var(--gold-bright)}
+.post-card.text-only .body{padding:22px 20px 20px;gap:11px}
+.post-card.text-only h3{font-size:1.28rem;line-height:1.55}
+.post-card.text-only .excerpt{-webkit-line-clamp:5;font-size:1rem}
+.featured.text-only .body{padding:28px 26px}
+.featured.text-only .excerpt{-webkit-line-clamp:4;font-size:1.02rem}
+@media(max-width:640px){.featured.text-only .body{padding:22px 20px}}
 
 /* Department segments + pagers: short screens, no endless scroll. */
 .dept-segs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
@@ -2433,6 +2443,7 @@ footer button.flink:hover{color:var(--gold-bright)}
             <div class="field">
               <label for="postImageFile" data-i18n="fImageFile">ارفع صورة من الجهاز</label>
               <input id="postImageFile" type="file" accept="image/jpeg,image/png,image/webp">
+              <button class="btn danger small" type="button" id="postImageRemove" hidden data-i18n="removeImage" style="margin-top:10px">إزالة الصورة</button>
             </div>
             <details class="admin-more">
               <summary data-i18n="stepPostMore">خيارات إضافية: رابط صورة أو فيديو</summary>
@@ -2818,7 +2829,12 @@ footer button.flink:hover{color:var(--gold-bright)}
               <svg class="set-widget-chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </button>
             <div class="set-widget-body" id="setWidget-notif" hidden>
-              <p data-i18n="notifSettingsText">إشعار يوصلك على الجهاز ده بكل خبر جديد ينشره القسم. إشعارات داخل الموقع في الجرس فوق، وتقدر توقف إشعارات الموبايل من هنا في أي وقت.</p>
+              <p data-i18n="notifSettingsText">الإشعارات مفعلة افتراضيا لكل المسجلين: إشعارات داخل الموقع في الجرس فوق من غير اختيار، وإشعار على موبايلك بكل خبر جديد بعد سماح المتصفح. التحكم الوحيد من المفتاح ده.</p>
+              <div class="switch-row">
+                <span class="switch"><input type="checkbox" id="setNotifEnabled" checked><span class="track"></span></span>
+                <span data-i18n="notifToggleLabel">إشعارات أخبار القسم</span>
+              </div>
+              <div class="hint" data-i18n="notifToggleHint">مفعلة تلقائيا من أول تسجيل. لو قفلتها مش هتوصلك إشعارات جديدة لا جوه الموقع ولا على الموبايل، ولو فتحتها ترجع توصلك.</div>
               <div class="notif-status" id="notifStatus"><span class="dot" aria-hidden="true"></span><span id="notifStatusText"></span></div>
               <div class="set-actions" style="margin-top:0">
                 <button class="btn gold" type="button" id="pushEnableBtn" data-i18n="pushEnable">تفعيل الإشعارات</button>
@@ -3249,7 +3265,12 @@ ar:{
   notifEmptyTitle:"لا توجد إشعارات بعد", notifEmptyText:"أول ما ينشر القسم خبرا جديدا هيظهر هنا، وهيوصلك إشعار على موبايلك لو فعلته.",
   notifUnread:"الإشعارات، {n} غير مقروء", notifNewNews:"خبر جديد من القسم",
   notifSettingsTitle:"إشعارات الأخبار",
-  notifSettingsText:"إشعار يوصلك على الجهاز ده بكل خبر جديد ينشره القسم. إشعارات داخل الموقع في الجرس فوق، وتقدر توقف إشعارات الموبايل من هنا في أي وقت.",
+  notifToggleLabel:"إشعارات أخبار القسم",
+  notifToggleHint:"مفعلة تلقائيا من أول تسجيل. لو قفلتها مش هتوصلك إشعارات جديدة لا جوه الموقع ولا على الموبايل، ولو فتحتها ترجع توصلك.",
+  notifOnSummary:"مفعلة", notifOffSummary:"مقفولة",
+  notifTurnedOff:"اتقفلت الإشعارات. مش هيوصلك جديد لحد ما تفتحها من الإعدادات.",
+  notifTurnedOn:"اتفتحت الإشعارات، هيوصلك كل خبر جديد من القسم.",
+  notifSettingsText:"الإشعارات مفعلة افتراضيا لكل المسجلين: إشعارات داخل الموقع في الجرس فوق من غير اختيار، وإشعار على موبايلك بكل خبر جديد بعد سماح المتصفح. التحكم الوحيد من المفتاح ده.",
   pushEnable:"تفعيل الإشعارات", pushDisable:"إيقاف إشعارات الموبايل", pushLater:"لاحقا",
   pushBannerTitle:"فعل إشعارات أخبار القسم",
   pushBannerText:"هيوصلك إشعار على موبايلك بكل خبر جديد ينشره القسم، أول ما ينزل.",
@@ -3560,7 +3581,12 @@ en:{
   notifEmptyTitle:"No notifications yet", notifEmptyText:"As soon as the department publishes news it will appear here, and reach your phone if you enable push.",
   notifUnread:"Notifications, {n} unread", notifNewNews:"New department news",
   notifSettingsTitle:"News notifications",
-  notifSettingsText:"A notification on this device for every new post the department publishes. In-site notifications live under the bell above, and you can stop phone notifications here at any time.",
+  notifToggleLabel:"Department news notifications",
+  notifToggleHint:"On automatically from sign-up. Turn it off and no new notifications reach you, in-site or on your phone; turn it back on and they resume.",
+  notifOnSummary:"On", notifOffSummary:"Off",
+  notifTurnedOff:"Notifications are off. Nothing new will reach you until you turn them back on in Settings.",
+  notifTurnedOn:"Notifications are on. Every new department post will reach you.",
+  notifSettingsText:"Notifications are on by default for every registered member: in-site notifications under the bell above with no choice needed, and a phone notification for every new post once the browser allows it. This switch is the only control.",
   pushEnable:"Enable notifications", pushDisable:"Stop phone notifications", pushLater:"Later",
   pushBannerTitle:"Turn on department news notifications",
   pushBannerText:"Get a notification on your phone for every new department post, the moment it is published.",
@@ -3694,9 +3720,18 @@ var PROGRAM_KEYS = [
   {key:"education-physics", ar:"تربية فيزياء (كلية التربية، قسم الفيزياء)", en:"Education Physics (Faculty of Education, Physics Department)"},
   {key:"postgraduate", ar:"دراسات عليا", en:"Postgraduate Studies"}
 ];
-var PROFILE_PUBLIC_COLS = "id,full_name,level,program,avatar_url,role,created_at,whatsapp,email";
+/* Contact fields are not in the public fetch at all. They are
+   requested separately below, filtered to rows where the masked
+   view actually exposes them (owner opted in), so a hidden
+   whatsapp or email never reaches another member's browser. */
+var PROFILE_PUBLIC_COLS = "id,full_name,level,program,avatar_url,role,created_at";
 var PROFILE_COLS = "id,full_name,level,program,whatsapp,show_whatsapp,show_email,avatar_url,language,theme,role,created_at,updated_at";
-var STAFF_COLS = "*";
+/* Public staff columns only: hidden contact fields (email,
+   whatsapp, phone, office, consent) never travel to a visitor
+   browser. Shown contacts are fetched separately, filtered by
+   their show_* flag on the server; the full contact set is
+   fetched only for a server-confirmed admin editing a member. */
+var STAFF_COLS = "id,full_name,rank_category,sort_order,title,bio,photo_url,show_email,show_whatsapp,show_phone,created_at,updated_at";
 /* ---------- Server schema adapter ----------
    The UI keeps its own labels; every value crossing to Supabase
    is translated here to the exact columns and check-constraint
@@ -3770,6 +3805,34 @@ function decodeCommunityPost(row){
   row.category = forumCatFromServer(row.category);
   return row;
 }
+var profileContactsFetched = {};
+function fetchShownProfileContacts(ids){
+  if(!sb || !currentUser) return Promise.resolve(false);
+  var todo = (ids || []).filter(function(id){
+    return id && !profileContactsFetched[id]; });
+  if(!todo.length) return Promise.resolve(false);
+  todo.forEach(function(id){ profileContactsFetched[id] = true; });
+  var jobs = [["whatsapp"],["email"]].map(function(pair){
+    return sb.from("public_profiles").select("id," + pair[0])
+      .in("id", todo).not(pair[0], "is", null).range(0, 199)
+      .then(function(res){
+        if(res.error || !res.data) return false;
+        var changed = false;
+        res.data.forEach(function(r){
+          if(r[pair[0]]){
+            profiles[r.id] = Object.assign({}, profiles[r.id], r);
+            if(pair[0] === "email")
+              profiles[r.email] = Object.assign({}, profiles[r.email], profiles[r.id]);
+            changed = true;
+          }
+        });
+        return changed;
+      }).catch(function(){ return false; });
+  });
+  return Promise.all(jobs).then(function(flags){
+    return flags.indexOf(true) !== -1;
+  });
+}
 function loadPublicProfiles(ids){
   var missing = (ids || []).filter(function(id){ return id && !profiles[id]; });
   if(!sb || !missing.length) return Promise.resolve(false);
@@ -3779,7 +3842,9 @@ function loadPublicProfiles(ids){
       res.data.forEach(function(pr){
         normalizeProfile(pr);
         if(pr.id) profiles[pr.id] = Object.assign({}, profiles[pr.id], pr);
-        if(pr.email) profiles[pr.email] = Object.assign({}, profiles[pr.email], pr);
+      });
+      fetchShownProfileContacts(missing).then(function(changed){
+        if(changed) renderForum();
       });
       return true;
     }).catch(function(){ return false; });
@@ -3799,10 +3864,13 @@ function refreshAdminFlag(){
   return sb.from("admin_emails").select("email")
     .eq("email", String(currentUser.email || "").toLowerCase()).maybeSingle()
     .then(function(res){
-      serverAdmin = !!(res && !res.error && res.data)
-        || !!(myProfile && myProfile.role === "admin");
+      /* Server confirmation only: a row in admin_emails that
+         RLS let this account read. A profile role, a local
+         variable or edited page code never grants the tools. */
+      serverAdmin = !!(res && !res.error && res.data);
       renderAuthArea(); renderForum();
-      if(serverAdmin){ loadReports(); if(!forumLoaded) loadForum(); }
+      loadShownStaffContacts();
+      if(serverAdmin){ loadReports(); loadAdminStaffContacts(); if(!forumLoaded) loadForum(); }
       return serverAdmin;
     }).catch(function(){ return serverAdmin; });
 }
@@ -3812,7 +3880,7 @@ function renderBylaws(){
   var url = bylawsDoc ? safeUrl(bylawsDoc.file_url) : "";
   if(url){
     el.innerHTML = '<a class="btn gold small" href="' + esc(url)
-      + '" target="_blank" rel="noopener">'
+      + '" target="_blank" rel="noopener noreferrer">'
       + esc(lang === "ar" ? "تحميل اللائحة PDF" : "Download bylaws PDF") + '</a>';
   } else {
     el.innerHTML = '<span class="chip gold">' + esc(t("bylawsSoon")) + '</span>';
@@ -3964,8 +4032,20 @@ function timeAgo(iso){
 }
 function youtubeId(url){
   if(!url) return null;
-  var m = String(url).match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
-  return m ? m[1] : null;
+  try{
+    var u = new URL(String(url).trim());
+    if(u.protocol !== "https:") return null;
+    var id = null;
+    if(u.hostname === "youtu.be") id = u.pathname.slice(1).split("/")[0];
+    else if(["youtube.com","www.youtube.com","m.youtube.com","www.youtube-nocookie.com"].indexOf(u.hostname) !== -1){
+      if(u.pathname === "/watch") id = u.searchParams.get("v");
+      else{
+        var m = u.pathname.match(/^\/(?:embed|shorts)\/([A-Za-z0-9_-]{6,20})$/);
+        id = m ? m[1] : null;
+      }
+    }
+    return (id && /^[A-Za-z0-9_-]{6,20}$/.test(id)) ? id : null;
+  }catch(e){ return null; }
 }
 var toastTimer = null;
 function toast(msg){
@@ -4004,14 +4084,14 @@ function checkOwnerEmail(key){
   }).catch(function(){ delete ownerEmailPending[key]; });
 }
 function isAdmin(user){
-  if(!user || !user.email) return false;
-  if(isOwnerEmail(user.email)) return true;
-  if(currentUser && user.id === currentUser.id && serverAdmin) return true;
-  return ADMIN_EMAILS.some(function(e){ return e.toLowerCase() === user.email.toLowerCase(); });
+  /* Display gate only, and it follows the server: true only
+     after admin_emails confirmed this signed-in account.
+     Every write is decided again by RLS on the server. */
+  return !!(currentUser && user && user.id === currentUser.id && serverAdmin);
 }
 function myCommunityRole(){
   if(!currentUser) return "";
-  if(isOwnerEmail(currentUser.email)) return "owner";
+  if(serverAdmin) return "admin";
   /* Server-controlled sources only: app_metadata (set by the
      server) or the profile role. user_metadata is editable by
      the member himself, so it never grants preview access. */
@@ -4019,7 +4099,6 @@ function myCommunityRole(){
   var role = (myProfile && myProfile.role) || meta.role || "";
   role = String(role).toLowerCase();
   if(COMMUNITY_PREVIEW_ROLES.indexOf(role) !== -1) return role;
-  if(serverAdmin || isAdmin(currentUser)) return "admin";
   return "";
 }
 /* Private preview gate: owner, admins and server-marked test
@@ -4087,7 +4166,7 @@ function profileAvatarUrl(email, authorId){
 function avatarHtml(email, name, extraClass, attrs, authorId){
   var url = profileAvatarUrl(email, authorId);
   var cls = "avatar" + (extraClass ? " " + extraClass : "");
-  if(url) return '<img class="' + cls + '" src="' + esc(url) + '" alt="' + esc(name || "") + '" loading="lazy" decoding="async"' + (attrs || "") + '>';
+  if(url) return '<img class="' + cls + '" src="' + esc(url) + '" alt="' + esc(name || "") + '" loading="lazy" decoding="async" referrerpolicy="no-referrer"' + (attrs || "") + '>';
   return '<span class="' + cls + '" aria-hidden="true"' + (attrs || "") + '>' + esc(initials(name)) + '</span>';
 }
 function contactHtml(c){
@@ -4108,10 +4187,10 @@ function contactHtml(c){
   }
   var rows = "";
   var wa = waLink(c.whatsapp);
-  if(wa) rows += '<div class="contact-row"><a class="wa-btn" href="' + esc(wa) + '" target="_blank" rel="noopener">'
+  if(wa) rows += '<div class="contact-row"><a class="wa-btn" href="' + esc(wa) + '" target="_blank" rel="noopener noreferrer">'
     + icon("phone", 16) + '<span>' + esc(t("whatsappBtn")) + '</span><span class="ltr">' + esc(normalizeWhatsapp(c.whatsapp)) + '</span></a></div>';
-  if(c.email) rows += '<div class="contact-row">' + icon("mail", 16)
-    + '<a href="mailto:' + esc(c.email) + '" dir="ltr">' + esc(c.email) + '</a></div>';
+  if(c.email && safeEmail(c.email)) rows += '<div class="contact-row">' + icon("mail", 16)
+    + '<a href="mailto:' + esc(safeEmail(c.email)) + '" dir="ltr">' + esc(safeEmail(c.email)) + '</a></div>';
   if(c.phone) rows += '<div class="contact-row">' + icon("phone", 16)
     + '<a href="tel:' + esc(String(c.phone).replace(/[^+0-9]/g, "")) + '" dir="ltr">' + esc(c.phone) + '</a></div>';
   if(c.office) rows += '<div class="contact-row">' + icon("pinPlace", 16)
@@ -4119,7 +4198,7 @@ function contactHtml(c){
   if(c.office_hours) rows += '<div class="contact-row">' + icon("clock", 16)
     + '<span><b>' + esc(t("hoursPrefix")) + ':</b> ' + esc(c.office_hours) + '</span></div>';
   if(c.website && safeUrl(c.website)) rows += '<div class="contact-row">' + icon("globe", 16)
-    + '<a href="' + esc(safeUrl(c.website)) + '" target="_blank" rel="noopener">' + esc(t("websiteBtn")) + '</a></div>';
+    + '<a href="' + esc(safeUrl(c.website)) + '" target="_blank" rel="noopener noreferrer">' + esc(t("websiteBtn")) + '</a></div>';
   return rows ? '<div class="contact-list">' + rows + '</div>' : "";
 }
 /* Language and theme live in two places: on this device, so a refresh
@@ -4284,7 +4363,7 @@ function contactRowsHtml(){
     + '<span>' + esc(t("contactPlaceText")) + '</span></div>';
   rows += '<div class="contact-row">' + icon("globe", 18)
     + '<span class="lbl">' + esc(t("contactSite")) + '</span>'
-    + '<a href="https://fsc.suez.edu.eg/en/physics" target="_blank" rel="noopener" dir="ltr">fsc.suez.edu.eg/en/physics</a></div>';
+    + '<a href="https://fsc.suez.edu.eg/en/physics" target="_blank" rel="noopener noreferrer" dir="ltr">fsc.suez.edu.eg/en/physics</a></div>';
   return rows;
 }
 function renderContacts(){
@@ -4356,6 +4435,23 @@ function renderAuthArea(){
   if($("#moreGrid")) renderMoreOnly();
 }
 
+/* A stored image that fails to load (deleted file, dead link)
+   is dropped and its card becomes a text-only card, exactly
+   like a post published without an image. No placeholder
+   shape ever stands in for a missing picture. */
+document.addEventListener("error", function(e){
+  var img = e.target;
+  if(!img || img.tagName !== "IMG") return;
+  if(img.classList.contains("thumb")){
+    var card = img.closest ? img.closest("article") : null;
+    if(card) card.classList.add("text-only");
+    img.remove();
+  } else if(img.classList.contains("cover")){
+    img.remove();
+  } else if(img.closest && img.closest("#postPreview")){
+    img.remove();
+  }
+}, true);
 /* ---------- News ---------- */
 function readMinutes(p){
   var words = String(p.body || "").trim().split(/\s+/).filter(Boolean).length;
@@ -4369,11 +4465,12 @@ function postMeta(p){
     + '<span class="read-min">' + esc(t("readMin").replace("{n}", readMinutes(p))) + '</span>';
 }
 function thumbHtml(p, cls){
-  if(p.image_url) return '<img class="' + cls + '" src="' + esc(p.image_url) + '" alt="' + esc(p.title) + '" loading="lazy" decoding="async">';
-  return '<div class="' + cls + ' thumb-ph">' + icon("atom", 56) + '</div>';
+  var img = safeUrl(p.image_url);
+  if(img) return '<img class="' + cls + '" src="' + esc(img) + '" alt="' + esc(p.title) + '" width="1280" height="720" loading="lazy" decoding="async" referrerpolicy="no-referrer">';
+  return "";
 }
 function newsCard(p){
-  return '<article class="card post-card">' + thumbHtml(p, "thumb")
+  return '<article class="card post-card' + (safeUrl(p.image_url) ? '' : ' text-only') + '">' + thumbHtml(p, "thumb")
     + '<div class="body"><div class="meta">' + postMeta(p) + '</div>'
     + '<h3>' + esc(p.title) + '</h3>'
     + '<p class="excerpt">' + esc(p.body) + '</p>'
@@ -4390,7 +4487,7 @@ function featuredPost(){
     || list.filter(function(p){ return p.pinned; })[0] || list[0] || null;
 }
 function featuredHtml(p){
-  return '<article class="card featured">' + thumbHtml(p, "thumb")
+  return '<article class="card featured' + (safeUrl(p.image_url) ? '' : ' text-only') + '">' + thumbHtml(p, "thumb")
     + '<div class="body"><div class="meta">' + postMeta(p) + '</div>'
     + '<h3>' + esc(p.title) + '</h3>'
     + '<p class="excerpt">' + esc(p.body) + '</p>'
@@ -4471,16 +4568,26 @@ function renderRichText(text){
 function inlineRich(line){
   return esc(line)
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-    .replace(/(https:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+    .replace(/https:\/\/[^\s<]+/g, function(raw){
+      var url = raw, tail = "";
+      var m;
+      while((m = url.match(/(&quot;|&#39;|[.,;:!?)\]])$/))){
+        tail = m[1] + tail;
+        url = url.slice(0, url.length - m[1].length);
+      }
+      if(!safeUrl(url.replace(/&amp;/g, "&"))) return raw;
+      return '<a href="' + url + '" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">' + url + '</a>' + tail;
+    });
 }
 function openPost(id){
   var p = posts.filter(function(x){ return String(x.id) === String(id); })[0];
   if(!p || (p.published === false && !isAdmin(currentUser))) return;
   $("#readerTitle").textContent = p.title;
-  $("#readerMedia").innerHTML = p.image_url
-    ? '<img class="cover" src="' + esc(p.image_url) + '" alt="' + esc(p.title) + '" decoding="async">' : "";
-  $("#readerMeta").innerHTML = postMeta(p)
-    + (p.author_email ? '<span>' + esc(t("by")) + ' ' + esc(p.author_email) + '</span>' : '');
+  var cover = safeUrl(p.image_url);
+  $("#readerMedia").innerHTML = cover
+    ? '<img class="cover" src="' + esc(cover) + '" alt="' + esc(p.title) + '" width="1280" height="720" decoding="async" referrerpolicy="no-referrer">' : "";
+  /* The author address is never shown to readers. */
+  $("#readerMeta").innerHTML = postMeta(p);
   $("#readerBody").innerHTML = renderRichText(p.body);
   var vid = youtubeId(p.video_url);
   var idx = posts.indexOf(p);
@@ -4531,7 +4638,7 @@ function renderHead(){
 function staffCard(m, isHead){
   var photo = versionedUrl(m.photo_url, m.photo_updated_at);
   return '<article class="card person' + (isHead ? " head-person" : "") + '">'
-    + (photo ? '<img class="avatar" src="' + esc(photo) + '" alt="' + esc(m.name) + '" loading="lazy" decoding="async">'
+    + (photo ? '<img class="avatar" src="' + esc(photo) + '" alt="' + esc(m.name) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer">'
              : '<div class="avatar" aria-hidden="true">' + esc(initials(m.name)) + '</div>')
     + '<div class="person-body"><h3>' + esc(m.name) + '</h3>'
     + '<div class="role">' + esc(m.title || labelOf(STAFF_ROLES, m.role_category)) + '</div>'
@@ -4580,6 +4687,7 @@ function renderStaff(){
 function renderStaffManage(){
   var el = $("#staffManageList");
   if(!el) return;
+  if(!isAdmin(currentUser)){ el.innerHTML = ""; return; }
   if(!staffMembers.length){
     el.innerHTML = '<p style="color:var(--muted)">' + esc(t("staffManageEmpty")) + '</p>';
     return;
@@ -4608,7 +4716,7 @@ function renderLabs(){
     var desc = (lang === "en" && ov.description_en) ? ov.description_en
       : (ov.description || "");
     var media = img
-      ? '<img src="' + esc(img) + '" alt="' + esc(name) + '" loading="lazy" decoding="async">'
+      ? '<img src="' + esc(img) + '" alt="' + esc(name) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer">'
       : '<div class="lab-ph thumb-ph" aria-hidden="true">' + icon(lab.icon || "flask", 56) + '</div>';
     return '<article class="card lab">' + media
       + '<div class="body"><h3>' + esc(name) + '</h3><p>' + esc(desc || t("labDescPending")) + '</p></div></article>';
@@ -4654,7 +4762,7 @@ function renderDocuments(){
     var title = (lang === "en" && d.title_en) ? d.title_en : d.title;
     return '<div class="doc-row"><div class="grow"><b>' + esc(title) + '</b>'
       + '<span>PDF · ' + esc(fmtDate(d.created_at)) + '</span></div>'
-      + (url ? '<a class="btn gold small" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(t("downloadBtn")) + ' PDF</a>' : "")
+      + (url ? '<a class="btn gold small" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(t("downloadBtn")) + ' PDF</a>' : "")
       + '</div>';
   });
   var pg = paginate("documents", rows);
@@ -4697,12 +4805,25 @@ var NEWS_PAGE = 120, FORUM_PAGE = 100;
 var newsLimit = NEWS_PAGE, forumLimit = FORUM_PAGE;
 var newsHasMore = false, forumHasMore = false;
 var lastPostAt = 0, lastCommentAt = 0;
+/* Only https links and our own asset paths may ever become an
+   href or img src. javascript:, data:, http:, protocol-relative
+   and control-character tricks are all refused, whatever a
+   stored row or a tampered page contains. */
 function safeUrl(u){
   if(!u) return "";
   u = String(u).trim();
-  if(/^https:\/\//i.test(u)) return u;
-  if(/^assets\//.test(u)) return u;
-  return "";
+  if(!u || u.length > 2048 || /[\s\u0000-\u001f\u007f"'`<>\\]/.test(u)) return "";
+  if(/^assets\/[A-Za-z0-9._~%/-]+$/.test(u) && u.indexOf("..") === -1) return u;
+  try{
+    var parsed = new URL(u);
+    if(parsed.protocol !== "https:" || !parsed.hostname) return "";
+    if(parsed.username || parsed.password) return "";
+    return parsed.href;
+  }catch(e){ return ""; }
+}
+function safeEmail(v){
+  var e = String(v || "").trim();
+  return /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(e) ? e : "";
 }
 /* Reaction and comment totals are the server's exact count for
    each post, never a tally of fetched rows: row fetches are
@@ -4962,6 +5083,7 @@ function commentHtml(c){
     + '</div></div></div>';
 }
 function renderTopicDetail(id, keepScroll){
+  if(!canSeeCommunity()){ closeOverlay("topicOverlay"); return; }
   var p = forumPosts.filter(function(x){ return String(x.id) === String(id); })[0];
   if(!p){ closeOverlay("topicOverlay"); return; }
   openTopicId = p.id;
@@ -4998,7 +5120,7 @@ function renderTopicDetail(id, keepScroll){
       '<span class="chip">' + esc(labelOf(FORUM_CATS, p.category)) + '</span>' + postMenuHtml(p), p.author_id)
     + '<h3 class="font-head" style="font-size:1.35rem;font-weight:800">' + esc(p.title) + '</h3>'
     + '<p class="topic-body">' + esc(p.body) + '</p>'
-    + (img ? '<img class="topic-img" src="' + esc(img) + '" alt="' + esc(p.title) + '" loading="lazy" decoding="async">' : '')
+    + (img ? '<img class="topic-img" src="' + esc(img) + '" alt="' + esc(p.title) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '')
     + topicActions(p)
     + '<h4 class="font-head" style="font-size:1.08rem;margin:24px 0 4px">' + esc(t("comments")) + ' (' + totalComments + ')</h4>'
     + '<div>' + (comments.length ? comments.map(commentHtml).join("")
@@ -5013,7 +5135,7 @@ function renderTopicDetail(id, keepScroll){
     if(!requireLogin() || !requireCommunity()) return;
     if(Date.now() - lastCommentAt < 8000){ toast(lang === "ar" ? "تمهل قليلا بين التعليقات." : "Please wait a little between comments."); return; }
     var body = $("#commentBody").value.trim();
-    if(!body || spammy(body)) return;
+    if(!body || body.length > 2000 || spammy(body)) return;
     lastCommentAt = Date.now();
     sb.from("community_comments").insert({
       post_id: p.id, body: body, author_id: currentUser.id
@@ -5051,15 +5173,21 @@ function openProfile(key){
         }
       }).catch(function(){});
   }
+  if(sb && authorId && !isMe && currentUser){
+    fetchShownProfileContacts([authorId]).then(function(changed){
+      if(changed && $("#profileOverlay").classList.contains("open"))
+        openProfile(key);
+    });
+  }
   var prof = (isMe && myProfile) || profileFor(email, authorId) || {};
   if(!email && prof.email) email = prof.email;
   var fallbackPost = forumPosts.filter(function(p){
     return (authorId && p.author_id === authorId) || (email && p.author_email === email);
   })[0];
   var name = displayName(email, prof.display_name || (fallbackPost && fallbackPost.author_name), authorId);
-  var myPosts = forumPosts.filter(function(p){
+  var myPosts = canSeeCommunity() ? forumPosts.filter(function(p){
     return (authorId && p.author_id === authorId) || (email && p.author_email === email);
-  });
+  }) : [];
   var likesGot = myPosts.reduce(function(sum,p){ return sum + likeCount(p.id); }, 0);
   var adminBadge = isMe ? isAdmin(currentUser) : !!prof.is_admin;
   var ownerBadge = isOwnerEmail(email);
@@ -5109,7 +5237,7 @@ function openProfile(key){
       if(changed && $("#profileOverlay").classList.contains("open"))
         openProfile(key);
     });
-  if(sb && authorId){
+  if(sb && authorId && canSeeCommunity()){
     sb.from("community_comments").select("id", {count:"exact", head:true})
       .eq("author_id", authorId).then(function(res){
         var el = $("#profileCommentCount");
@@ -5139,7 +5267,7 @@ function loadLine(on){
 function loadNews(){
   if(!sb){ renderNews(); return; }
   loadLine(true);
-  withTimeout(sb.from("posts").select("*")
+  withTimeout(sb.from("posts").select("id,title,body,category,image_url,video_url,pinned,featured,published,created_at,updated_at")
     .order("pinned", {ascending:false}).order("created_at", {ascending:false})
     .range(0, newsLimit)).then(function(res){
       if(!res.error && res.data){
@@ -5220,7 +5348,9 @@ function loadForumMeta(){
           res.data.forEach(function(pr){
             normalizeProfile(pr);
             if(pr.id) profiles[pr.id] = Object.assign({}, profiles[pr.id], pr);
-            if(pr.email) profiles[pr.email] = Object.assign({}, profiles[pr.email], pr);
+          });
+          fetchShownProfileContacts(authors).then(function(changed){
+            if(changed) renderForum();
           });
         }
         renderForum(); renderAuthArea();
@@ -5252,6 +5382,52 @@ function loadReports(){
       renderModeration();
     });
 }
+/* Shown staff contacts only, and only for signed-in members:
+   each query is filtered on the server by its show_* flag, so a
+   hidden address is never sent to the browser at all. */
+var shownContactsFor = null;
+function loadShownStaffContacts(){
+  if(!sb || !currentUser || !staffMembers.length) return;
+  var uid = currentUser.id;
+  if(shownContactsFor === uid) return;
+  shownContactsFor = uid;
+  [["email","show_email"],["whatsapp","show_whatsapp"],["phone","show_phone"]]
+  .forEach(function(pair){
+    sb.from("staff").select("id," + pair[0]).eq(pair[1], true).range(0, 199)
+      .then(function(res){
+        if(res.error || !res.data || !currentUser || currentUser.id !== uid) return;
+        var byId = {};
+        res.data.forEach(function(r){ byId[String(r.id)] = r[pair[0]]; });
+        staffMembers.forEach(function(m){
+          if(byId[String(m.id)] !== undefined) m[pair[0]] = byId[String(m.id)];
+        });
+        renderStaff();
+      }).catch(function(){});
+  });
+}
+/* Full contact set for editing, fetched only once the server has
+   confirmed this account as admin. */
+var adminContactsLoaded = false;
+function loadAdminStaffContacts(){
+  if(!sb || !currentUser || !isAdmin(currentUser) || adminContactsLoaded)
+    return Promise.resolve(false);
+  adminContactsLoaded = true;
+  return sb.from("staff")
+    .select("id,email,whatsapp,phone,office,office_hours,show_email,show_whatsapp,show_phone")
+    .range(0, 199).then(function(res){
+      if(res.error || !res.data){ adminContactsLoaded = false; return false; }
+      var byId = {};
+      res.data.forEach(function(r){ byId[String(r.id)] = r; });
+      staffMembers.forEach(function(m){
+        var r = byId[String(m.id)];
+        if(r) ["email","whatsapp","phone","office","office_hours",
+                "show_email","show_whatsapp","show_phone"]
+          .forEach(function(k){ m[k] = r[k]; });
+      });
+      renderStaff(); renderStaffManage();
+      return true;
+    }).catch(function(){ adminContactsLoaded = false; return false; });
+}
 function loadData(){
   loadNews(); loadForum();
   if(!sb){ renderStaff(); renderLabs(); return; }
@@ -5260,6 +5436,8 @@ function loadData(){
     .range(0, 199)).then(function(res){
       if(!res.error && res.data) staffMembers = res.data.map(normalizeStaff);
       renderStaff();
+      loadShownStaffContacts();
+      if(isAdmin(currentUser)) loadAdminStaffContacts();
     }).catch(function(){ renderStaff(); });
   withTimeout(sb.from("labs")
     .select("id,name,name_en,description,description_en,photo_url,sort_order,active,created_at,updated_at")
@@ -5279,18 +5457,20 @@ function loadData(){
       renderLabs();
     }).catch(function(){ renderLabs(); });
   withTimeout(sb.from("videos")
-    .select("id,title,title_en,description,video_url,thumbnail_url,published,sort_order,created_at")
+    .select("id,title,title_en,description,video_url,published,sort_order,created_at")
     .order("sort_order", {ascending:true}).order("created_at", {ascending:false})
     .range(0, 99)).then(function(res){
-      if(!res.error && res.data) dbVideos = res.data;
+      if(!res.error && res.data) dbVideos = res.data.filter(function(v){
+        return v.published !== false || isAdmin(currentUser); });
       renderVideos();
     }).catch(function(){});
   withTimeout(sb.from("documents")
-    .select("id,title,title_en,category,file_url,storage_path,published,sort_order,created_at")
+    .select("id,title,title_en,category,file_url,published,sort_order,created_at")
     .order("sort_order", {ascending:true}).order("created_at", {ascending:false}).range(0, 99))
     .then(function(res){
       if(!res.error && res.data){
-        allDocuments = res.data;
+        allDocuments = res.data.filter(function(d){
+          return d.published !== false || isAdmin(currentUser); });
         bylawsDoc = res.data.filter(function(d){ return d.category === "bylaws"; })[0] || null;
         renderBylaws();
       }
@@ -5300,11 +5480,15 @@ function loadData(){
 
 /* ---------- Overlays / auth ---------- */
 function openOverlay(id){
-  $("#" + id).classList.add("open");
+  var el = document.getElementById(id);
+  if(!el || !el.classList.contains("overlay")) return;
+  el.classList.add("open");
   document.body.style.overflow = "hidden";
 }
 function closeOverlay(id){
-  $("#" + id).classList.remove("open");
+  var el = document.getElementById(id);
+  if(!el || !el.classList.contains("overlay")) return;
+  el.classList.remove("open");
   if(!$$(".overlay.open").length) document.body.style.overflow = "";
   if(id === "readerOverlay") $("#readerVideo").innerHTML = "";
   if(id === "topicOverlay") openTopicId = null;
@@ -5496,11 +5680,17 @@ function applySignupProfile(data){
   };
   var prof = myProfile || {};
   var patch = {};
-  if(src.full_name && (!prof.full_name || prof.full_name === currentUser.email.split("@")[0]))
-    patch.full_name = src.full_name;
-  if(src.level && !prof.level) patch.level = src.level;
-  if(src.program && !prof.program) patch.program = src.program;
-  if(src.whatsapp && !prof.whatsapp) patch.whatsapp = src.whatsapp;
+  var cleanName = String(src.full_name || "").trim().replace(/\s+/g, " ").slice(0, 80);
+  if(cleanName && (!prof.full_name || prof.full_name === currentUser.email.split("@")[0]))
+    patch.full_name = cleanName;
+  var cleanLevel = ["first","second","third","fourth","postgraduate","faculty","graduate"]
+    .indexOf(src.level) !== -1 ? src.level : null;
+  if(cleanLevel && !prof.level) patch.level = cleanLevel;
+  var cleanProgram = programToServer(src.program)
+    || (src.program === "postgraduate" ? "postgraduate" : null);
+  if(cleanProgram && !prof.program) patch.program = cleanProgram;
+  var cleanWa = normalizeWhatsapp(src.whatsapp || "");
+  if(cleanWa && !prof.whatsapp) patch.whatsapp = cleanWa;
   if(!Object.keys(patch).length) return Promise.resolve();
   return sb.from("profiles").update(patch).eq("id", currentUser.id)
     .then(function(res){
@@ -5557,7 +5747,8 @@ function ensureProfile(){
     var meta = currentUser.user_metadata || {};
     return sb.from("profiles").upsert({
       id: currentUser.id,
-      full_name: meta.full_name || currentUser.email.split("@")[0],
+      full_name: String(meta.full_name || "").trim().replace(/\s+/g, " ").slice(0, 80)
+        || currentUser.email.split("@")[0],
       level: levelToServer(meta.level || meta.academic_level),
       program: programToServer(meta.program),
       whatsapp: normalizeWhatsapp(meta.whatsapp || "") || null,
@@ -5734,6 +5925,10 @@ function openCropper(file, onSave){
   var url = URL.createObjectURL(file);
   var probe = new Image();
   probe.onload = function(){
+    if(probe.naturalWidth > 12000 || probe.naturalHeight > 12000
+        || probe.naturalWidth * probe.naturalHeight > 40000000){
+      URL.revokeObjectURL(url); toast(t("photoFail")); return;
+    }
     openOverlay("cropOverlay");
     requestAnimationFrame(function(){
       var stage = $("#cropStage").clientWidth || 320;
@@ -5862,14 +6057,17 @@ $("#settingsForm").addEventListener("submit", function(e){
   var wa = normalizeWhatsapp($("#setWhatsapp").value);
   if(wa === null){ toast(t("whatsappInvalid")); openSettingsWidget("contact"); $("#setWhatsapp").focus(); return; }
   var chosenTheme = $("#setTheme").value;
+  var chosenLang = $("#setLanguage").value;
+  if(chosenLang !== "ar" && chosenLang !== "en") chosenLang = lang;
+  if(["system","light","dark"].indexOf(chosenTheme) === -1) chosenTheme = "system";
   var payload = {
-    full_name: $("#setDisplayName").value.trim().replace(/\s+/g, " "),
+    full_name: $("#setDisplayName").value.trim().replace(/\s+/g, " ").slice(0, 80),
     level: levelToServer($("#setLevel").value),
     program: programToServer($("#setProgram").value),
     whatsapp: wa || null,
     show_whatsapp: $("#setShowWhatsapp").checked && !!wa,
     show_email: $("#setShowEmail").checked,
-    language: $("#setLanguage").value,
+    language: chosenLang,
     /* The server theme column is light/dark only; "system" stays
        on this device and the resolved value is what syncs. */
     theme: chosenTheme === "system"
@@ -5916,8 +6114,10 @@ $("#settingsPhotoRemove").addEventListener("click", function(){
 });
 document.addEventListener("click", function(e){
   var use = e.target.closest("[data-avatar-use]");
-  if(use && sb && myProfile){
-    var url = sb.storage.from("avatars").getPublicUrl(use.getAttribute("data-avatar-use")).data.publicUrl;
+  if(use && sb && myProfile && currentUser){
+    var usePath = use.getAttribute("data-avatar-use") || "";
+    if(!new RegExp("^" + currentUser.id + "/(avatar|v[0-9]+)\\.jpg$").test(usePath)) return;
+    var url = sb.storage.from("avatars").getPublicUrl(usePath).data.publicUrl;
     sb.from("profiles").update({avatar_url: url}).eq("id", myProfile.id)
       .select(PROFILE_COLS).single().then(function(res){
         if(res.error){ toast(t("photoFail")); return; }
@@ -5928,9 +6128,11 @@ document.addEventListener("click", function(e){
     return;
   }
   var delV = e.target.closest("[data-avatar-del]");
-  if(delV && sb){
+  if(delV && sb && currentUser){
+    var delPath = delV.getAttribute("data-avatar-del") || "";
+    if(!new RegExp("^" + currentUser.id + "/(avatar|v[0-9]+)\\.jpg$").test(delPath)) return;
     if(!confirmArm(delV)) return;
-    sb.storage.from("avatars").remove([delV.getAttribute("data-avatar-del")])
+    sb.storage.from("avatars").remove([delPath])
       .then(function(){ renderAvatarVersions(); });
   }
 });
@@ -6011,6 +6213,11 @@ $("#settingsSignOutAll").addEventListener("click", function(){
 function signOut(){
   if(sb) sb.auth.signOut();
   currentUser = null; serverAdmin = false; authResolved = true; clearCommunityData();
+  shownContactsFor = null; adminContactsLoaded = false;
+  profileContactsFetched = {};
+  staffMembers.forEach(function(m){
+    delete m.email; delete m.whatsapp; delete m.phone;
+    delete m.office; delete m.office_hours; });
   clearNotifications();
   myProfile = null; myProfileLoadedFor = null; prefsAppliedFor = null;
   returnPage = null;
@@ -6034,6 +6241,10 @@ function compressImage(file){
     var url = URL.createObjectURL(file);
     var img = new Image();
     img.onload = function(){
+      if(img.width > 12000 || img.height > 12000
+          || img.width * img.height > 40000000){
+        URL.revokeObjectURL(url); reject(new Error("size")); return;
+      }
       var max = 1280;
       var scale = Math.min(1, max / Math.max(img.width, img.height));
       var canvas = document.createElement("canvas");
@@ -6050,7 +6261,7 @@ function compressImage(file){
   });
 }
 function uploadImage(file, bucket){
-  bucket = bucket || "post-images";
+  if(["post-images","news-images"].indexOf(bucket) === -1) bucket = "post-images";
   return compressImage(file).then(function(blob){
     /* post-images policy: members write only under their own
        folder. news-images is admin-write, same path shape. */
@@ -6078,12 +6289,14 @@ function imageFromInputs(fileInput, urlInput, bucket){
 function renderAdminCounts(){
   var el = $("#adminCounts");
   if(!el) return;
+  if(!isAdmin(currentUser)){ el.innerHTML = ""; return; }
   el.innerHTML = '<span class="chip gold">' + esc(t("countsNews").replace("{n}", visiblePosts().length)) + '</span>'
     + '<span class="chip">' + esc(t("countsReports").replace("{n}", forumReports.length)) + '</span>';
 }
 function renderManage(){
   var el = $("#manageList");
   if(!el) return;
+  if(!isAdmin(currentUser)){ el.innerHTML = ""; return; }
   if(!posts.length){ el.innerHTML = '<p style="color:var(--muted)">' + esc(t("manageEmpty")) + '</p>'; return; }
   el.innerHTML = posts.map(function(p){
     var archived = p.published === false;
@@ -6102,6 +6315,7 @@ function renderManage(){
 function renderModeration(){
   var rl = $("#reportsList"), ml = $("#moderateList");
   if(!rl || !ml) return;
+  if(!isAdmin(currentUser)){ rl.innerHTML = ""; ml.innerHTML = ""; return; }
   rl.innerHTML = forumReports.length ? forumReports.map(function(r){
     var target = r.comment_id ? t("reportOnComment") : t("reportOnPost");
     var post = forumPosts.filter(function(p){ return String(p.id) === String(r.post_id); })[0];
@@ -6126,13 +6340,21 @@ function renderModeration(){
       + '</div></div>';
   }).join("") || '<p style="color:var(--muted)">' + esc(t("forumEmptyText")) + '</p>';
 }
+var postPreviewFileUrl = "", postImageRemoved = false;
 function updatePreview(){
   var box = $("#postPreview");
   if(!box) return;
   var title = $("#postTitle").value.trim(), body = $("#postBody").value.trim();
-  var img = safeUrl($("#postImageUrl").value);
+  var img = postImageRemoved ? ""
+    : (postPreviewFileUrl || safeUrl($("#postImageUrl").value));
+  var removeBtn = $("#postImageRemove");
+  if(removeBtn) removeBtn.hidden = !img;
   if(!title && !body){ box.innerHTML = '<span style="color:var(--muted)">' + esc(t("previewEmpty")) + '</span>'; return; }
-  box.innerHTML = (img ? '<img src="' + esc(img) + '" alt="">' : '')
+  /* Preview is the final card: the image first with the words
+     under it, or a text box only when there is no image. */
+  box.innerHTML = (img
+      ? '<img src="' + esc(img) + '" alt="" width="1280" height="720" referrerpolicy="no-referrer">'
+      : '')
     + '<div class="meta"><span class="chip">' + esc(labelOf(CATEGORIES, $("#postCategory").value)) + '</span>'
     + ($("#postFeatured").checked ? '<span class="chip gold">' + esc(t("featured")) + '</span>' : '')
     + ($("#postPinned").checked ? '<span class="chip gold">' + esc(t("fPinnedShort")) + '</span>' : '') + '</div>'
@@ -6156,14 +6378,15 @@ function clearPostDraft(){
   $("#postForm").removeAttribute("data-dup-warned");
 }
 function restorePostDraft(){
+  if(!isAdmin(currentUser)) return;
   try{
     var draft = JSON.parse(localStorage.getItem("physics-dept-post-draft") || "null");
     if(!draft || (!draft.title && !draft.body)) return;
-    $("#postTitle").value = draft.title || "";
-    $("#postBody").value = draft.body || "";
+    $("#postTitle").value = String(draft.title || "").slice(0, 300);
+    $("#postBody").value = String(draft.body || "").slice(0, 20000);
     $("#postCategory").value = normalizeNewsCategory(draft.category);
-    $("#postVideo").value = draft.video || "";
-    $("#postImageUrl").value = draft.imageUrl || "";
+    $("#postVideo").value = String(draft.video || "").slice(0, 300);
+    $("#postImageUrl").value = safeUrl(draft.imageUrl) || "";
     $("#postPinned").checked = !!draft.pinned;
     $("#postFeatured").checked = !!draft.featured;
     $("#postNotify").checked = draft.notify !== false;
@@ -6174,6 +6397,9 @@ function restorePostDraft(){
 }
 function resetPostForm(){
   $("#postForm").reset(); $("#postId").value = "";
+  postImageRemoved = false;
+  if(postPreviewFileUrl) URL.revokeObjectURL(postPreviewFileUrl);
+  postPreviewFileUrl = "";
   $("#postNotify").checked = true; $("#postNotify").disabled = false;
   $("#postSubmit").textContent = t("publishBtn"); updatePreview();
 }
@@ -6185,6 +6411,7 @@ var ADMIN_SECTIONS = {
   moderate:["adminActModerate","adminHintModerate"], stats:["adminActStats","adminHintStats"]
 };
 function switchTab(name){
+  if(!isAdmin(currentUser)){ closeOverlay("adminOverlay"); return; }
   adminPane = ADMIN_SECTIONS[name] ? name : "home";
   $$("#adminOverlay [data-pane]").forEach(function(p){
     p.hidden = p.getAttribute("data-pane") !== adminPane;
@@ -6206,6 +6433,9 @@ function switchTab(name){
   if(adminPane === "staff") renderStaffManage();
 }
 function openAdminPanel(){
+  /* Interface guard only: the server decides every write. A
+     tampered page may reveal markup, never a permission. */
+  if(!isAdmin(currentUser)) return;
   openOverlay("adminOverlay");
   switchTab("home");
   renderManage(); renderModeration(); renderStaffManage();
@@ -6214,11 +6444,11 @@ function confirmArm(btn){
   if(btn.getAttribute("data-armed") !== "1"){
     btn.setAttribute("data-armed", "1");
     var labelEl = btn.querySelector("[data-arm-label]") || btn;
-    btn.dataset.old = labelEl.innerHTML;
+    btn.dataset.old = labelEl.textContent;
     labelEl.textContent = t("confirmDel");
     setTimeout(function(){
       btn.removeAttribute("data-armed");
-      if(btn.dataset.old) labelEl.innerHTML = btn.dataset.old;
+      if(btn.dataset.old) labelEl.textContent = btn.dataset.old;
     }, 3500);
     return false;
   }
@@ -6312,7 +6542,9 @@ document.addEventListener("click", function(e){
   }
   var deptBtn = e.target.closest("[data-dept-seg]");
   if(deptBtn){
-    deptSeg = deptBtn.getAttribute("data-dept-seg");
+    var segKey = deptBtn.getAttribute("data-dept-seg");
+    if(!DEPT_SEGS.some(function(x){ return x.key === segKey; })) return;
+    deptSeg = segKey;
     renderDeptSegs();
     try{ history.replaceState(null, "", pageHash("department")); }catch(err){}
     return;
@@ -6326,6 +6558,7 @@ document.addEventListener("click", function(e){
   var playBtn = e.target.closest("[data-play-video]");
   if(playBtn){
     var vid = playBtn.getAttribute("data-play-video");
+    if(!/^[A-Za-z0-9_-]{6,20}$/.test(vid || "")) return;
     playBtn.outerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + vid
       + '?autoplay=1" title="video" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:100%;border:0"></iframe>';
     return;
@@ -6368,9 +6601,10 @@ document.addEventListener("click", function(e){
     closeOverlay("moreOverlay"); openSettings(); return;
   }
   var es = e.target.closest("[data-edit-staff]");
-  if(es){ fillStaffForm(es.getAttribute("data-edit-staff")); return; }
+  if(es){ if(isAdmin(currentUser)) fillStaffForm(es.getAttribute("data-edit-staff")); return; }
   var ds = e.target.closest("[data-del-staff]");
   if(ds){
+    if(!sb || !isAdmin(currentUser)) return;
     if(!confirmArm(ds)) return;
     var delId = ds.getAttribute("data-del-staff");
     var delMember = staffMembers.filter(function(m){ return String(m.id) === String(delId); })[0];
@@ -6402,6 +6636,7 @@ document.addEventListener("click", function(e){
   if(like){
     if(!requireLogin() || !requireCommunity()) return;
     var pid = like.getAttribute("data-like");
+    if(!forumPosts.some(function(x){ return String(x.id) === String(pid); })) return;
     if(pendingLikes[String(pid)]) return; /* one tap, one change */
     var wasLiked = iLiked(pid), pkey = String(pid);
     pendingLikes[pkey] = true;
@@ -6453,7 +6688,7 @@ document.addEventListener("click", function(e){
   var rep = e.target.closest("[data-report-post]");
   if(rep){
     closePostMenus();
-    if(!requireLogin()) return;
+    if(!requireLogin() || !requireCommunity()) return;
     $("#reportPostId").value = rep.getAttribute("data-report-post");
     $("#reportCommentId").value = "";
     openOverlay("reportOverlay");
@@ -6461,7 +6696,7 @@ document.addEventListener("click", function(e){
   }
   var repc = e.target.closest("[data-report-comment]");
   if(repc){
-    if(!requireLogin()) return;
+    if(!requireLogin() || !requireCommunity()) return;
     $("#reportPostId").value = repc.getAttribute("data-report-post-ref") || "";
     $("#reportCommentId").value = repc.getAttribute("data-report-comment");
     openOverlay("reportOverlay");
@@ -6471,7 +6706,7 @@ document.addEventListener("click", function(e){
   if(pin){
     closePostMenus();
     var pp = forumPosts.filter(function(x){ return String(x.id) === pin.getAttribute("data-pin-topic"); })[0];
-    if(pp && sb){
+    if(pp && sb && isAdmin(currentUser)){
       pp.pinned = !pp.pinned;
       renderForum();
       sb.from("community_posts").update({pinned: pp.pinned}).eq("id", pp.id).then(function(res){
@@ -6484,6 +6719,9 @@ document.addEventListener("click", function(e){
   }
   var dt = e.target.closest("[data-del-topic]");
   if(dt){
+    var dtPost = forumPosts.filter(function(x){
+      return String(x.id) === dt.getAttribute("data-del-topic"); })[0];
+    if(!sb || !dtPost || !canModeratePost(dtPost)) return;
     if(!confirmArm(dt)) return; /* first tap arms, menu stays open */
     closePostMenus();
     var delTopicId = dt.getAttribute("data-del-topic");
@@ -6501,6 +6739,11 @@ document.addEventListener("click", function(e){
   }
   var dc = e.target.closest("[data-del-comment]");
   if(dc){
+    var dcList = detailComments[String(dc.getAttribute("data-del-comment-post"))] || [];
+    var dcRow = dcList.filter(function(c){
+      return String(c.id) === dc.getAttribute("data-del-comment"); })[0];
+    if(!sb || !currentUser || !dcRow
+        || !(isAdmin(currentUser) || isMine(dcRow.author_id, dcRow.author_email))) return;
     if(!confirmArm(dc)) return;
     sb.from("community_comments").delete().eq("id", dc.getAttribute("data-del-comment")).then(function(res){
       if(res.error){ toast(t("saveFail")); return; }
@@ -6515,6 +6758,7 @@ document.addEventListener("click", function(e){
   }
   var dr = e.target.closest("[data-dismiss-report]");
   if(dr){
+    if(!sb || !isAdmin(currentUser)) return;
     sb.from("reports").update({status:"dismissed"}).eq("id", dr.getAttribute("data-dismiss-report"))
       .then(function(res){
         if(res.error){ toast(t("saveFail")); return; }
@@ -6525,11 +6769,16 @@ document.addEventListener("click", function(e){
   }
   var ed = e.target.closest("[data-edit-post]");
   if(ed){
+    if(!isAdmin(currentUser)) return;
     var p = posts.filter(function(x){ return String(x.id) === ed.getAttribute("data-edit-post"); })[0];
     if(p){
       $("#postId").value = p.id; $("#postTitle").value = p.title || "";
       $("#postCategory").value = normalizeNewsCategory(p.category); syncCustomSelect($("#postCategory"));
-      $("#postBody").value = p.body || ""; $("#postImageUrl").value = p.image_url || "";
+      $("#postBody").value = p.body || ""; $("#postImageUrl").value = safeUrl(p.image_url) || "";
+      $("#postImageFile").value = "";
+      postImageRemoved = false;
+      if(postPreviewFileUrl) URL.revokeObjectURL(postPreviewFileUrl);
+      postPreviewFileUrl = "";
       $("#postVideo").value = p.video_url || ""; $("#postPinned").checked = !!p.pinned; $("#postFeatured").checked = !!p.featured;
       /* Editing never re-notifies, so the switch rests while editing. */
       $("#postNotify").checked = false; $("#postNotify").disabled = true;
@@ -6571,6 +6820,7 @@ document.addEventListener("click", function(e){
   }
   var del = e.target.closest("[data-del-post]");
   if(del){
+    if(!sb || !isAdmin(currentUser)) return;
     if(!confirmArm(del)) return;
     sb.from("posts").delete().eq("id", del.getAttribute("data-del-post")).then(function(res){
       if(res.error){ toast(t("saveFail")); return; }
@@ -6660,9 +6910,10 @@ function openComposer(post){
     try{
       var draft = JSON.parse(localStorage.getItem("physics-dept-topic-draft") || "null");
       if(draft && (draft.title || draft.body)){
-        $("#topicTitle").value = draft.title || "";
-        $("#topicBody").value = draft.body || "";
-        if(draft.category) $("#topicCategory").value = draft.category;
+        $("#topicTitle").value = String(draft.title || "").slice(0, 160);
+        $("#topicBody").value = String(draft.body || "").slice(0, 4800);
+        if(FORUM_CATS.some(function(c){ return c.key === draft.category; }))
+          $("#topicCategory").value = draft.category;
         syncCustomSelect($("#topicCategory"));
         $("#topicDraftNote").textContent = t("draftRestored");
       }
@@ -6739,13 +6990,14 @@ $("#authForm").addEventListener("submit", function(e){
     return;
   }
   var email = $("#authEmail").value.trim().toLowerCase(), pass = $("#authPass").value;
+  if(!safeEmail(email)){ toast(t("loginFail")); $("#authEmail").focus(); return; }
   var btn = $("#authSubmit"); btn.disabled = true;
   var done = function(){ btn.disabled = false; };
   if(authMode === "signup"){
-    var name = $("#authName").value.trim().replace(/\s+/g, " ");
+    var name = $("#authName").value.trim().replace(/\s+/g, " ").slice(0, 80);
     if(name.split(" ").filter(Boolean).length < 3){ toast(t("nameRequired")); $("#authName").focus(); done(); return; }
     var level = $("#authLevel").value;
-    if(!level){ toast(t("levelRequired")); focusSelect("#authLevel"); done(); return; }
+    if(!level || !levelToServer(level)){ toast(t("levelRequired")); focusSelect("#authLevel"); done(); return; }
     var wa = normalizeWhatsapp($("#authWhatsapp").value);
     if(wa === null){ toast(t("whatsappInvalid")); $("#authWhatsapp").focus(); done(); return; }
     /* Metadata keys and values exactly as the server signup
@@ -6758,7 +7010,7 @@ $("#authForm").addEventListener("submit", function(e){
       full_name: name, level: levelToServer(level),
       program: chosenProgram === "postgraduate" ? "postgraduate" : programToServer(chosenProgram),
       program_choice: chosenProgram || null,
-      whatsapp: wa || null, language: lang
+      whatsapp: wa || null, language: lang, notifications_enabled: true
     };
     var metaData = Object.assign({}, signupData, {
       program: chosenProgram === "postgraduate" ? null : signupData.program
@@ -6860,6 +7112,7 @@ $("#composerForm").addEventListener("submit", function(e){
     ? forumPosts.filter(function(x){ return String(x.id) === String(editingTopicId); })[0]
     : null;
   if(editingTopicId && !editing){ toast(t("saveFail")); return; }
+  if(editing && !canModeratePost(editing)){ toast(t("saveFail")); return; }
   if(!editing && Date.now() - lastPostAt < 30000){
     toast(lang === "ar" ? "تمهل قليلا بين المنشورات." : "Please wait a little between posts.");
     return;
@@ -6871,7 +7124,7 @@ $("#composerForm").addEventListener("submit", function(e){
   var savedImageUrl = editing ? (editing.image_url || null) : null;
   imageFromInputs($("#topicImageFile"), null).then(function(uploadedUrl){
     var imageUrl = uploadedUrl
-      || (editing && !topicImageRemoved ? (editing.image_url || null) : null);
+      || (editing && !topicImageRemoved ? (safeUrl(editing.image_url) || null) : null);
     savedImageUrl = imageUrl;
     var row = {
       body: title + "\n\n" + body,
@@ -6916,7 +7169,7 @@ $("#topicImageFile").addEventListener("change", function(){
   renderTopicPreview("");
   topicPreviewUrl = URL.createObjectURL(file);
   $("#topicPreview").innerHTML =
-    '<div class="topic-preview"><img src="' + topicPreviewUrl + '" alt="">'
+    '<div class="topic-preview"><img src="' + esc(topicPreviewUrl) + '" alt="">'
     + '<button type="button" class="remove-img" data-remove-topic-image>'
     + icon("trash", 15) + '<span>' + esc(t("removeImage")) + '</span></button></div>';
 });
@@ -6925,12 +7178,16 @@ $("#reportForm").addEventListener("submit", function(e){
   if(!requireLogin() || !requireCommunity()) return;
   var commentId = $("#reportCommentId").value || null;
   var postId = $("#reportPostId").value || null;
-  var note = $("#reportNote").value.trim();
+  var note = $("#reportNote").value.trim().slice(0, 500);
+  var reasonKey = $("#reportReason").value;
+  if(!REPORT_REASONS.some(function(r){ return r.key === reasonKey; })) return;
+  var uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if(!uuidRe.test(commentId || postId || "")) return;
   sb.from("reports").insert({
     reporter_id: currentUser.id,
     target_type: commentId ? "community_comment" : "community_post",
     target_id: commentId || postId,
-    reason: $("#reportReason").value + (note ? ": " + note : ""),
+    reason: reasonKey + (note ? ": " + note : ""),
     status: "open"
   }).then(function(res){
     if(res.error){ toast(t("saveFail")); return; }
@@ -6959,26 +7216,42 @@ $("#adminBack").addEventListener("click", function(){ switchTab("home"); });
 $("#postReset").addEventListener("click", function(){ clearPostDraft(); resetPostForm(); });
 $("#postImageFile").addEventListener("change", function(){
   var file = this.files && this.files[0];
-  if(!file) return;
-  var box = $("#postPreview");
-  box.innerHTML = '<img src="' + URL.createObjectURL(file) + '" alt="">' + box.innerHTML;
+  if(postPreviewFileUrl) URL.revokeObjectURL(postPreviewFileUrl);
+  postPreviewFileUrl = file ? URL.createObjectURL(file) : "";
+  if(file) postImageRemoved = false;
+  updatePreview();
+});
+$("#postImageUrl").addEventListener("input", function(){
+  if(this.value.trim()) postImageRemoved = false;
+});
+$("#postImageRemove").addEventListener("click", function(){
+  postImageRemoved = true;
+  $("#postImageFile").value = "";
+  $("#postImageUrl").value = "";
+  if(postPreviewFileUrl) URL.revokeObjectURL(postPreviewFileUrl);
+  postPreviewFileUrl = "";
+  updatePreview();
 });
 $("#postForm").addEventListener("submit", function(e){
   e.preventDefault();
   if(!sb || !isAdmin(currentUser)){ toast(t("serverNotReady")); return; }
   var postBtn = $("#postSubmit"); postBtn.disabled = true;
-  imageFromInputs($("#postImageFile"), $("#postImageUrl"), "news-images").then(function(imageUrl){
+  (postImageRemoved
+    ? Promise.resolve("")
+    : imageFromInputs($("#postImageFile"), $("#postImageUrl"), "news-images")
+  ).then(function(imageUrl){
+    var vidId = youtubeId($("#postVideo").value.trim());
     var row = {
-      title: $("#postTitle").value.trim(),
-      body: $("#postBody").value.trim(),
-      category: $("#postCategory").value,
-      image_url: imageUrl || null,
-      video_url: $("#postVideo").value.trim() || null,
+      title: $("#postTitle").value.trim().slice(0, 300),
+      body: $("#postBody").value.trim().slice(0, 20000),
+      category: CATEGORIES.some(function(c){ return c.key === $("#postCategory").value; })
+        ? $("#postCategory").value : CATEGORIES[0].key,
+      image_url: safeUrl(imageUrl) || null,
+      video_url: vidId ? "https://www.youtube.com/watch?v=" + vidId : null,
       pinned: $("#postPinned").checked,
       featured: $("#postFeatured").checked,
       published: true,
-      author_id: currentUser.id,
-      author_email: currentUser.email
+      author_id: currentUser.id
     };
     var id = $("#postId").value;
     if(id) delete row.published; /* an edit keeps the archived/published state */
@@ -7053,8 +7326,13 @@ function resetStaffForm(){
   refreshStaffPhotoPreview();
 }
 function fillStaffForm(id){
+  if(!isAdmin(currentUser)) return;
   var m = staffMembers.filter(function(x){ return String(x.id) === String(id); })[0];
   if(!m) return;
+  if(!adminContactsLoaded){
+    loadAdminStaffContacts().then(function(){ fillStaffForm(id); });
+    return;
+  }
   $("#staffId").value = m.id;
   $("#staffName").value = m.name || "";
   $("#staffRole").value = m.role_category || "lecturers";
@@ -7126,14 +7404,14 @@ $("#staffForm").addEventListener("submit", function(e){
       }));
   var uiRole = $("#staffRole").value;
   var row = {
-    full_name: $("#staffName").value.trim(),
+    full_name: $("#staffName").value.trim().slice(0, 120),
     rank_category: STAFF_RANK_TO_SERVER[uiRole] || "lecturer",
     /* Head of department pins first; everyone else keeps order. */
     sort_order: uiRole === "head" ? -100
       : (existing && typeof existing.sort_order === "number" && existing.sort_order >= 0
           ? existing.sort_order : 0),
     title: $("#staffTitle").value.trim() || null,
-    email: $("#staffEmail").value.trim() || null,
+    email: safeEmail($("#staffEmail").value) || null,
     whatsapp: wa || null,
     phone: $("#staffPhone").value.trim() || null,
     office: $("#staffOffice").value.trim() || null,
@@ -7227,8 +7505,14 @@ $("#docForm").addEventListener("submit", function(e){
   }
   var title = $("#docTitle").value.trim();
   var path = "documents/" + Date.now() + ".pdf";
-  sb.storage.from("documents").upload(path, file, {contentType:"application/pdf"})
+  /* Magic bytes, not the claimed type: only a real PDF uploads. */
+  file.slice(0, 5).arrayBuffer().then(function(buf){
+    var head = String.fromCharCode.apply(null, new Uint8Array(buf));
+    if(head !== "%PDF-"){ toast(t("docInvalid")); return null; }
+    return sb.storage.from("documents").upload(path, file, {contentType:"application/pdf"});
+  }).then(function(up){ if(!up) return null; return up; })
     .then(function(up){
+      if(!up) return null;
       if(up.error) throw up.error;
       var url = sb.storage.from("documents").getPublicUrl(path).data.publicUrl;
       return sb.from("documents").insert({
@@ -7236,7 +7520,8 @@ $("#docForm").addEventListener("submit", function(e){
         file_url: url, storage_path: path, published: true
       });
     }).then(function(res){
-      if(res && res.error) throw res.error;
+      if(!res) return;
+      if(res.error) throw res.error;
       toast(t("docPublished"));
       logAudit("document.create", "document", null);
       $("#docForm").reset();
@@ -7511,20 +7796,51 @@ window.addEventListener("resize", function(){ closeCustomSelects(null); });
 var notifications = [], notifUnread = 0, notifChannel = null;
 var notifLoadedAt = 0, notifLoading = false;
 var pushState = "unknown"; /* on | off | denied | unsupported */
+/* Notifications are ON by default for every registered member,
+   from sign-up, with no choice needed. The only control is the
+   Settings switch: off stops in-site and phone notifications,
+   on resumes them. The choice is saved on the account
+   (user_metadata, plus the profiles column when the server has
+   it) and on this device, keyed to the account id. */
+function notifEnabled(){
+  if(!currentUser) return true; /* default on, from sign-up */
+  var meta = currentUser.user_metadata || {};
+  if(meta.notifications_enabled === false) return false;
+  try{
+    var prefs = JSON.parse(localStorage.getItem("physics-dept-prefs") || "{}");
+    if(prefs["notifications_" + currentUser.id] === false) return false;
+  }catch(e){}
+  return true;
+}
+function saveNotifPref(on){
+  if(!currentUser) return;
+  saveDevicePref("notifications_" + currentUser.id, !!on);
+  if(sb){
+    sb.auth.updateUser({data:{notifications_enabled: !!on}})
+      .then(function(res){
+        if(res && res.data && res.data.user) currentUser = res.data.user;
+      }).catch(function(){});
+    /* Account column when the server migration lands; until
+       then this fails quietly and metadata + device carry it. */
+    sb.from("profiles").update({notifications_enabled: !!on})
+      .eq("id", currentUser.id).then(function(){}).catch(function(){});
+  }
+}
 var pushBusy = false, pushBannerDismissed = false, pushOptedOut = false;
 var swRegPromise = null;
 var pendingDeepPostId = null;
 function deepPostIdFromHash(){
   var parts = (location.hash || "").replace(/^#\/?/, "").split("/");
-  return parts[0] === "news" && parts[1] ? decodeURIComponent(parts[1]) : null;
+  if(parts[0] !== "news" || !parts[1]) return null;
+  try{ return decodeURIComponent(parts[1]); }catch(e){ return null; }
 }
 pendingDeepPostId = deepPostIdFromHash();
 
 function renderNotifBadge(){
   var btn = $("#notifBtn"), badge = $("#notifBadge");
   if(!btn || !badge) return;
-  btn.hidden = !currentUser;
-  badge.hidden = !currentUser || notifUnread <= 0;
+  btn.hidden = !currentUser || !notifEnabled();
+  badge.hidden = !currentUser || !notifEnabled() || notifUnread <= 0;
   badge.textContent = notifUnread > 99 ? "99+" : String(notifUnread);
   var label = notifUnread > 0
     ? t("notifUnread").replace("{n}", notifUnread) : t("notifTitle");
@@ -7549,6 +7865,11 @@ function renderNotifList(){
   }).join("");
 }
 function loadNotifications(force){
+  if(!notifEnabled()){
+    notifications = []; notifUnread = 0;
+    renderNotifBadge(); renderNotifList();
+    return Promise.resolve();
+  }
   if(!sb || !currentUser){ renderNotifBadge(); return Promise.resolve(); }
   if(notifLoading) return Promise.resolve();
   if(!force && Date.now() - notifLoadedAt < 45000) return Promise.resolve();
@@ -7572,13 +7893,14 @@ function loadNotifications(force){
     }).catch(function(){ notifLoading = false; });
 }
 function subscribeNotifChannel(){
-  if(!sb || !currentUser || notifChannel) return;
+  if(!sb || !currentUser || notifChannel || !notifEnabled()) return;
   try{
     notifChannel = sb.channel("notif-" + currentUser.id)
       .on("postgres_changes",
         {event:"INSERT", schema:"public", table:"notifications",
          filter:"user_id=eq." + currentUser.id},
         function(payload){
+          if(!notifEnabled()) return;
           var n = payload && payload.new;
           if(!n || notifications.some(function(x){ return String(x.id) === String(n.id); })) return;
           notifications.unshift(n);
@@ -7602,15 +7924,18 @@ function clearNotifications(){
 function onAuthUserChanged(){
   if(currentUser){
     renderNotifBadge();
-    loadNotifications(true);
-    subscribeNotifChannel();
+    if(notifEnabled()){
+      loadNotifications(true);
+      subscribeNotifChannel();
+    }
     refreshPushState();
+    renderPushUI();
   } else {
     clearNotifications();
   }
 }
 function markNotifRead(n){
-  if(!n || n.is_read) return;
+  if(!n || n.is_read || !notifEnabled()) return;
   n.is_read = true;
   notifUnread = Math.max(0, notifUnread - 1);
   renderNotifBadge(); renderNotifList();
@@ -7634,8 +7959,9 @@ function openPostById(id){
   }
   if(!sb) return; /* loadNews retries once the server connects */
   goPage("news", false);
-  sb.from("posts").select("*").eq("id", id).maybeSingle().then(function(res){
+  sb.from("posts").select("id,title,body,category,image_url,video_url,pinned,featured,published,created_at,updated_at").eq("id", id).maybeSingle().then(function(res){
     if(res.error || !res.data) return;
+    if(res.data.published === false && !isAdmin(currentUser)) return;
     pendingDeepPostId = null;
     res.data.category = normalizeNewsCategory(res.data.category);
     posts.unshift(res.data);
@@ -7697,9 +8023,10 @@ function keyToBase64Url(buffer){
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 function savePushSubscription(sub){
-  if(!sb || !currentUser || !sub) return Promise.resolve(false);
+  if(!sb || !currentUser || !sub || !notifEnabled()) return Promise.resolve(false);
   var json = typeof sub.toJSON === "function" ? sub.toJSON() : sub;
   var keys = json.keys || {};
+  if(!safeUrl(json.endpoint)) return Promise.resolve(false);
   var row = {
     user_id: currentUser.id,
     endpoint: json.endpoint,
@@ -7728,8 +8055,18 @@ function refreshPushState(){
       pushState = sub ? "on" : "off";
       /* A live subscription whose server row is missing (table
          applied later, row cleaned) heals itself on sign-in. */
-      if(sub && currentUser && sb) savePushSubscription(sub);
+      if(sub && currentUser && sb && notifEnabled()) savePushSubscription(sub);
+      /* Turned off on another device: this device unsubscribes
+         itself quietly at sign-in, so nothing reaches it. */
+      if(sub && currentUser && !notifEnabled() && !pushBusy) disablePush(true);
       renderPushUI();
+      /* Default-on: permission already granted on this device
+         means the subscription renews itself after sign-in,
+         no tap needed. A refusal is never re-asked. */
+      if(!sub && currentUser && notifEnabled()
+          && Notification.permission === "granted" && !pushBusy){
+        enablePush();
+      }
       return pushState;
     });
   }).catch(function(){
@@ -7738,7 +8075,7 @@ function refreshPushState(){
 }
 function renderPushUI(){
   var banner = $("#pushBanner");
-  var showBanner = !!currentUser && pushState === "off"
+  var showBanner = !!currentUser && notifEnabled() && pushState === "off"
     && pushSupported() && Notification.permission === "default"
     && !pushBannerDismissed && !pushOptedOut;
   if(banner){
@@ -7749,7 +8086,11 @@ function renderPushUI(){
   var enableBtn = $("#pushEnableBtn"), disableBtn = $("#pushDisableBtn");
   var summary = $("#sumNotif");
   var iosNeedsInstall = isIos && !standalone && pushState === "unsupported";
-  var text = pushState === "on" ? t("pushStatusOn")
+  var masterOn = notifEnabled();
+  var toggle = $("#setNotifEnabled");
+  if(toggle && document.activeElement !== toggle) toggle.checked = masterOn;
+  var text = !masterOn ? t("notifOffSummary")
+    : pushState === "on" ? t("pushStatusOn")
     : pushState === "denied" ? t("pushStatusDenied")
     : iosNeedsInstall ? t("pushIosHint")
     : pushState === "unsupported" ? t("pushStatusUnsupported")
@@ -7759,24 +8100,25 @@ function renderPushUI(){
     statusBox.classList.toggle("on", pushState === "on");
     statusBox.classList.toggle("denied", pushState === "denied");
   }
-  if(summary) summary.textContent = pushState === "on" ? t("pushStatusOn")
-    : pushState === "denied" ? t("pushStatusDenied") : t("pushStatusOff");
+  if(summary) summary.textContent = !masterOn ? t("notifOffSummary")
+    : pushState === "on" ? t("notifOnSummary")
+    : pushState === "denied" ? t("pushStatusDenied") : t("notifOnSummary");
   if(enableBtn){
-    enableBtn.hidden = pushState !== "off";
+    enableBtn.hidden = !masterOn || pushState !== "off";
     enableBtn.disabled = pushBusy;
   }
   if(disableBtn){
-    disableBtn.hidden = pushState !== "on";
+    disableBtn.hidden = !masterOn || pushState !== "on";
     disableBtn.disabled = pushBusy;
   }
   var box = $("#notifPushBox");
   if(box){
-    if(currentUser && pushState === "off"){
+    if(currentUser && masterOn && pushState === "off"){
       box.innerHTML = '<div class="notif-push-box"><span class="txt"><b>'
         + esc(t("pushBannerTitle")) + '</b><span>' + esc(t("pushBannerText"))
         + '</span></span><button class="btn gold small" type="button" id="notifPushEnable"'
         + (pushBusy ? " disabled" : "") + '>' + esc(t("pushEnable")) + '</button></div>';
-    } else if(currentUser && pushState !== "on" && pushState !== "unknown"){
+    } else if(currentUser && masterOn && pushState !== "on" && pushState !== "unknown"){
       box.innerHTML = '<div class="notif-push-box"><span class="txt"><span>'
         + esc(text) + '</span></span></div>';
     } else {
@@ -7789,6 +8131,7 @@ function renderPushUI(){
 function enablePush(){
   if(pushBusy) return;
   if(!currentUser){ toast(t("loginToInteract")); openAuth("signin"); return; }
+  if(!notifEnabled()){ renderPushUI(); return; }
   if(!pushSupported()){
     pushState = "unsupported"; renderPushUI();
     toast(isIos && !standalone ? t("pushIosHint") : t("pushStatusUnsupported"));
@@ -7848,7 +8191,7 @@ function enablePush(){
       ? t("pushServicePending") : t("pushFail"));
   });
 }
-function disablePush(){
+function disablePush(silent){
   if(pushBusy) return;
   pushBusy = true; renderPushUI();
   existingSwRegistration().then(function(reg){
@@ -7868,12 +8211,13 @@ function disablePush(){
     pushBusy = false;
     pushState = "off"; pushOptedOut = true;
     renderPushUI();
-    toast(t("pushDisabledOk"));
+    if(!silent) toast(t("pushDisabledOk"));
   }).catch(function(){
     pushBusy = false; renderPushUI(); toast(t("pushFail"));
   });
 }
 function notifyNewsPublished(postId){
+  if(!isAdmin(currentUser)) return;
   if(!sb || !postId){
     setTimeout(function(){ toast(t("notifSendPending")); }, 1600);
     return;
@@ -7896,13 +8240,14 @@ function notifyNewsPublished(postId){
     });
 }
 $("#notifBtn").addEventListener("click", function(){
+  if(!notifEnabled()) return;
   openOverlay("notifOverlay");
   renderNotifList(); renderPushUI();
   loadNotifications(true);
   refreshPushState();
 });
 $("#notifMarkAll").addEventListener("click", function(){
-  if(!currentUser || !notifUnread) return;
+  if(!currentUser || !notifUnread || !notifEnabled()) return;
   notifications.forEach(function(n){ n.is_read = true; });
   notifUnread = 0;
   renderNotifBadge(); renderNotifList();
@@ -7924,6 +8269,31 @@ $("#notifList").addEventListener("click", function(e){
   if(n.post_id) openPostById(n.post_id);
   else goPage("news");
 });
+$("#setNotifEnabled").addEventListener("change", function(){
+  var on = this.checked;
+  saveNotifPref(on);
+  if(!on){
+    /* Off: no new in-site or phone notifications. The push
+       subscription for this device is removed on the server. */
+    notifications = []; notifUnread = 0;
+    if(notifChannel && sb){ try{ sb.removeChannel(notifChannel); }catch(e){} }
+    notifChannel = null;
+    closeOverlay("notifOverlay");
+    renderNotifBadge(); renderNotifList();
+    disablePush(true);
+    toast(t("notifTurnedOff"));
+  } else {
+    pushOptedOut = false; pushBannerDismissed = false;
+    renderNotifBadge(); renderPushUI();
+    loadNotifications(true);
+    subscribeNotifChannel();
+    /* Turning back on asks the browser clearly, from this tap;
+       a previous refusal stays respected and explained. */
+    if(pushSupported() && Notification.permission !== "denied") enablePush();
+    else { refreshPushState(); toast(t("notifTurnedOn")); }
+  }
+  renderPushUI();
+});
 document.addEventListener("click", function(e){
   if(e.target.closest("#pushBannerEnable")
       || e.target.closest("#notifPushEnable")
@@ -7934,13 +8304,13 @@ document.addEventListener("click", function(e){
   }
 });
 document.addEventListener("visibilitychange", function(){
-  if(document.visibilityState === "visible" && currentUser)
+  if(document.visibilityState === "visible" && currentUser && notifEnabled())
     loadNotifications(false);
 });
 if("serviceWorker" in navigator){
   navigator.serviceWorker.addEventListener("message", function(e){
     var data = e.data || {};
-    if(data.type === "open-news-post" && data.postId){
+    if(data.type === "open-news-post" && data.postId && notifEnabled()){
       openPostById(data.postId);
     } else if(data.type === "push-subscription-changed" && data.subscription){
       savePushSubscription(data.subscription).then(function(){ refreshPushState(); });
