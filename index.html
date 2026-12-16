@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src https://www.youtube.com https://www.youtube-nocookie.com; manifest-src 'self'; worker-src 'self'; media-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://www.instagram.com; manifest-src 'self'; worker-src 'self'; media-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="الموقع الرسمي لأخبار قسم الفيزياء، كلية العلوم، جامعة قناة السويس بالإسماعيلية.">
 <!-- Link preview (WhatsApp, Facebook, X): the Physics Department logo
      itself, with the department as the preview title. Without these
@@ -126,6 +126,15 @@
      audit_log (سجل إجراءات الأدمن، إضافة وقراءة للأدمن فقط)
    الباكتات: avatars لصور البروفايل بمسار ثابت <user-id>/avatar.jpg،
    post-images لصور منشورات المجتمع تحت مجلد صاحبها،
+   والرفع فيها للملاك والأدمن فقط: العضو العادي لا يرفع
+   ملفات، ويضع رابط تشغيل يوتيوب أو ريل إنستجرام فقط،
+   ويحفظ الرابط القانوني في image_url نفسه (خانة وسائط
+   واحدة لكل منشور: صورة مرفوعة أو رابط تشغيل) ويعرض
+   بنفس ودجت الفيديو. الواجهة تفرض ذلك، ولإغلاق الباب
+   من السيرفر نفسه تطبق سياستا التخزين والجدول: كتابة
+   post-images للأدمن فقط (is_admin() وتحت مجلده، وعنوانا
+   المالك في admin_emails)، ورفض أي image_url لغير الأدمن
+   لا يطابق رابط يوتيوب أو إنستجرام القانوني.
    news-images لصور الأخبار والمعامل، staff-photos لصور هيئة
    التدريس، documents للائحة PDF. الكتابة في آخر ثلاثة للأدمن.
 
@@ -627,6 +636,13 @@ nav.main button.active{background:var(--navy);color:#fff}
 .video-card .ratio{aspect-ratio:16/9;margin:auto 14px 14px;border-radius:14px;overflow:hidden;
   background:linear-gradient(140deg,var(--navy),var(--sky));position:relative}
 .video-card iframe{width:100%;height:100%;border:0;display:block}
+/* Community play-link widget: the same stage, cover and gold
+   play badge as the Videos page, inside the post card. A reel
+   keeps its portrait shape, centred, never stretched. */
+.community-media{aspect-ratio:16/9;margin-top:16px;border-radius:16px;overflow:hidden;
+  background:linear-gradient(140deg,var(--navy),var(--sky));position:relative}
+.community-media.reel{aspect-ratio:4/5;max-width:400px;margin-inline:auto}
+.community-media iframe{width:100%;height:100%;border:0;display:block}
 .play-cover{width:100%;height:100%;border:0;padding:0;background:transparent;cursor:pointer;
   position:relative;display:block;color:#fff;font-family:inherit}
 .play-cover>img{width:100%;height:100%;object-fit:cover;opacity:.9}
@@ -1967,6 +1983,7 @@ footer button.flink:hover{color:var(--gold-bright)}
   .fpost h3{font-size:1.14rem}
   .fpost .fbody{font-size:.99rem;line-height:1.9}
   .fpost .fimg,.topic-img{aspect-ratio:4/3;border-radius:14px}
+  .community-media{border-radius:14px}
   .act-btn{flex:1;justify-content:center;min-height:44px}
 }
 
@@ -2512,6 +2529,11 @@ footer button.flink:hover{color:var(--gold-bright)}
           <textarea id="topicBody" required maxlength="4800" data-i18n-ph="topicBodyPh" placeholder="شارك سؤالك أو تجربتك أو المحتوى الذي تريد نشره"></textarea>
         </div>
         <div class="field">
+          <label for="topicMediaUrl" data-i18n="topicMediaLink">رابط تشغيل يوتيوب أو ريل إنستجرام (اختياري)</label>
+          <input id="topicMediaUrl" dir="ltr" style="text-align:left" placeholder="https://www.youtube.com/watch?v=...">
+          <div class="hint" data-i18n="topicMediaHint" style="color:var(--muted);font-size:.86rem;margin-top:6px">حط الرابط وهيتعرض في المنشور كمشغل جاهز للتشغيل، من غير رفع ملفات.</div>
+        </div>
+        <div class="field" id="topicImageField" hidden>
           <label for="topicImageFile" data-i18n="attachImage">أرفق صورة من الجهاز (اختياري)</label>
           <input id="topicImageFile" type="file" accept="image/jpeg,image/png,image/webp">
         </div>
@@ -3412,6 +3434,12 @@ ar:{
   topicTitleLabel:"عنوان المنشور", topicTitlePh:"اكتب عنوانا واضحا",
   topicBodyLabel:"نص المنشور", topicBodyPh:"شارك سؤالك أو تجربتك أو المحتوى الذي تريد نشره",
   attachImage:"أرفق صورة من الجهاز (اختياري)", publishTopic:"نشر في المجتمع",
+  topicMediaLink:"رابط تشغيل يوتيوب أو ريل إنستجرام (اختياري)",
+  topicMediaHint:"حط الرابط وهيتعرض في المنشور كمشغل جاهز للتشغيل، من غير رفع ملفات.",
+  topicMediaInvalid:"الرابط ده مش يوتيوب ولا ريل إنستجرام، راجعه وحاول تاني.",
+  topicMediaChooseOne:"اختار صورة أو رابط تشغيل، واحد بس لكل منشور.",
+  topicImageAdminOnly:"رفع الصور في المجتمع للملاك والأدمن بس، حط رابط تشغيل بدلها.",
+  playReel:"تشغيل الريل", removeMedia:"إزالة الرابط",
   topicPublished:"تم نشر منشورك في المجتمع.", topicDeleted:"تم حذف المنشور.",
   postOptions:"خيارات المنشور", editPost:"تعديل المنشور", topicUpdated:"تم حفظ تعديل المنشور.",
   removeImage:"إزالة الصورة",
@@ -3789,6 +3817,12 @@ en:{
   topicTitleLabel:"Post title", topicTitlePh:"Write a clear title",
   topicBodyLabel:"Post text", topicBodyPh:"Share your question, experiment or the content you want to publish",
   attachImage:"Attach an image from your device (optional)", publishTopic:"Publish to the community",
+  topicMediaLink:"YouTube or Instagram reel play link (optional)",
+  topicMediaHint:"Paste the link and it shows in the post as a ready player, with no file upload.",
+  topicMediaInvalid:"That link is not YouTube or an Instagram reel. Check it and try again.",
+  topicMediaChooseOne:"Choose an image or a play link, one per post.",
+  topicImageAdminOnly:"Image upload in the community is for owners and admins only. Add a play link instead.",
+  playReel:"Play reel", removeMedia:"Remove link",
   topicPublished:"Your post is now live in the community.", topicDeleted:"Post deleted.",
   postOptions:"Post options", editPost:"Edit post", topicUpdated:"Your post changes are saved.",
   removeImage:"Remove image",
@@ -4315,6 +4349,7 @@ function refreshAdminFlag(){
       serverAdmin = !!(res && !res.error && res.data);
       adminFlagCheckedAt = Date.now();
       renderAuthArea(); renderForum(); renderOwnerGate();
+      syncComposerMediaFields();
       loadShownStaffContacts();
       if(serverAdmin){ loadReports(); loadAdminStaffContacts(); if(!forumLoaded) loadForum(); }
       return serverAdmin;
@@ -4522,6 +4557,38 @@ function youtubeMedia(url){
     };
   }catch(e){ return null; }
 }
+/* Instagram reels (and posts) get the same treatment as
+   YouTube: only https links on Instagram hosts pass, only the
+   shortcode survives, the stored link is rebuilt canonically
+   and playback uses Instagram's own embed inside the post. */
+function instagramMedia(url){
+  if(!url) return null;
+  try{
+    var u = new URL(String(url).trim());
+    if(u.protocol !== "https:") return null;
+    if(["instagram.com","www.instagram.com"].indexOf(u.hostname) === -1)
+      return null;
+    var m = u.pathname.match(/^\/(reel|reels|p|tv)\/([A-Za-z0-9_-]{5,30})\/?$/);
+    if(!m) return null;
+    var kind = m[1] === "p" ? "p" : "reel";
+    return {
+      code: m[2], kind: kind,
+      canonical: "https://www.instagram.com/" + kind + "/" + m[2] + "/",
+      embed: "https://www.instagram.com/" + kind + "/" + m[2] + "/embed/"
+    };
+  }catch(e){ return null; }
+}
+/* One media slot per community post, stored in image_url: an
+   uploaded image (owners and admins only) or a play link
+   (YouTube or Instagram reel, any member). This recognises
+   the play-link shape wherever a post renders. */
+function communityMedia(url){
+  var yt = youtubeMedia(url);
+  if(yt) return {source:"youtube", canonical:yt.canonical, youtube:yt};
+  var ig = instagramMedia(url);
+  if(ig) return {source:"instagram", canonical:ig.canonical, instagram:ig};
+  return null;
+}
 function youtubeId(url){
   var media = youtubeMedia(url);
   return media ? media.videoId : null;
@@ -4588,6 +4655,7 @@ function checkOwnerEmail(key){
     renderOwnerGate();
     if(ownerEmailCache[key]){
       renderAuthArea(); renderForum(); renderSettings();
+      syncComposerMediaFields();
       if(canSeeCommunity() && sb && !forumLoaded) loadForum();
     }
   }).catch(function(){ delete ownerEmailPending[key]; });
@@ -5541,8 +5609,63 @@ function editedMark(p){
   if(new Date(p.updated_at) - new Date(p.created_at) < 60000) return "";
   return '<div class="edited-mark">' + esc(t("editedMark").replace("{when}", timeAgo(p.updated_at))) + '</div>';
 }
+/* Image upload in the community belongs to owners and admins
+   only. Every other member adds a play link instead, so no
+   member files ever land in storage. Display gate here, the
+   submit handler refuses again, and the server policies in
+   the header note close the direct-API door. */
+function canUploadCommunityImage(){
+  return !!(currentUser
+    && (isAdmin(currentUser) || isOwnerEmail(currentUser.email)));
+}
+function syncComposerMediaFields(){
+  var field = $("#topicImageField");
+  if(!field) return;
+  var can = canUploadCommunityImage();
+  field.hidden = !can;
+  if(!can && $("#topicImageFile").files.length)
+    $("#topicImageFile").value = "";
+}
+/* The play-link widget inside a community post: same cover,
+   gold play circle and label as the Videos page. Nothing
+   loads from YouTube or Instagram until the member taps. */
+function communityMediaHtml(p){
+  var media = communityMedia(p.image_url);
+  if(!media) return "";
+  var title = p.title || "";
+  if(media.source === "instagram"){
+    return '<div class="community-media reel">'
+      + '<button type="button" class="play-cover" data-play-instagram="'
+      + esc(media.instagram.code) + '" data-play-instagram-kind="'
+      + esc(media.instagram.kind) + '" data-play-title="' + esc(title)
+      + '" aria-label="' + esc(t("playReel") + ": " + title) + '">'
+      + '<span class="playlist-art" aria-hidden="true">'
+      + '<svg width="92" height="92" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg></span>'
+      + '<span class="play-badge"><span class="play-circle" aria-hidden="true">'
+      + '<svg width="27" height="27" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>'
+      + '</span><span class="play-label">' + esc(t("playReel")) + '</span></span>'
+      + '</button></div>';
+  }
+  var yt = media.youtube;
+  var isPlaylist = yt.kind === "playlist";
+  var playLabel = t(isPlaylist ? "playPlaylist" : "playVideo");
+  var cover = yt.thumb
+    ? '<img src="' + esc(yt.thumb) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">'
+    : '<span class="playlist-art" aria-hidden="true">'
+      + '<svg width="92" height="92" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h13M4 11h13M4 16h8"/><path d="m16.5 14.5 5 3-5 3z" fill="currentColor" stroke="none"/></svg></span>';
+  return '<div class="community-media">'
+    + '<button type="button" class="play-cover" data-play-video="'
+    + esc(yt.videoId || "") + '" data-play-playlist="'
+    + esc(yt.playlistId || "") + '" data-play-title="' + esc(title)
+    + '" aria-label="' + esc(playLabel + ": " + title) + '">'
+    + cover
+    + '<span class="play-badge"><span class="play-circle" aria-hidden="true">'
+    + '<svg width="27" height="27" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>'
+    + '</span><span class="play-label">' + esc(playLabel) + '</span></span>'
+    + '</button></div>';
+}
 function topicCard(p){
-  var img = safeUrl(p.image_url);
+  var img = communityMedia(p.image_url) ? "" : safeUrl(p.image_url);
   return '<article class="card fpost' + (p.pinned ? " pinned-post" : "") + '">'
     + authorHead(p.author_email, p.author_name, p.created_at,
         '<span class="chip' + (p.pinned ? " gold" : "") + '">' + esc(p.pinned ? t("pinned") + " · " : "") + esc(labelOf(FORUM_CATS, p.category)) + '</span>' + postMenuHtml(p), p.author_id)
@@ -5550,6 +5673,7 @@ function topicCard(p){
     + editedMark(p)
     + '<p class="fbody">' + esc(p.body) + '</p>'
     + (img ? '<img class="fimg" src="' + esc(img) + '" alt="' + esc(p.title) + '" loading="lazy" decoding="async" data-open-topic="' + esc(p.id) + '">' : '')
+    + communityMediaHtml(p)
     + topicActions(p) + '</article>';
 }
 function renderForumCats(){
@@ -5635,7 +5759,7 @@ function renderTopicDetail(id, keepScroll){
   var p = forumPosts.filter(function(x){ return String(x.id) === String(id); })[0];
   if(!p){ closeOverlay("topicOverlay"); return; }
   openTopicId = p.id;
-  var img = safeUrl(p.image_url);
+  var img = communityMedia(p.image_url) ? "" : safeUrl(p.image_url);
   var comments = detailComments[String(p.id)] || [];
   var totalComments = commentCounts[String(p.id)] !== undefined
     ? commentCounts[String(p.id)] : comments.length;
@@ -5669,6 +5793,7 @@ function renderTopicDetail(id, keepScroll){
     + '<h3 class="font-head" style="font-size:1.35rem;font-weight:800">' + esc(p.title) + '</h3>'
     + '<p class="topic-body">' + esc(p.body) + '</p>'
     + (img ? '<img class="topic-img" src="' + esc(img) + '" alt="' + esc(p.title) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '')
+    + communityMediaHtml(p)
     + topicActions(p)
     + '<h4 class="font-head" style="font-size:1.08rem;margin:24px 0 4px">' + esc(t("comments")) + ' (' + totalComments + ')</h4>'
     + '<div>' + (comments.length ? comments.map(commentHtml).join("")
@@ -7529,6 +7654,12 @@ document.addEventListener("click", function(e){
     renderTopicPreview("");
     return;
   }
+  if(e.target.closest("[data-remove-topic-media]")){
+    $("#topicMediaUrl").value = "";
+    topicImageRemoved = true;
+    renderTopicPreview("");
+    return;
+  }
   var pagerBtn = e.target.closest("[data-pager]");
   if(pagerBtn && !pagerBtn.disabled){
     var kind = pagerBtn.getAttribute("data-pager");
@@ -7569,6 +7700,20 @@ document.addEventListener("click", function(e){
   }
   if(e.target.closest("#moreSignIn")){ closeOverlay("moreOverlay"); openAuth("signin"); return; }
   if(e.target.closest("#moreSignOut")){ closeOverlay("moreOverlay"); signOut(); return; }
+  var reelBtn = e.target.closest("[data-play-instagram]");
+  if(reelBtn){
+    var code = reelBtn.getAttribute("data-play-instagram") || "";
+    var kind = reelBtn.getAttribute("data-play-instagram-kind") === "p"
+      ? "p" : "reel";
+    if(!/^[A-Za-z0-9_-]{5,30}$/.test(code)) return;
+    reelBtn.outerHTML = '<iframe src="https://www.instagram.com/'
+      + kind + '/' + code + '/embed/" title="'
+      + esc(reelBtn.getAttribute("data-play-title") || "reel")
+      + '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen'
+      + ' referrerpolicy="strict-origin-when-cross-origin"'
+      + ' style="width:100%;height:100%;border:0"></iframe>';
+    return;
+  }
   var playBtn = e.target.closest("[data-play-video]");
   if(playBtn){
     var embed = youtubeEmbedUrl(playBtn.getAttribute("data-play-video"),
@@ -7897,6 +8042,15 @@ if(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matche
 /* ---------- Composer: one form for a new post and for editing your own ---------- */
 function renderTopicPreview(src){
   if(topicPreviewUrl){ URL.revokeObjectURL(topicPreviewUrl); topicPreviewUrl = ""; }
+  if(src && communityMedia(src)){
+    $("#topicPreview").innerHTML =
+      '<div class="topic-preview">'
+      + communityMediaHtml({title: $("#topicTitle").value.trim(),
+          image_url: src})
+      + '<button type="button" class="remove-img" data-remove-topic-media>'
+      + icon("trash", 15) + '<span>' + esc(t("removeMedia")) + '</span></button></div>';
+    return;
+  }
   $("#topicPreview").innerHTML = src
     ? '<div class="topic-preview"><img src="' + esc(src) + '" alt="">'
       + '<button type="button" class="remove-img" data-remove-topic-image>'
@@ -7911,8 +8065,9 @@ var topicDraftTimer = null;
 function saveTopicDraft(){
   if(editingTopicId) return;
   var draft = {title: $("#topicTitle").value, body: $("#topicBody").value,
-    category: $("#topicCategory").value, at: Date.now()};
-  if(!draft.title && !draft.body) return;
+    category: $("#topicCategory").value,
+    media: $("#topicMediaUrl").value, at: Date.now()};
+  if(!draft.title && !draft.body && !draft.media) return;
   try{ localStorage.setItem("physics-dept-topic-draft", JSON.stringify(draft)); }catch(e){}
   $("#topicDraftNote").textContent = t("draftSaved").replace("{when}", timeAgo(new Date(draft.at).toISOString()));
 }
@@ -7927,9 +8082,10 @@ function openComposer(post){
   if(!post){
     try{
       var draft = JSON.parse(localStorage.getItem("physics-dept-topic-draft") || "null");
-      if(draft && (draft.title || draft.body)){
+      if(draft && (draft.title || draft.body || draft.media)){
         $("#topicTitle").value = String(draft.title || "").slice(0, 160);
         $("#topicBody").value = String(draft.body || "").slice(0, 4800);
+        $("#topicMediaUrl").value = String(draft.media || "").slice(0, 500);
         if(FORUM_CATS.some(function(c){ return c.key === draft.category; }))
           $("#topicCategory").value = draft.category;
         syncCustomSelect($("#topicCategory"));
@@ -7945,7 +8101,15 @@ function openComposer(post){
   }
   $("#composerTitle").textContent = post ? t("editPost") : t("newTopic");
   $("#topicSubmit").textContent = post ? t("updateBtn") : t("publishTopic");
-  renderTopicPreview(post ? safeUrl(post.image_url) : "");
+  syncComposerMediaFields();
+  var storedMedia = post ? communityMedia(post.image_url) : null;
+  if(storedMedia) $("#topicMediaUrl").value = storedMedia.canonical;
+  else if(!post && $("#topicMediaUrl").value
+      && communityMedia($("#topicMediaUrl").value))
+    renderTopicPreview(communityMedia($("#topicMediaUrl").value).canonical);
+  if(post || !$("#topicMediaUrl").value
+      || !communityMedia($("#topicMediaUrl").value))
+    renderTopicPreview(post ? safeUrl(post.image_url) : "");
   syncComposerCounts();
   openOverlay("composerOverlay");
   setTimeout(function(){ $("#topicTitle").focus(); }, 60);
@@ -7955,6 +8119,7 @@ function resetComposer(){
   topicImageRemoved = false;
   $("#composerForm").reset();
   renderTopicPreview("");
+  syncComposerMediaFields();
   syncComposerCounts();
 }
 $("#newTopicBtn").addEventListener("click", function(){
@@ -8138,11 +8303,31 @@ $("#composerForm").addEventListener("submit", function(e){
   var title = $("#topicTitle").value.trim(), body = $("#topicBody").value.trim();
   if(!title || !body || spammy(title + " " + body)) return;
   if(title.length + body.length + 2 > 5000){ toast(t("saveFail")); return; }
+  /* One media slot: a play link for any member, an uploaded
+     image for owners and admins only. A member file is
+     refused here even if the field was tampered into view. */
+  var mediaRaw = $("#topicMediaUrl").value.trim();
+  var media = mediaRaw ? communityMedia(mediaRaw) : null;
+  if(mediaRaw && !media){
+    toast(t("topicMediaInvalid")); $("#topicMediaUrl").focus(); return;
+  }
+  var topicFile = $("#topicImageFile").files
+    && $("#topicImageFile").files[0];
+  if(topicFile && !canUploadCommunityImage()){
+    $("#topicImageFile").value = "";
+    syncComposerMediaFields();
+    toast(t("topicImageAdminOnly")); return;
+  }
+  if(topicFile && media){ toast(t("topicMediaChooseOne")); return; }
   var btn = $("#topicSubmit"); btn.disabled = true;
   var savedImageUrl = editing ? (editing.image_url || null) : null;
-  imageFromInputs($("#topicImageFile"), null).then(function(uploadedUrl){
+  var storedWasMedia = !!(editing && communityMedia(editing.image_url));
+  (media ? Promise.resolve(media.canonical)
+    : imageFromInputs($("#topicImageFile"), null)
+  ).then(function(uploadedUrl){
     var imageUrl = uploadedUrl
-      || (editing && !topicImageRemoved ? (safeUrl(editing.image_url) || null) : null);
+      || (editing && !topicImageRemoved && !storedWasMedia
+          ? (safeUrl(editing.image_url) || null) : null);
     savedImageUrl = imageUrl;
     var row = {
       body: title + "\n\n" + body,
@@ -8180,8 +8365,29 @@ $("#composerForm").addEventListener("submit", function(e){
       : t("saveFail"));
   });
 });
+$("#topicMediaUrl").addEventListener("input", function(){
+  var raw = this.value.trim();
+  if(raw){
+    if($("#topicImageFile").files.length) $("#topicImageFile").value = "";
+    topicImageRemoved = false;
+    var media = communityMedia(raw);
+    renderTopicPreview(media ? media.canonical : "");
+  } else {
+    topicImageRemoved = true;
+    renderTopicPreview("");
+  }
+  clearTimeout(topicDraftTimer);
+  topicDraftTimer = setTimeout(saveTopicDraft, 600);
+});
 $("#topicImageFile").addEventListener("change", function(){
   var file = this.files && this.files[0];
+  if(file && !canUploadCommunityImage()){
+    this.value = "";
+    syncComposerMediaFields();
+    toast(t("topicImageAdminOnly"));
+    return;
+  }
+  if(file) $("#topicMediaUrl").value = "";
   if(!file){ renderTopicPreview(""); return; }
   topicImageRemoved = false;
   renderTopicPreview("");
