@@ -2,7 +2,7 @@
    IMPORTANT for the GitHub publish: copy this file to the repository
    root as sw.js, next to index.html, so its scope covers the site.
    API and auth requests (Supabase) are never cached. */
-var CACHE = "physics-dept-v10";
+var CACHE = "physics-dept-v11";
 var SHELL = [
   "./",
   "./index.html",
@@ -15,10 +15,21 @@ var SHELL = [
   "./assets/icon-72.png","./assets/icon-96.png","./assets/icon-128.png","./assets/icon-144.png","./assets/icon-152.png","./assets/icon-256.png","./assets/icon-384.png","./assets/icon-512.png","./assets/icon-maskable-192.png","./assets/icon-maskable-512.png"
 ];
 self.addEventListener("install", function(event){
+  /* Cache each shell file on its own: cache.addAll is atomic,
+     so one slow or missing icon used to fail the whole install,
+     leaving no active worker and making push subscription fail
+     on the phone. Offline shell is best-effort; an active
+     worker for notifications is not. */
   event.waitUntil(
-    caches.open(CACHE).then(function(cache){ return cache.addAll(SHELL); })
-      .then(function(){ return self.skipWaiting(); })
+    caches.open(CACHE).then(function(cache){
+      return Promise.all(SHELL.map(function(url){
+        return cache.add(url).catch(function(){});
+      }));
+    }).then(function(){ return self.skipWaiting(); })
   );
+});
+self.addEventListener("message", function(event){
+  if(event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 self.addEventListener("activate", function(event){
   event.waitUntil(
@@ -85,12 +96,19 @@ self.addEventListener("push", function(event){
      the payload: a forged push cannot send members elsewhere. */
   var target = scopeRootIndex()
     + (postId ? "#/news/" + encodeURIComponent(postId) : "#/news");
+  /* Loud by default: never silent, vibrates, and stays on the
+     phone until the member opens or dismisses it. The actual
+     ringtone is chosen by Android notification settings. */
   event.waitUntil(self.registration.showNotification(title, {
     body: String(payload.body || "خبر جديد من قسم الفيزياء، اضغط للقراءة.").slice(0, 240),
     icon: scopeIcon(),
     badge: scopeIcon(),
     dir: "rtl",
     lang: "ar",
+    silent: false,
+    vibrate: [220, 110, 220, 110, 360],
+    requireInteraction: true,
+    timestamp: Date.now(),
     tag: postId ? "physics-news-" + postId : "physics-news",
     renotify: true,
     data: {postId: postId, url: target}
