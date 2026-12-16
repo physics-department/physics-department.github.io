@@ -61,7 +61,7 @@
       return;
     }
     root.classList.add("logos-ready");
-    setTimeout(function(){ root.classList.remove("logos-pending", "logos-ready"); }, 700);
+    setTimeout(function(){ root.classList.remove("logos-pending", "logos-ready"); }, 1100);
   };
   setTimeout(function(){ window.__revealLogos(false); }, 900);
 })();
@@ -1270,15 +1270,43 @@ footer button.flink:hover{color:var(--gold-bright)}
 .gate.compact .gate-logo-item img{width:72px;height:72px}
 .gate.compact .gate-logos{padding:10px 0 8px;margin-bottom:12px}
 .gate.compact .gate-lead{display:none}
-/* Reveal as one unit: container only, no stagger, no per-logo delay. */
-.logos-pending .gate-logos,.logos-pending .crest-row{transition:opacity .28s ease,transform .28s ease}
-.logos-pending:not(.logos-ready) .gate-logos,.logos-pending:not(.logos-ready) .crest-row{opacity:0;transform:translateY(4px)}
+/* Reveal in order, in place: the Physics Department logo in the
+   middle appears first, then the university and faculty logos
+   follow together. Space is always reserved, so nothing shifts. */
 .logos-pending .gate-logo-item img,.logos-pending .crest-item img,
-.logos-pending .gate-logo-item .cap,.logos-pending .crest-item .cap{transition:none;opacity:1;transform:none;filter:none}
-.logos-pending:not(.logos-ready) .gate-logo-item img,.logos-pending:not(.logos-ready) .crest-item img{opacity:1;transform:none;filter:none}
-.logos-pending:not(.logos-ready) .gate-logo-item .cap,.logos-pending:not(.logos-ready) .crest-item .cap{opacity:1}
-.logos-pending .crest .gold-line{transition:none}
-.logos-pending:not(.logos-ready) .crest .gold-line{transform:none}
+.logos-pending .gate-logo-item .cap,.logos-pending .crest-item .cap{
+  transition:opacity .55s cubic-bezier(.22,.8,.32,1),transform .55s cubic-bezier(.22,.8,.32,1),filter .55s ease}
+.logos-pending:not(.logos-ready) .gate-logo-item img,
+.logos-pending:not(.logos-ready) .crest-item img{
+  opacity:0;transform:translateY(10px) scale(.96);filter:blur(2px)}
+.logos-pending:not(.logos-ready) .gate-logo-item .cap,
+.logos-pending:not(.logos-ready) .crest-item .cap{opacity:0;transform:translateY(4px)}
+.logos-pending.logos-ready .gate-logo-item:not(.main) img,
+.logos-pending.logos-ready .crest-item:not(.main) img,
+.logos-pending.logos-ready .gate-logo-item:not(.main) .cap,
+.logos-pending.logos-ready .crest-item:not(.main) .cap{transition-delay:.3s}
+.logos-pending .crest .gold-line{transition:transform .6s cubic-bezier(.22,.8,.32,1) .45s;transform-origin:center}
+.logos-pending:not(.logos-ready) .crest .gold-line{transform:scaleX(0)}
+/* Same order replayed once on the home crest when the visitor
+   actually enters and sees it (it sits behind the entry gate). */
+.crest-row.crest-play .crest-item img,.crest-row.crest-play .crest-item .cap{
+  animation:logoSeq .55s cubic-bezier(.22,.8,.32,1) .1s both}
+.crest-row.crest-play .crest-item:not(.main) img,
+.crest-row.crest-play .crest-item:not(.main) .cap{animation-delay:.4s}
+@keyframes logoSeq{from{opacity:0;transform:translateY(10px) scale(.96);filter:blur(2px)}
+  to{opacity:1;transform:none;filter:none}}
+/* Lab card without a suitable photo yet: same height, calm panel. */
+.lab .lab-ph{height:200px}
+@media(max-width:640px){.lab .lab-ph{height:170px}}
+/* Email code step inside the entry card, same panel language. */
+.otp-title{text-align:center;font-size:1.3rem;font-weight:800;margin-bottom:8px}
+.otp-text{text-align:center;color:var(--muted);margin:0 0 18px}
+.otp-text b{color:var(--ink);direction:ltr;unicode-bidi:embed}
+#otpCode{text-align:center;font-family:"Cairo",sans-serif;font-weight:800;
+  font-size:1.5rem;letter-spacing:.35em;padding-inline-start:.35em;min-height:58px}
+.otp-actions{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px}
+.otp-actions .link-btn{color:var(--sky)}
+.otp-actions .link-btn:disabled{color:var(--muted);cursor:not-allowed}
 
 /* Motion, three levels: screen change, touch response, still. */
 .page.active{animation:pageIn .22s ease both}
@@ -1434,6 +1462,23 @@ footer button.flink:hover{color:var(--gold-bright)}
         <button class="link-btn" type="button" id="forgotBtn" data-i18n="forgotPass">نسيت كلمة السر؟</button>
       </div>
     </form>
+    <div id="otpPanel" hidden>
+      <h2 class="otp-title" data-i18n="otpTitle">تأكيد البريد الإلكتروني</h2>
+      <p class="otp-text" id="otpText"></p>
+      <form id="otpForm" novalidate>
+        <div class="field">
+          <label for="otpCode" data-i18n="otpLabel">كود التأكيد</label>
+          <input id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code"
+            dir="ltr" maxlength="6" placeholder="------" aria-describedby="otpHint">
+          <div class="hint" id="otpHint" data-i18n="otpHint">لو وصل في نفس الرسالة رابط تأكيد، فتحه يؤكد حسابك أيضا، وبعدها سجل دخولك.</div>
+        </div>
+        <button class="btn gold" type="submit" id="otpSubmit" style="width:100%" data-i18n="otpVerify">تفعيل الحساب</button>
+      </form>
+      <div class="otp-actions">
+        <button class="link-btn" type="button" id="otpResend"></button>
+        <button class="link-btn" type="button" id="otpBack" data-i18n="otpBack">تغيير البريد أو الرجوع</button>
+      </div>
+    </div>
     <div class="gate-or"><span data-i18n="gateOr">أو</span></div>
     <button class="btn ghost" type="button" id="guestBtn" data-i18n="guestEnter">تصفح الموقع كزائر</button>
     <p class="gate-foot" data-i18n="gateFoot">الأخبار والفعاليات متاحة للجميع، والنشر في المجتمع للأعضاء المسجلين.</p>
@@ -2284,7 +2329,9 @@ function icon(name, size){
     globe:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20z"/>',
     pinPlace:'<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
     pencil:'<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>',
-    dots:'<circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/>'
+    dots:'<circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
+    chip:'<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+    layers:'<path d="m12 2 9 5-9 5-9-5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/>'
   }[name] || "";
   return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
 }
@@ -2307,7 +2354,7 @@ ar:{
   tickerWelcome:"مرحبا بكم في موقع أخبار قسم الفيزياء بكلية العلوم، جامعة قناة السويس",
   tickerMail:"للتواصل مع القسم: physics@science.suez.edu.eg",
   tileNewsD:"أخبار وفعاليات وإعلانات القسم", tileForumD:"انشر واسأل وتفاعل مع زملائك",
-  tileLabsD:"تعرف على معامل القسم الستة", tileStaffD:"أعضاء هيئة التدريس والمعاونة",
+  tileLabsD:"تعرف على معامل القسم الثمانية", tileStaffD:"أعضاء هيئة التدريس والمعاونة",
   viewAll:"عرض الكل", aboutMore:"عن القسم والبرامج",
   newsTitle:"أخبار القسم", newsSub:"أحدث ما يصدر عن قسم الفيزياء من أخبار وفعاليات وإعلانات رسمية.",
   searchPh:"ابحث في الأخبار", staffSearchPh:"ابحث بالاسم أو التخصص", forumSearchPh:"ابحث في المجتمع",
@@ -2319,7 +2366,7 @@ ar:{
   missionTitle:"رسالة القسم",
   missionText:"Teach and develop physics programs and apply them in a way that encourages scientific excellence and innovation.",
   staffTitle:"هيئة التدريس والهيئة المعاونة", staffSub:"أعضاء هيئة التدريس والهيئة المعاونة بقسم الفيزياء.",
-  labsTitle:"معامل القسم", labsSub:"ستة معامل تخدم التدريس والبحث العلمي في فروع الفيزياء المختلفة.",
+  labsTitle:"معامل القسم", labsSub:"ثمانية معامل تخدم التدريس والبحث العلمي في فروع الفيزياء المختلفة.",
   labsNote:"الصور المعروضة توضيحية لأجواء المعامل، وستستبدل بصور معامل القسم الرسمية عند توفرها.",
   aboutTitle:"عن القسم والبرامج الدراسية",
   aboutText:"قسم الفيزياء بكلية العلوم، جامعة قناة السويس بالإسماعيلية، يقدم برامج دراسية في الفيزياء وتطبيقاتها، منها الفيزياء والكيمياء والفيزياء والبيولوجي، لمرحلتي البكالوريوس والدراسات العليا، ويشجع التميز العلمي والابتكار وخدمة البيئة والمجتمع.",
@@ -2379,7 +2426,20 @@ ar:{
   loginOk:"تم تسجيل الدخول، مرحبا بك في مجتمع القسم.",
   loginFail:"تعذر تسجيل الدخول، تأكد من البريد وكلمة السر.",
   signUpOk:"تم إنشاء حسابك، مرحبا بك في مجتمع القسم.",
-  signUpConfirm:"تم إنشاء الحساب، أكد بريدك من الرسالة التي وصلتك ثم سجل الدخول.",
+  signUpConfirm:"أرسلنا كود تأكيد من 6 أرقام إلى بريدك.",
+  otpTitle:"تأكيد البريد الإلكتروني",
+  otpSentTo:"أرسلنا كود تأكيد مكوّن من 6 أرقام إلى {email}. اكتبه هنا لتفعيل حسابك.",
+  otpLabel:"كود التأكيد",
+  otpHint:"لو وصل في نفس الرسالة رابط تأكيد، فتحه يؤكد حسابك أيضا، وبعدها سجل دخولك.",
+  otpVerify:"تفعيل الحساب", otpResend:"إعادة إرسال الكود",
+  otpResendWait:"إعادة الإرسال بعد {n} ثانية", otpBack:"تغيير البريد أو الرجوع",
+  otpInvalid:"اكتب الكود المكوّن من 6 أرقام.",
+  otpFail:"الكود غير صحيح أو انتهت صلاحيته. تأكد منه أو اطلب كودا جديدا.",
+  otpOk:"تم تأكيد بريدك وتفعيل حسابك، مرحبا بك في مجتمع القسم.",
+  otpResent:"أرسلنا كودا جديدا إلى بريدك.",
+  otpResendFail:"تعذر إرسال كود جديد الآن، انتظر قليلا ثم حاول مرة أخرى.",
+  emailNotConfirmed:"بريدك غير مؤكد بعد. اكتب كود التأكيد الذي وصلك أو اطلب كودا جديدا.",
+  accountExists:"يوجد حساب بهذا البريد بالفعل، سجل دخولك أو استعد كلمة السر.",
   signUpFail:"تعذر إنشاء الحساب، تأكد من البيانات أو جرب بريدا آخر.",
   resetSent:"أرسلنا رابط استعادة كلمة السر إلى بريدك.",
   resetNeedEmail:"اكتب بريدك الإلكتروني أولا ثم اضغط نسيت كلمة السر.",
@@ -2515,7 +2575,7 @@ en:{
   tickerWelcome:"Welcome to the Physics Department news website, Faculty of Science, Suez Canal University",
   tickerMail:"Contact the department: physics@science.suez.edu.eg",
   tileNewsD:"Department news, events and announcements", tileForumD:"Post, ask and interact with colleagues",
-  tileLabsD:"Explore the six department laboratories", tileStaffD:"Faculty and teaching assistants",
+  tileLabsD:"Explore the eight department laboratories", tileStaffD:"Faculty and teaching assistants",
   viewAll:"View all", aboutMore:"About and programmes",
   newsTitle:"Department news", newsSub:"The latest news, events and official announcements from the Physics Department.",
   searchPh:"Search the news", staffSearchPh:"Search by name or specialisation", forumSearchPh:"Search the community",
@@ -2527,7 +2587,7 @@ en:{
   missionTitle:"Our mission",
   missionText:"Teach and develop physics programs and apply them in a way that encourages scientific excellence and innovation.",
   staffTitle:"Faculty and teaching assistants", staffSub:"Members of the Physics Department academic staff.",
-  labsTitle:"Department laboratories", labsSub:"Six laboratories serving teaching and research across the branches of physics.",
+  labsTitle:"Department laboratories", labsSub:"Eight laboratories serving teaching and research across the branches of physics.",
   labsNote:"The photos shown illustrate laboratory settings and will be replaced with official department photos when available.",
   aboutTitle:"About the department and its programmes",
   aboutText:"The Physics Department at the Faculty of Science, Suez Canal University in Ismailia, offers study programmes in physics and its applications, including the Physics and Chemistry and Physics and Biology programmes, at undergraduate and postgraduate levels, encouraging scientific excellence, innovation and service to the environment and society.",
@@ -2587,7 +2647,20 @@ en:{
   loginOk:"Signed in. Welcome to the department community.",
   loginFail:"Sign in failed. Check your email and password.",
   signUpOk:"Your account is ready. Welcome to the department community.",
-  signUpConfirm:"Account created. Confirm your email from the message we sent, then sign in.",
+  signUpConfirm:"We sent a 6-digit confirmation code to your email.",
+  otpTitle:"Confirm your email",
+  otpSentTo:"We sent a 6-digit confirmation code to {email}. Enter it here to activate your account.",
+  otpLabel:"Confirmation code",
+  otpHint:"If the same message contains a confirmation link, opening it also confirms your account, then sign in.",
+  otpVerify:"Activate account", otpResend:"Resend code",
+  otpResendWait:"Resend in {n} seconds", otpBack:"Change email or go back",
+  otpInvalid:"Enter the 6-digit code.",
+  otpFail:"That code is incorrect or has expired. Check it or request a new one.",
+  otpOk:"Your email is confirmed and your account is active. Welcome to the department community.",
+  otpResent:"We sent a new code to your email.",
+  otpResendFail:"Could not send a new code right now. Wait a little and try again.",
+  emailNotConfirmed:"Your email is not confirmed yet. Enter the code we sent you or request a new one.",
+  accountExists:"An account with this email already exists. Sign in or reset your password.",
   signUpFail:"Could not create the account. Check your details or try another email.",
   resetSent:"We sent a password reset link to your email.",
   resetNeedEmail:"Type your email first, then tap forgot password.",
@@ -2897,14 +2970,41 @@ function renderBylaws(){
     el.innerHTML = '<span class="chip gold">' + esc(t("bylawsSoon")) + '</span>';
   }
 }
+/* The department laboratories, in department order. There is no
+   computer laboratory. Existing illustrative photos sit on the
+   laboratories they actually suit; the rest keep a calm panel
+   until an official photo is uploaded from the admin dashboard.
+   alias names match photo rows saved under the old lab names. */
 var LABS = [
-  {key:"computer", img:"assets/lab-computer.jpg", ar:"معمل الحاسب", en:"Computer Laboratory"},
-  {key:"electromagnetism", img:"assets/lab-electromagnetism.jpg", ar:"معمل الكهرومغناطيسية", en:"Electromagnetic Laboratory"},
-  {key:"magnetic", img:"assets/lab-magnetic.jpg", ar:"معمل قياس الخواص المغناطيسية", en:"Magnetic Properties Measurement Laboratory"},
-  {key:"electrical", img:"assets/lab-electrical.jpg", ar:"معمل الخواص الكهربية", en:"Electrical Properties Laboratory"},
-  {key:"mechanical", img:"assets/lab-mechanical.jpg", ar:"معمل قياس الخواص الميكانيكية", en:"Mechanical Properties Measurement Laboratory"},
-  {key:"light", img:"assets/lab-light.jpg", ar:"معمل بحوث الضوء", en:"Light Research Laboratory"}
+  {key:"electricity-magnetism", img:"assets/lab-magnetic.jpg", icon:"spark",
+   ar:"معمل كهربية ومغناطيسية", en:"Electricity and Magnetism Laboratory",
+   alias:["معمل قياس الخواص المغناطيسية","Magnetic Properties Measurement Laboratory",
+          "معمل الخواص الكهربية","Electrical Properties Laboratory"]},
+  {key:"matter-heat", img:"assets/lab-mechanical.jpg", icon:"layers",
+   ar:"معمل خواص المادة والحرارة", en:"Properties of Matter and Heat Laboratory",
+   alias:["معمل قياس الخواص الميكانيكية","Mechanical Properties Measurement Laboratory"]},
+  {key:"electromagnetism", img:"assets/lab-electromagnetism.jpg", icon:"spark",
+   ar:"معمل كهرومغناطيسية", en:"Electromagnetism Laboratory",
+   alias:["معمل الكهرومغناطيسية","Electromagnetic Laboratory"]},
+  {key:"circuits", img:"assets/lab-electrical.jpg", icon:"chip",
+   ar:"معمل دوائر كهربية", en:"Electrical Circuits Laboratory", alias:[]},
+  {key:"electronics", img:"", icon:"chip",
+   ar:"معمل إلكترونيات", en:"Electronics Laboratory", alias:[]},
+  {key:"light", img:"assets/lab-light.jpg", icon:"spark",
+   ar:"معمل أبحاث الضوء", en:"Light Research Laboratory",
+   alias:["معمل بحوث الضوء"]},
+  {key:"solid-state", img:"", icon:"layers",
+   ar:"معمل الحالة الصلبة", en:"Solid State Laboratory", alias:[]},
+  {key:"nuclear", img:"", icon:"atom",
+   ar:"معمل نووية", en:"Nuclear Physics Laboratory", alias:[]}
 ];
+function labRowFor(lab){
+  return dbLabs.filter(function(r){
+    return r.name === lab.ar || (r.name_en && r.name_en === lab.en)
+      || (lab.alias || []).indexOf(r.name) !== -1
+      || (r.name_en && (lab.alias || []).indexOf(r.name_en) !== -1);
+  })[0];
+}
 var PROGRAMS = [
   {ar:"بكالوريوس الفيزياء", en:"Bachelor of Physics", arD:"بنظام الساعات المعتمدة، 146 ساعة معتمدة.", enD:"Credit hour system, 146 credit hours."},
   {ar:"بكالوريوس الفيزياء والكيمياء", en:"Bachelor of Physics and Chemistry", arD:"برنامج يجمع بين الفيزياء والكيمياء ضمن برامج القسم.", enD:"A programme combining physics and chemistry within the department."},
@@ -3533,10 +3633,13 @@ function renderLabs(){
   var cards = LABS.map(function(lab){
     var ov = labOverrides[lab.key] || {};
     var img = labPhotos[lab.key] || safeUrl(ov.photo_url) || lab.img;
-    var name = (lang === "en" && ov.name_en) ? ov.name_en : lab[lang];
+    var name = lab[lang];
     var desc = (lang === "en" && ov.description_en) ? ov.description_en
       : (ov.description || "");
-    return '<article class="card lab"><img src="' + esc(img) + '" alt="' + esc(name) + '" loading="lazy" decoding="async">'
+    var media = img
+      ? '<img src="' + esc(img) + '" alt="' + esc(name) + '" loading="lazy" decoding="async">'
+      : '<div class="lab-ph thumb-ph" aria-hidden="true">' + icon(lab.icon || "flask", 56) + '</div>';
+    return '<article class="card lab">' + media
       + '<div class="body"><h3>' + esc(name) + '</h3><p>' + esc(desc || t("labDescPending")) + '</p></div></article>';
   });
   var pg = paginate("labs", cards);
@@ -4025,9 +4128,7 @@ function loadData(){
         dbLabs = res.data;
         labPhotos = {}; labOverrides = {};
         LABS.forEach(function(lab){
-          var row = dbLabs.filter(function(r){
-            return r.name === lab.ar || (r.name_en && r.name_en === lab.en);
-          })[0];
+          var row = labRowFor(lab);
           if(row){
             labOverrides[lab.key] = row;
             if(row.photo_url) labPhotos[lab.key] = safeUrl(row.photo_url);
@@ -4075,13 +4176,27 @@ function showGate(){
   gate.classList.remove("leaving");
   document.body.style.overflow = "";
 }
+var crestRevealPlayed = false;
+function playCrestReveal(){
+  if(crestRevealPlayed) return;
+  crestRevealPlayed = true;
+  if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var row = document.querySelector(".crest-row");
+  if(!row) return;
+  row.classList.remove("crest-play");
+  void row.offsetWidth;
+  row.classList.add("crest-play");
+  setTimeout(function(){ row.classList.remove("crest-play"); }, 1200);
+}
 function enterApp(page, hashMode){
   entered = true;
   $("#appShell").hidden = false;
   var gate = $("#entryGate");
   gate.classList.add("leaving");
   setTimeout(function(){ gate.hidden = true; gate.classList.remove("leaving"); }, 230);
-  goPage(page || currentPage || "home", hashMode === undefined ? true : hashMode);
+  var target = page || currentPage || "home";
+  goPage(target, hashMode === undefined ? true : hashMode);
+  if(target === "home") playCrestReveal();
 }
 function requireLogin(){
   if(currentUser) return true;
@@ -4158,6 +4273,94 @@ function setAuthMode(mode){
   $("#forgotBtn").hidden = mode === "signup";
   $("#authSubmit").textContent = mode === "signup" ? t("signUp") : t("signIn");
   $("#authPass").setAttribute("autocomplete", mode === "signup" ? "new-password" : "current-password");
+}
+/* ---------- Email confirmation code (6 digits, typed in the site) ----------
+   Sign-up sends one confirmation message carrying the code (and the
+   confirmation link, which keeps working as an alternative). The
+   code is verified here with verifyOtp type "signup"; resending
+   uses auth.resend type "signup" after a one minute cooldown.
+   Registration data rides in the account metadata from sign-up and
+   is filled into the profile after activation, never overwritten. */
+var pendingOtp = null, otpCooldownUntil = 0, otpTimer = null;
+function normalizeOtpCode(v){
+  return String(v || "")
+    .replace(/[٠-٩]/g, function(d){ return "٠١٢٣٤٥٦٧٨٩".indexOf(d); })
+    .replace(/[۰-۹]/g, function(d){ return "۰۱۲۳۴۵۶۷۸۹".indexOf(d); })
+    .replace(/\D/g, "").slice(0, 6);
+}
+function renderOtpPanel(){
+  if(!pendingOtp) return;
+  $("#otpText").innerHTML = esc(t("otpSentTo")).replace("{email}",
+    "<b>" + esc(pendingOtp.email) + "</b>");
+  var left = Math.max(0, Math.ceil((otpCooldownUntil - Date.now()) / 1000));
+  var resendBtn = $("#otpResend");
+  resendBtn.disabled = left > 0;
+  resendBtn.textContent = left > 0
+    ? t("otpResendWait").replace("{n}", left) : t("otpResend");
+}
+function startOtpCooldown(seconds){
+  otpCooldownUntil = Date.now() + seconds * 1000;
+  clearInterval(otpTimer);
+  renderOtpPanel();
+  if(seconds > 0){
+    otpTimer = setInterval(function(){
+      renderOtpPanel();
+      if(Date.now() >= otpCooldownUntil) clearInterval(otpTimer);
+    }, 1000);
+  }
+}
+function gateAuthParts(){
+  return [document.querySelector(".auth-tabs"), $("#authForm"),
+    document.querySelector(".gate-or"), $("#guestBtn"),
+    document.querySelector(".gate-foot")];
+}
+function showOtpPanel(email, signupData, cooldownSeconds, fromMode){
+  pendingOtp = {email: email, data: signupData || null, from: fromMode || "signup"};
+  gateAuthParts().forEach(function(el){ if(el) el.hidden = true; });
+  $("#otpPanel").hidden = false;
+  $("#otpCode").value = "";
+  startOtpCooldown(cooldownSeconds || 0);
+  setTimeout(function(){ $("#otpCode").focus(); }, 60);
+}
+function hideOtpPanel(){
+  pendingOtp = null;
+  clearInterval(otpTimer);
+  $("#otpPanel").hidden = true;
+  gateAuthParts().forEach(function(el){ if(el) el.hidden = false; });
+}
+/* Fill any profile field still empty from the registration data,
+   so name, level and programme survive activation exactly as
+   chosen. Existing values are never overwritten. */
+function applySignupProfile(data){
+  if(!sb || !currentUser) return Promise.resolve();
+  var meta = currentUser.user_metadata || {};
+  var src = data || {
+    full_name: meta.full_name, level: meta.level || meta.academic_level,
+    program: meta.program || programToServer(meta.program_choice),
+    whatsapp: meta.whatsapp
+  };
+  var prof = myProfile || {};
+  var patch = {};
+  if(src.full_name && (!prof.full_name || prof.full_name === currentUser.email.split("@")[0]))
+    patch.full_name = src.full_name;
+  if(src.level && !prof.level) patch.level = src.level;
+  if(src.program && !prof.program) patch.program = src.program;
+  if(src.whatsapp && !prof.whatsapp) patch.whatsapp = src.whatsapp;
+  if(!Object.keys(patch).length) return Promise.resolve();
+  return sb.from("profiles").update(patch).eq("id", currentUser.id)
+    .then(function(res){
+      if(res.error && patch.program){
+        /* Programme value not accepted by the server yet: keep the
+           rest, the choice stays safe in the account metadata. */
+        delete patch.program;
+        if(!Object.keys(patch).length) return null;
+        return sb.from("profiles").update(patch).eq("id", currentUser.id);
+      }
+      return res;
+    })
+    .then(function(){ return fetchMyProfile(); })
+    .then(function(res){ if(res && res.data) setMyProfile(res.data); })
+    .catch(function(){});
 }
 /* ---------- Account identity: fixed ID, data never overwritten on sign-in ---------- */
 function setMyProfile(row){
@@ -4599,6 +4802,7 @@ function signOut(){
   closeOverlay("settingsOverlay");
   renderAuthArea(); renderForum();
   try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
+  hideOtpPanel();
   setAuthMode("signin");
   showGate();
   toast(t("signedOut"));
@@ -4783,6 +4987,7 @@ function applyLang(){
   $("#langBtn").textContent = t("langBtn");
   $("#gateLang").textContent = t("langBtn");
   renderAuthNotice();
+  renderOtpPanel();
   $("#settingsBtn").setAttribute("aria-label", t("settingsTitle"));
   $("#settingsBtn").setAttribute("title", t("settingsTitle"));
   setAuthMode(authMode);
@@ -5197,29 +5402,47 @@ $("#authForm").addEventListener("submit", function(e){
     if(wa === null){ toast(t("whatsappInvalid")); $("#authWhatsapp").focus(); done(); return; }
     /* Metadata keys and values exactly as the server signup
        trigger and check constraints expect them, so creating
-       the account can never fail on a profile value. */
+       the account can never fail on a profile value. The full
+       registration data is also kept here, in memory only, so
+       it can fill the profile after the code activates it. */
     var chosenProgram = $("#authProgram").value;
-    sb.auth.signUp({email: email, password: pass, options:{data:{
+    var signupData = {
       full_name: name, level: levelToServer(level),
-      program: chosenProgram === "postgraduate" ? null : programToServer(chosenProgram),
+      program: chosenProgram === "postgraduate" ? "postgraduate" : programToServer(chosenProgram),
       program_choice: chosenProgram || null,
       whatsapp: wa || null, language: lang
-    }}})
+    };
+    var metaData = Object.assign({}, signupData, {
+      program: chosenProgram === "postgraduate" ? null : signupData.program
+    });
+    sb.auth.signUp({email: email, password: pass, options:{data: metaData}})
       .then(function(res){
         done();
         if(res.error){ toast(t("signUpFail")); return; }
         if(res.data && res.data.session && res.data.user){
-          currentUser = res.data.user; upsertProfile().then(refreshAdminFlag);
+          currentUser = res.data.user;
+          ensureProfile().then(function(){ return applySignupProfile(signupData); })
+            .then(refreshAdminFlag).catch(function(){});
           renderAuthArea(); loadForum();
           enterApp(returnPage || "home"); returnPage = null;
           toast(t("signUpOk"));
+        } else if(res.data && res.data.user
+            && res.data.user.identities && res.data.user.identities.length === 0){
+          /* Confirmed account already exists for this email. */
+          toast(t("accountExists")); setAuthMode("signin");
         } else {
-          toast(t("signUpConfirm")); setAuthMode("signin");
+          showOtpPanel(email, signupData, 60, "signup");
+          toast(t("signUpConfirm"));
         }
       }).catch(function(){ done(); toast(t("signUpFail")); });
   } else {
     sb.auth.signInWithPassword({email: email, password: pass}).then(function(res){
       done();
+      if(res.error && /not confirmed/i.test(res.error.message || "")){
+        showOtpPanel(email, null, 0, "signin");
+        toast(t("emailNotConfirmed"));
+        return;
+      }
       if(res.error || !res.data.user){ toast(t("loginFail")); return; }
       currentUser = res.data.user; upsertProfile().then(refreshAdminFlag);
       renderAuthArea(); loadForum();
@@ -5228,6 +5451,59 @@ $("#authForm").addEventListener("submit", function(e){
       if(isAdmin(currentUser)){ openOverlay("adminOverlay"); renderManage(); renderModeration(); }
     }).catch(function(){ done(); toast(t("loginFail")); });
   }
+});
+$("#otpCode").addEventListener("input", function(){
+  this.value = normalizeOtpCode(this.value);
+});
+$("#otpForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  if(!pendingOtp || !sb) return;
+  var code = normalizeOtpCode($("#otpCode").value);
+  if(code.length !== 6){ toast(t("otpInvalid")); $("#otpCode").focus(); return; }
+  var btn = $("#otpSubmit"); btn.disabled = true;
+  var email = pendingOtp.email, signupData = pendingOtp.data;
+  sb.auth.verifyOtp({email: email, token: code, type: "signup"})
+    .then(function(res){
+      btn.disabled = false;
+      if(res.error || !res.data || !res.data.user){
+        toast(t("otpFail")); $("#otpCode").select(); return;
+      }
+      currentUser = res.data.user;
+      hideOtpPanel();
+      setAuthMode("signin");
+      ensureProfile().then(function(){ return applySignupProfile(signupData); })
+        .then(refreshAdminFlag).catch(function(){});
+      renderAuthArea(); loadForum();
+      enterApp(returnPage || "home"); returnPage = null;
+      toast(t("otpOk"));
+    }).catch(function(){
+      btn.disabled = false; toast(t("otpFail"));
+    });
+});
+$("#otpResend").addEventListener("click", function(){
+  if(!pendingOtp || !sb) return;
+  if(Date.now() < otpCooldownUntil) return;
+  var btn = $("#otpResend"); btn.disabled = true;
+  sb.auth.resend({type: "signup", email: pendingOtp.email})
+    .then(function(res){
+      if(res.error){
+        toast(t("otpResendFail"));
+        startOtpCooldown(30);
+        return;
+      }
+      toast(t("otpResent"));
+      startOtpCooldown(60);
+      $("#otpCode").focus();
+    }).catch(function(){
+      toast(t("otpResendFail"));
+      startOtpCooldown(30);
+    });
+});
+$("#otpBack").addEventListener("click", function(){
+  var from = pendingOtp ? pendingOtp.from : "signup";
+  hideOtpPanel();
+  setAuthMode(from);
+  $("#authEmail").focus();
 });
 $("#composerForm").addEventListener("submit", function(e){
   e.preventDefault();
@@ -5623,9 +5899,7 @@ $("#labForm").addEventListener("submit", function(e){
   if(!lab){ toast(t("saveFail")); return; }
   imageFromInputs($("#labImageFile"), $("#labImageUrl"), "news-images").then(function(imageUrl){
     if(!imageUrl) throw new Error("no image");
-    var existing = dbLabs.filter(function(r){
-      return r.name === lab.ar || (r.name_en && r.name_en === lab.en);
-    })[0];
+    var existing = labRowFor(lab);
     if(existing){
       return sb.from("labs").update({photo_url: imageUrl}).eq("id", existing.id);
     }
@@ -5919,7 +6193,7 @@ if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)){
   if(!window.__revealLogos) return; /* reduced motion: nothing was held */
   var imgs = $$(".gate-logo-item img, .crest-item img");
   var allCached = imgs.every(function(img){ return img.complete && img.naturalWidth > 0; });
-  if(allCached){ window.__revealLogos(true); return; }
+  if(allCached){ requestAnimationFrame(function(){ window.__revealLogos(false); }); return; }
   var decoded = imgs.map(function(img){
     return (img.decode ? img.decode() : Promise.resolve()).catch(function(){});
   });
