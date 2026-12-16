@@ -141,11 +141,14 @@ var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
    site update. */
 var ADMIN_EMAILS = [];
 /* Site owner (Mohamed), recognised in the interface as owner and
-   admin until the final server permissions are settled. Only a
-   SHA-256 fingerprint of his address ships in the page, never the
-   address itself; the server admin_emails allowlist remains the
-   real authority for writes. */
-var OWNER_EMAIL_HASH = "c7997c2a54e58881186bd608c357ed963d027de5eb4539279c6af8bd0f77d94e";
+   admin on either of his two addresses, with exactly the same
+   rights on both. Only SHA-256 fingerprints ship in the page,
+   never the addresses themselves; the server admin_emails
+   allowlist remains the real authority for writes. */
+var OWNER_EMAIL_HASHES = [
+  "c7997c2a54e58881186bd608c357ed963d027de5eb4539279c6af8bd0f77d94e",
+  "b7d8064b97012c97fea364d47884ea3de702d862f33f79cd9e125dc45e3c9f47"
+];
 /* Community is in private preview: only the owner, admins and
    accounts the server marks as testers (profiles.role or auth
    metadata role) see it. Everyone else sees a calm coming-soon
@@ -231,10 +234,15 @@ input,select,textarea{font-family:inherit;font-size:1rem;color:var(--ink)}
 @media(prefers-reduced-motion:reduce){.page.active{animation:none}html{scroll-behavior:auto}}
 
 /* ---------- Header (text brand only: logos appear once, on home) ---------- */
+html{scroll-padding-top:76px}
 header{
   position:sticky;top:0;z-index:60;
   background:color-mix(in srgb,var(--surface) 92%,transparent);
   backdrop-filter:blur(12px);border-bottom:1px solid var(--line);
+}
+@media print{
+  header{position:static}
+  .bottom-nav{display:none !important}
 }
 .head-in{display:flex;align-items:center;gap:12px;padding:10px 0;min-height:64px}
 .brand{min-width:0;cursor:pointer;background:none;border:0;text-align:start;padding:0;color:var(--ink)}
@@ -545,7 +553,8 @@ footer a{color:#c6d6ee}
 }
 .overlay.open{display:flex}
 .modal{background:var(--surface);border-radius:24px;width:min(760px,100%);box-shadow:0 30px 70px rgba(0,0,0,.42);overflow:hidden}
-.modal .m-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 22px;border-bottom:1px solid var(--line)}
+.modal .m-head{position:sticky;top:0;z-index:5;background:var(--surface);border-radius:24px 24px 0 0;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 22px;border-bottom:1px solid var(--line)}
 .modal .m-head h3{font-size:1.18rem;font-weight:800}
 .modal .m-body{padding:22px}
 .reader img.cover{width:100%;max-height:380px;object-fit:cover}
@@ -801,6 +810,7 @@ footer{padding:32px 0 26px;background:#081a33}
   .foot-bottom{font-size:.85rem}
   .overlay{padding:0;align-items:flex-end}
   .modal{width:100%;border-radius:22px 22px 0 0;max-height:94dvh;overflow-y:auto}
+  .modal .m-head{border-radius:22px 22px 0 0}
   .modal .m-body{padding:18px}
   .reader img.cover{max-height:240px}
   .sheet-grid button{min-height:84px;padding:14px 6px}
@@ -1010,6 +1020,44 @@ img.avatar{object-fit:cover}
   .set-avatar{width:88px;height:88px;font-size:1.9rem}
   .set-actions .btn{flex:1}
 }
+
+/* Settings widgets: the whole account on roughly one phone screen.
+   Every section is a compact row that opens only when tapped, and
+   opening one closes the others, so there is no long scroll. */
+#settingsOverlay .m-body{padding:16px 18px 18px}
+.set-identity-compact{display:flex;gap:14px;align-items:center;padding:2px 2px 14px}
+.set-identity-compact .set-avatar{width:68px;height:68px;font-size:1.55rem}
+.set-identity-compact .cam-btn{width:32px;height:32px;border-width:2px}
+.set-identity-compact h4{margin:0;font-size:1.18rem;font-weight:800;line-height:1.45}
+.set-widgets{display:grid;gap:9px}
+.set-widget{background:var(--surface2);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.set-widget.open{background:var(--surface);border-color:var(--gold)}
+.set-widget-head{width:100%;min-height:62px;display:flex;align-items:center;gap:12px;padding:9px 14px;
+  border:0;background:transparent;color:var(--ink);text-align:start;cursor:pointer}
+.set-widget-head:focus-visible{outline:3px solid var(--gold-soft);outline-offset:-3px}
+.set-widget-ic{width:40px;height:40px;flex:none;display:flex;align-items:center;justify-content:center;
+  border-radius:12px;background:var(--gold-soft);color:var(--gold)}
+.set-widget-txt{flex:1;min-width:0}
+.set-widget-txt b{display:block;font-family:"Cairo","IBM Plex Sans Arabic",sans-serif;font-size:1rem;line-height:1.45}
+.set-widget-txt span{display:block;color:var(--muted);font-size:.84rem;line-height:1.5;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.set-widget-chev{flex:none;color:var(--muted);transition:transform .2s ease}
+.set-widget.open .set-widget-chev{transform:rotate(180deg);color:var(--gold)}
+.set-widget-body{padding:2px 14px 16px}
+.set-widget-body[hidden]{display:none}
+.set-widget-body > p{color:var(--muted);margin:0 0 14px;font-size:.9rem;line-height:1.65}
+.set-widget .settings-save{width:100%;min-height:50px;margin-top:2px}
+.set-widget .set-id-box{margin-top:0}
+.set-security-actions{display:grid;gap:9px}
+.set-security-actions .btn{width:100%;justify-content:center;min-height:50px}
+.set-security-form{margin-top:14px}
+.set-security-form[hidden]{display:none}
+@media(max-width:560px){
+  #settingsOverlay .m-body{padding:14px 14px 16px}
+  .set-widget-head{min-height:60px;padding:8px 12px}
+  .set-widget-body{padding:2px 12px 14px}
+}
+@media(prefers-reduced-motion:reduce){.set-widget-chev{transition:none}}
 </style>
 
 <style>
@@ -2314,166 +2362,212 @@ footer button.flink:hover{color:var(--gold-bright)}
       </div>
 
       <div id="settingsAccount" hidden>
-        <div class="set-identity">
+        <div class="set-identity-compact">
           <div class="set-avatar-wrap">
             <button type="button" class="set-avatar-btn" id="settingsAvatar" aria-label="تغيير صورة البروفايل"><span class="avatar set-avatar" aria-hidden="true">؟</span></button>
             <button class="cam-btn" type="button" id="settingsPhotoBtn" aria-label="تغيير صورة البروفايل" title="تغيير صورة البروفايل">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
             </button>
           </div>
-          <div style="flex:1;min-width:210px">
-            <h4 class="font-head" id="settingsName" style="font-size:1.3rem;font-weight:800"></h4>
-            <div id="settingsBadges" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:5px"></div>
-            <div style="color:var(--muted);font-size:.9rem;margin-top:6px" id="settingsJoined"></div>
-            <div class="set-actions" style="margin-top:10px">
-              <button class="btn ghost small" type="button" id="settingsPhotoBtn2" data-i18n="changePhoto">تغيير الصورة</button>
-              <button class="btn danger small" type="button" id="settingsPhotoRemove" hidden data-i18n="removePhoto">حذف الصورة</button>
-            </div>
+          <div style="flex:1;min-width:0">
+            <h4 class="font-head" id="settingsName"></h4>
+            <div id="settingsBadges" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px"></div>
+            <div style="color:var(--muted);font-size:.88rem;margin-top:3px" id="settingsJoined"></div>
           </div>
-        </div>
-        <input id="settingsPhotoFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-        <div id="avatarVersions"></div>
-        <div class="set-id-box">
-          <div class="lbl" data-i18n="accountIdLabel">رقم الحساب الثابت على السيرفر</div>
-          <div class="set-id-row">
-            <span class="set-id" id="settingsAccountId"></span>
-            <button class="btn ghost small" type="button" id="copyAccountId" data-i18n="copyBtn">نسخ</button>
-          </div>
-          <div style="color:var(--muted);font-size:.85rem;margin-top:5px" data-i18n="accountIdHint">هذا الرقم مرتبط بحسابك ولا يتغير مهما عدلت اسمك أو صورتك أو بياناتك.</div>
         </div>
 
-        <form id="settingsForm">
-          <section class="set-sec">
-            <h4 data-i18n="setProfileTitle">البيانات الشخصية</h4>
-            <p data-i18n="setProfileText">الاسم والفرقة والبرنامج كما تظهر في المجتمع وبروفايلك.</p>
-            <div class="form-grid">
+        <div class="set-widgets">
+        <form id="settingsForm" class="set-widgets" style="display:contents">
+          <section class="set-widget">
+            <button type="button" class="set-widget-head" data-set-widget="profile" aria-expanded="false" aria-controls="setWidget-profile">
+              <span class="set-widget-ic" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></span>
+              <span class="set-widget-txt"><b data-i18n="setProfileTitle">البيانات الشخصية</b><span id="sumProfile"></span></span>
+              <svg class="set-widget-chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="set-widget-body" id="setWidget-profile" hidden>
+              <p data-i18n="setProfileText">الاسم والفرقة والبرنامج كما تظهر في المجتمع وبروفايلك.</p>
               <div class="field">
                 <label for="setDisplayName" data-i18n="displayNameLabel">الاسم الكامل (ثلاثي)</label>
-                <input id="setDisplayName" required minlength="2" maxlength="80" autocomplete="name" data-i18n-ph="namePh" placeholder="مثال: محمود أحمد إبراهيم">
+                <input id="setDisplayName" minlength="2" maxlength="80" autocomplete="name" data-i18n-ph="namePh" placeholder="مثال: محمود أحمد إبراهيم">
               </div>
-            </div>
-            <div class="form-grid">
-              <div class="field">
-                <label for="setLevel" data-i18n="levelLabel">الفرقة / المرحلة الدراسية</label>
-                <select id="setLevel"></select>
-              </div>
-              <div class="field">
-                <label for="setProgram" data-i18n="programLabel">البرنامج</label>
-                <select id="setProgram"></select>
-              </div>
-            </div>
-          </section>
-
-          <section class="set-sec">
-            <h4 data-i18n="setContactTitle">بيانات الاتصال والخصوصية</h4>
-            <p data-i18n="setContactText">رقم الواتساب محفوظ على حسابك، ولا يظهر للزملاء إلا إذا سمحت أنت.</p>
-            <div class="field">
-              <label for="setWhatsapp" data-i18n="whatsappLabel">رقم الواتساب</label>
-              <input id="setWhatsapp" type="tel" inputmode="tel" dir="ltr" style="text-align:left" placeholder="+2010xxxxxxxx" autocomplete="tel">
-              <div class="hint" data-i18n="whatsappHint">بالصيغة الدولية، أو رقم مصري يبدأ بـ 01 وسيحول تلقائيا.</div>
-            </div>
-            <div class="switch-row">
-              <span class="switch"><input type="checkbox" id="setShowWhatsapp"><span class="track"></span></span>
-              <span data-i18n="showWhatsappLabel">إظهار زر واتساب في بروفايلي</span>
-            </div>
-            <div class="switch-row">
-              <span class="switch"><input type="checkbox" id="setShowEmail"><span class="track"></span></span>
-              <span data-i18n="showEmailLabel">إظهار بريدي الإلكتروني في بروفايلي</span>
-            </div>
-            <div class="field" style="margin-top:14px">
-              <label data-i18n="emailLabel">البريد الإلكتروني</label>
-              <div class="readonly-field">
-                <span class="val" id="settingsEmail"></span>
-                <span class="chip tag" data-i18n="accountEmailTag">بريد الحساب</span>
-              </div>
-            </div>
-          </section>
-
-          <section class="set-sec">
-            <h4 data-i18n="setPrefsTitle">اللغة والمظهر والتطبيق</h4>
-            <p data-i18n="setPrefsText">تحفظ مع حسابك وتطبق تلقائيا عند تسجيل الدخول من أي جهاز.</p>
-            <div class="form-grid">
-              <div class="field">
-                <label for="setLanguage" data-i18n="languageLabel">لغة الموقع</label>
-                <select id="setLanguage">
-                  <option value="ar">العربية</option>
-                  <option value="en">English</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="setTheme" data-i18n="themeLabel">المظهر</label>
-                <select id="setTheme">
-                  <option value="system" data-i18n="themeSystem">حسب الجهاز</option>
-                  <option value="light" data-i18n="themeLight">فاتح</option>
-                  <option value="dark" data-i18n="themeDark">داكن</option>
-                </select>
-              </div>
-            </div>
-            <div class="set-install-row">
-              <img src="assets/icon-192.png" alt="" width="44" height="44">
-              <div class="txt">
-                <b data-i18n="installBtn">تثبيت التطبيق</b>
-                <span data-i18n="installText">ثبت الموقع على شاشتك الرئيسية ليصلك بسرعة كأي تطبيق.</span>
-              </div>
-              <button class="btn gold small" type="button" id="settingsInstall" data-i18n="installBtn">تثبيت التطبيق</button>
-            </div>
-          </section>
-
-          <button class="btn gold" type="submit" id="settingsSave" style="width:100%;min-height:54px" data-i18n="saveSettingsBtn">حفظ الإعدادات</button>
-        </form>
-
-        <section class="set-sec">
-          <h4 data-i18n="setActivityTitle">نشاطي في المجتمع</h4>
-          <p data-i18n="setActivityText">منشوراتك وتعليقاتك وتفاعلاتك مرتبطة برقم حسابك الثابت.</p>
-          <div class="set-actions" style="margin-top:0">
-            <button class="btn ghost" type="button" id="settingsMyProfile" data-i18n="myProfileBtn">بروفايلي ومنشوراتي</button>
-            <button class="btn ghost" type="button" id="settingsAdmin" hidden data-i18n="adminOpen">فتح لوحة التحكم</button>
-          </div>
-        </section>
-
-        <section class="set-sec">
-          <h4 data-i18n="setSecurityTitle">الأمان وتسجيل الدخول</h4>
-          <p data-i18n="setSecurityText">تغيير كلمة السر أو بريد الحساب، وإنهاء الجلسات.</p>
-          <form id="passwordForm">
-            <div class="form-grid">
-              <div class="field">
-                <label for="newPassword" data-i18n="newPasswordLabel">كلمة سر جديدة</label>
-                <input id="newPassword" type="password" required autocomplete="new-password" aria-describedby="newPassMeter" dir="ltr" style="text-align:left">
-                <div class="pass-meter" id="newPassMeter" data-level="0">
-                  <div class="pass-meter-top"><div class="pass-bar" aria-hidden="true"><span></span></div><span class="pass-strength" aria-live="polite"></span></div>
-                  <ul class="pass-reqs">
-                    <li data-req="len"><span class="req-mark" aria-hidden="true">✓</span><span data-i18n="passReqLen">8 أحرف على الأقل</span></li>
-                    <li data-req="upper"><span class="req-mark" aria-hidden="true">✓</span><span data-i18n="passReqUpper">حرف كبير A-Z</span></li>
-                    <li data-req="lower"><span class="req-mark" aria-hidden="true">✓</span><span data-i18n="passReqLower">حرف صغير a-z</span></li>
-                    <li data-req="digit"><span class="req-mark" aria-hidden="true">✓</span><span data-i18n="passReqDigit">رقم 0-9</span></li>
-                    <li data-req="symbol"><span class="req-mark" aria-hidden="true">✓</span><span data-i18n="passReqSymbol">رمز !@#$</span></li>
-                  </ul>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="setLevel" data-i18n="levelLabel">الفرقة / المرحلة الدراسية</label>
+                  <select id="setLevel"></select>
+                </div>
+                <div class="field">
+                  <label for="setProgram" data-i18n="programLabel">البرنامج</label>
+                  <select id="setProgram"></select>
                 </div>
               </div>
+              <button class="btn gold settings-save" type="submit" id="settingsSave" data-i18n="saveSettingsBtn">حفظ الإعدادات</button>
+            </div>
+          </section>
+
+          <section class="set-widget">
+            <button type="button" class="set-widget-head" data-set-widget="photo" aria-expanded="false" aria-controls="setWidget-photo">
+              <span class="set-widget-ic" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
+              <span class="set-widget-txt"><b data-i18n="setPhotoTitle">الصورة</b><span id="sumPhoto"></span></span>
+              <svg class="set-widget-chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="set-widget-body" id="setWidget-photo" hidden>
+              <p data-i18n="photoHint">تقص الصورة مربعة وتثبت على السيرفر لهذا العضو، ولا تتغير إلا إذا غيرتها بنفسك.</p>
+              <div class="set-actions" style="margin-top:0">
+                <button class="btn ghost" type="button" id="settingsPhotoBtn2" data-i18n="changePhoto">تغيير الصورة</button>
+                <button class="btn danger" type="button" id="settingsPhotoRemove" hidden data-i18n="removePhoto">حذف الصورة</button>
+              </div>
+              <input id="settingsPhotoFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+              <div id="avatarVersions"></div>
+            </div>
+          </section>
+
+          <section class="set-widget">
+            <button type="button" class="set-widget-head" data-set-widget="contact" aria-expanded="false" aria-controls="setWidget-contact">
+              <span class="set-widget-ic" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.25a2 2 0 0 1 2.1-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 22 16.9z"/></svg></span>
+              <span class="set-widget-txt"><b data-i18n="setContactTitle">واتساب والخصوصية</b><span id="sumContact"></span></span>
+              <svg class="set-widget-chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="set-widget-body" id="setWidget-contact" hidden>
+              <p data-i18n="setContactText">رقم الواتساب محفوظ على حسابك، ولا يظهر للزملاء إلا إذا سمحت أنت.</p>
               <div class="field">
-                <label for="newPassword2" data-i18n="confirmPasswordLabel">تأكيد كلمة السر</label>
-                <input id="newPassword2" type="password" required autocomplete="new-password" dir="ltr" style="text-align:left">
+                <label for="setWhatsapp" data-i18n="whatsappLabel">رقم الواتساب</label>
+                <input id="setWhatsapp" type="tel" inputmode="tel" dir="ltr" style="text-align:left" placeholder="+2010xxxxxxxx" autocomplete="tel">
+                <div class="hint" data-i18n="whatsappHint">بالصيغة الدولية، أو رقم مصري يبدأ بـ 01 وسيحول تلقائيا.</div>
+              </div>
+              <div class="switch-row">
+                <span class="switch"><input type="checkbox" id="setShowWhatsapp"><span class="track"></span></span>
+                <span data-i18n="showWhatsappLabel">إظهار زر واتساب في بروفايلي</span>
+              </div>
+              <div class="switch-row">
+                <span class="switch"><input type="checkbox" id="setShowEmail"><span class="track"></span></span>
+                <span data-i18n="showEmailLabel">إظهار بريدي الإلكتروني في بروفايلي</span>
+              </div>
+              <button class="btn gold settings-save" type="submit" data-i18n="saveSettingsBtn">حفظ الإعدادات</button>
+            </div>
+          </section>
+
+          <section class="set-widget">
+            <button type="button" class="set-widget-head" data-set-widget="prefs" aria-expanded="false" aria-controls="setWidget-prefs">
+              <span class="set-widget-ic" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20z"/></svg></span>
+              <span class="set-widget-txt"><b data-i18n="setPrefsTitle">اللغة والمظهر</b><span id="sumPrefs"></span></span>
+              <svg class="set-widget-chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="set-widget-body" id="setWidget-prefs" hidden>
+              <p data-i18n="setPrefsText">تحفظ مع حسابك وتطبق تلقائيا عند تسجيل الدخول من أي جهاز.</p>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="setLanguage" data-i18n="languageLabel">لغة الموقع</label>
+                  <select id="setLanguage">
+                    <option value="ar">العربية</option>
+                    <option value="en">English</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="setTheme" data-i18n="themeLabel">المظهر</label>
+                  <select id="setTheme">
+                    <option value="system" data-i18n="themeSystem">حسب الجهاز</option>
+                    <option value="light" data-i18n="themeLight">فاتح</option>
+                    <option value="dark" data-i18n="themeDark">داكن</option>
+                  </select>
+                </div>
+              </div>
+              <div class="set-install-row">
+                <img src="assets/icon-192.png" alt="" width="44" height="44">
+                <div class="txt">
+                  <b data-i18n="installBtn">تثبيت التطبيق</b>
+                  <span data-i18n="installText">ثبت الموقع على شاشتك الرئيسية ليصلك بسرعة كأي تطبيق.</span>
+                </div>
+                <button class="btn gold small" type="button" id="settingsInstall" data-i18n="installBtn">تثبيت التطبيق</button>
+              </div>
+              <button class="btn gold settings-save" type="submit" data-i18n="saveSettingsBtn" style="margin-top:12px">حفظ الإعدادات</button>
+            </div>
+          </section>
+        </form>
+
+          <section class="set-widget">
+            <button type="button" class="set-widget-head" data-set-widget="security" aria-expanded="false" aria-controls="setWidget-security">
+              <span class="set-widget-ic" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+              <span class="set-widget-txt"><b data-i18n="setSecurityTitle">الأمان</b><span id="sumSecurity" data-i18n="setSecuritySummary">كلمة السر وبريد الحساب والجلسات</span></span>
+              <svg class="set-widget-chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="set-widget-body" id="setWidget-security" hidden>
+              <p data-i18n="setSecurityText">تغيير كلمة السر أو بريد الحساب، وإنهاء الجلسات.</p>
+              <div class="set-security-actions">
+                <button class="btn ghost" type="button" id="togglePasswordForm" aria-expanded="false" aria-controls="passwordForm" data-i18n="changePasswordBtn">تغيير كلمة السر</button>
+                <button class="btn ghost" type="button" id="toggleEmailForm" aria-expanded="false" aria-controls="emailForm" data-i18n="newEmailLabel">تغيير بريد الحساب</button>
+              </div>
+              <form id="passwordForm" class="set-security-form" hidden>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="newPassword" data-i18n="newPasswordLabel">كلمة سر جديدة</label>
+                    <input id="newPassword" type="password" required autocomplete="new-password" aria-describedby="newPassMeter" dir="ltr" style="text-align:left">
+                    <div class="pass-meter" id="newPassMeter" data-level="0">
+                      <div class="pass-meter-top"><div class="pass-bar" aria-hidden="true"><span></span></div><span class="pass-strength" aria-live="polite"></span></div>
+                      <ul class="pass-reqs">
+                        <li data-req="len"><span class="req-mark" aria-hidden="true">✓</span><span data-i18n="passReqLen">8 أحرف على الأقل</span></li>
+                        <li data-req="upper"><span class="req-mark" aria-hidden="true">✓</span><span data-i18n="passReqUpper">حرف كبير A-Z</span></li>
+                        <li data-req="lower"><span class="req-mark" aria-hidden="true">✓</span><span data-i18n="passReqLower">حرف صغير a-z</span></li>
+                        <li data-req="digit"><span class="req-mark" aria-hidden="true">✓</span><span data-i18n="passReqDigit">رقم 0-9</span></li>
+                        <li data-req="symbol"><span class="req-mark" aria-hidden="true">✓</span><span data-i18n="passReqSymbol">رمز !@#$</span></li>
+                      </ul>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="newPassword2" data-i18n="confirmPasswordLabel">تأكيد كلمة السر</label>
+                    <input id="newPassword2" type="password" required autocomplete="new-password" dir="ltr" style="text-align:left">
+                  </div>
+                </div>
+                <button class="btn gold" type="submit" id="passwordSubmit" data-i18n="changePasswordBtn" style="width:100%;min-height:50px">تغيير كلمة السر</button>
+              </form>
+              <form id="emailForm" class="set-security-form" hidden>
+                <div class="field">
+                  <label for="newEmail" data-i18n="newEmailLabel">تغيير بريد الحساب</label>
+                  <input id="newEmail" type="email" required dir="ltr" style="text-align:left" placeholder="you@example.com" autocomplete="email">
+                  <div class="hint" data-i18n="newEmailHint">سيصلك تأكيد على البريد الجديد، ويبقى رقم حسابك وبياناتك كما هي.</div>
+                </div>
+                <button class="btn gold" type="submit" id="emailSubmit" data-i18n="changeEmailBtn" style="width:100%;min-height:50px">إرسال تأكيد تغيير البريد</button>
+              </form>
+            </div>
+          </section>
+
+          <section class="set-widget">
+            <button type="button" class="set-widget-head" data-set-widget="account" aria-expanded="false" aria-controls="setWidget-account">
+              <span class="set-widget-ic" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="11" r="2"/><path d="M5.5 17c.6-1.4 1.5-2 2.5-2s1.9.6 2.5 2M14 9h5M14 13h5"/></svg></span>
+              <span class="set-widget-txt"><b data-i18n="setAccountTitle">الحساب</b><span id="sumAccount"></span></span>
+              <svg class="set-widget-chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="set-widget-body" id="setWidget-account" hidden>
+              <p data-i18n="setAccountText">بريد الحساب ورقمه الثابت ونشاطك وجلساتك في مكان واحد.</p>
+              <div class="field">
+                <label data-i18n="emailLabel">البريد الإلكتروني</label>
+                <div class="readonly-field">
+                  <span class="val" id="settingsEmail"></span>
+                  <span class="chip tag" data-i18n="accountEmailTag">بريد الحساب</span>
+                </div>
+              </div>
+              <div class="set-id-box">
+                <div class="lbl" data-i18n="accountIdLabel">رقم الحساب الثابت على السيرفر</div>
+                <div class="set-id-row">
+                  <span class="set-id" id="settingsAccountId"></span>
+                  <button class="btn ghost small" type="button" id="copyAccountId" data-i18n="copyBtn">نسخ</button>
+                </div>
+                <div style="color:var(--muted);font-size:.85rem;margin-top:5px" data-i18n="accountIdHint">هذا الرقم ثابت لنفس الحساب عبر تسجيل الخروج والدخول وتحديث الصفحة، ولا يتغير مهما عدلت اسمك أو صورتك أو بياناتك.</div>
+              </div>
+              <div class="set-actions">
+                <button class="btn ghost" type="button" id="settingsMyProfile" data-i18n="myProfileBtn">بروفايلي ومنشوراتي</button>
+                <button class="btn ghost" type="button" id="settingsAdmin" hidden data-i18n="adminOpen">فتح لوحة التحكم</button>
+              </div>
+              <div class="set-actions">
+                <button class="btn ghost" type="button" id="downloadMyData" data-i18n="downloadDataBtn">تنزيل بياناتي</button>
+                <a class="btn ghost" id="deleteAccountReq" href="mailto:physics@science.suez.edu.eg?subject=Delete%20my%20account" data-i18n="deleteAccountBtn">طلب حذف الحساب</a>
+              </div>
+              <div class="set-actions">
+                <button class="btn danger" type="button" id="settingsSignOut" data-i18n="signOut">تسجيل الخروج</button>
+                <button class="btn danger" type="button" id="settingsSignOutAll" data-i18n="signOutAllBtn">تسجيل الخروج من كل الأجهزة</button>
               </div>
             </div>
-            <button class="btn ghost" type="submit" id="passwordSubmit" data-i18n="changePasswordBtn">تغيير كلمة السر</button>
-          </form>
-          <form id="emailForm" style="margin-top:18px">
-            <div class="field">
-              <label for="newEmail" data-i18n="newEmailLabel">تغيير بريد الحساب</label>
-              <input id="newEmail" type="email" required dir="ltr" style="text-align:left" placeholder="you@example.com" autocomplete="email">
-              <div class="hint" data-i18n="newEmailHint">سيصلك تأكيد على البريد الجديد، ويبقى رقم حسابك وبياناتك كما هي.</div>
-            </div>
-            <button class="btn ghost" type="submit" id="emailSubmit" data-i18n="changeEmailBtn">إرسال تأكيد تغيير البريد</button>
-          </form>
-          <div class="set-actions">
-            <button class="btn ghost" type="button" id="downloadMyData" data-i18n="downloadDataBtn">تنزيل بياناتي</button>
-            <a class="btn ghost" id="deleteAccountReq" href="mailto:physics@science.suez.edu.eg?subject=Delete%20my%20account" data-i18n="deleteAccountBtn">طلب حذف الحساب</a>
-          </div>
-          <div class="set-actions">
-            <button class="btn danger" type="button" id="settingsSignOut" data-i18n="signOut">تسجيل الخروج</button>
-            <button class="btn danger" type="button" id="settingsSignOutAll" data-i18n="signOutAllBtn">تسجيل الخروج من كل الأجهزة</button>
-          </div>
-        </section>
+          </section>
+        </div>
       </div>
 
       <div id="settingsPrefsGuest" hidden>
@@ -2716,24 +2810,28 @@ ar:{
   changePhoto:"تغيير الصورة", addPhoto:"إضافة صورة", editProfile:"تعديل البروفايل", removePhoto:"حذف الصورة", choosePhoto:"اختر صورة واضبطها",
   photoHint:"تقص الصورة مربعة وتثبت على السيرفر لهذا العضو، ولا تتغير إلا إذا غيرتها بنفسك.",
   accountIdLabel:"رقم الحساب الثابت على السيرفر", copyBtn:"نسخ", copiedOk:"تم نسخ رقم الحساب.",
-  accountIdHint:"هذا الرقم مرتبط بحسابك ولا يتغير مهما عدلت اسمك أو صورتك أو بياناتك.",
+  accountIdHint:"هذا الرقم ثابت لنفس الحساب عبر تسجيل الخروج والدخول وتحديث الصفحة، ولا يتغير مهما عدلت اسمك أو صورتك أو بياناتك.",
   setProfileTitle:"البيانات الشخصية", setProfileText:"الاسم والفرقة والبرنامج كما تظهر في المجتمع وبروفايلك.",
   displayNameLabel:"الاسم الكامل (ثلاثي)", roleLabelLabel:"الصفة", roleLabelPh:"مثال: باحث في البصريات",
   levelLabel:"الفرقة / المرحلة الدراسية", programLabel:"البرنامج",
   specializationLabel:"الاهتمامات أو التخصص", specializationPh:"مثال: البصريات والفوتونيات",
   bioLabel:"نبذة قصيرة (اختياري)", bioPh:"سطر أو سطران عنك يظهران في بروفايلك",
-  setContactTitle:"بيانات الاتصال والخصوصية", setContactText:"رقم الواتساب محفوظ على حسابك، ولا يظهر للزملاء إلا إذا سمحت أنت.",
+  setContactTitle:"واتساب والخصوصية", setContactText:"رقم الواتساب محفوظ على حسابك، ولا يظهر للزملاء إلا إذا سمحت أنت.",
   whatsappLabel:"رقم الواتساب", whatsappHint:"بالصيغة الدولية، أو رقم مصري يبدأ بـ 01 وسيحول تلقائيا.",
   whatsappInvalid:"رقم الواتساب غير صحيح، اكتبه بالصيغة الدولية أو رقما مصريا يبدأ بـ 01.",
   showWhatsappLabel:"إظهار زر واتساب في بروفايلي", showEmailLabel:"إظهار بريدي الإلكتروني في بروفايلي",
   accountEmailTag:"بريد الحساب", whatsappBtn:"واتساب",
-  setPrefsTitle:"اللغة والمظهر والتطبيق", setPrefsText:"تحفظ مع حسابك وتطبق تلقائيا عند تسجيل الدخول من أي جهاز.",
+  setPrefsTitle:"اللغة والمظهر", setPrefsText:"تحفظ مع حسابك وتطبق تلقائيا عند تسجيل الدخول من أي جهاز.",
   languageLabel:"لغة الموقع", themeLabel:"المظهر", themeSystem:"حسب الجهاز", themeLight:"فاتح", themeDark:"داكن",
   saveSettingsBtn:"حفظ الإعدادات", settingsSaved:"تم حفظ إعداداتك على السيرفر.",
   settingsLoadFail:"تعذر تحميل بيانات حسابك من السيرفر، أعد المحاولة بعد قليل حتى لا نكتب فوق بياناتك.",
   setActivityTitle:"نشاطي في المجتمع", setActivityText:"منشوراتك وتعليقاتك وتفاعلاتك مرتبطة برقم حسابك الثابت.",
   myProfileBtn:"بروفايلي ومنشوراتي",
-  setSecurityTitle:"الأمان وتسجيل الدخول", setSecurityText:"تغيير كلمة السر أو بريد الحساب، وإنهاء الجلسات.",
+  setSecurityTitle:"الأمان", setSecurityText:"تغيير كلمة السر أو بريد الحساب، وإنهاء الجلسات.",
+  setPhotoTitle:"الصورة", setAccountTitle:"الحساب",
+  setAccountText:"بريد الحساب ورقمه الثابت ونشاطك وجلساتك في مكان واحد.",
+  setSecuritySummary:"كلمة السر وبريد الحساب والجلسات",
+  whatsappNotAdded:"رقم الواتساب غير مضاف بعد",
   newPasswordLabel:"كلمة سر جديدة",
   confirmPasswordLabel:"تأكيد كلمة السر", changePasswordBtn:"تغيير كلمة السر",
   passwordChanged:"تم تغيير كلمة السر بنجاح.", passwordMismatch:"كلمتا السر غير متطابقتين.",
@@ -2953,24 +3051,28 @@ en:{
   changePhoto:"Change photo", addPhoto:"Add a photo", editProfile:"Edit profile", removePhoto:"Remove photo", choosePhoto:"Choose and adjust a photo",
   photoHint:"The photo is cropped square and fixed on the server for this member. It only changes when you change it.",
   accountIdLabel:"Fixed account ID on the server", copyBtn:"Copy", copiedOk:"Account ID copied.",
-  accountIdHint:"This ID belongs to your account and never changes, whatever you edit in your name, photo or details.",
+  accountIdHint:"This ID stays fixed for the same account across sign-out, sign-in and page refresh, and never changes whatever you edit in your name, photo or details.",
   setProfileTitle:"Personal details", setProfileText:"Your name, year and programme as they appear in the community and on your profile.",
   displayNameLabel:"Full name (three parts)", roleLabelLabel:"Title", roleLabelPh:"Example: Optics researcher",
   levelLabel:"Year / study level", programLabel:"Programme",
   specializationLabel:"Interests or specialisation", specializationPh:"Example: Optics and photonics",
   bioLabel:"Short bio (optional)", bioPh:"A line or two about you, shown on your profile",
-  setContactTitle:"Contact and privacy", setContactText:"Your WhatsApp number is saved on your account and only shown to colleagues if you allow it.",
+  setContactTitle:"WhatsApp and privacy", setContactText:"Your WhatsApp number is saved on your account and only shown to colleagues if you allow it.",
   whatsappLabel:"WhatsApp number", whatsappHint:"International format, or an Egyptian number starting with 01 and it will be converted.",
   whatsappInvalid:"That WhatsApp number is not valid. Use international format or an Egyptian number starting with 01.",
   showWhatsappLabel:"Show a WhatsApp button on my profile", showEmailLabel:"Show my email on my profile",
   accountEmailTag:"Account email", whatsappBtn:"WhatsApp",
-  setPrefsTitle:"Language, appearance and app", setPrefsText:"Saved with your account and applied automatically when you sign in on any device.",
+  setPrefsTitle:"Language and appearance", setPrefsText:"Saved with your account and applied automatically when you sign in on any device.",
   languageLabel:"Site language", themeLabel:"Appearance", themeSystem:"Match device", themeLight:"Light", themeDark:"Dark",
   saveSettingsBtn:"Save settings", settingsSaved:"Your settings are saved on the server.",
   settingsLoadFail:"Could not load your account details from the server. Try again shortly so nothing overwrites your data.",
   setActivityTitle:"My community activity", setActivityText:"Your posts, comments and reactions are tied to your fixed account ID.",
   myProfileBtn:"My profile and posts",
-  setSecurityTitle:"Security and sign-in", setSecurityText:"Change your password or account email, and end sessions.",
+  setSecurityTitle:"Security", setSecurityText:"Change your password or account email, and end sessions.",
+  setPhotoTitle:"Photo", setAccountTitle:"Account",
+  setAccountText:"Your account email, fixed ID, activity and sessions in one place.",
+  setSecuritySummary:"Password, account email and sessions",
+  whatsappNotAdded:"No WhatsApp number added yet",
   newPasswordLabel:"New password",
   confirmPasswordLabel:"Confirm password", changePasswordBtn:"Change password",
   passwordChanged:"Your password has been changed.", passwordMismatch:"The two passwords do not match.",
@@ -3398,7 +3500,7 @@ function initials(name){
 var ownerEmailCache = {}, ownerEmailPending = {};
 function isOwnerEmail(email){
   if(!email) return false;
-  var key = String(email).toLowerCase();
+  var key = String(email).trim().toLowerCase();
   if(key in ownerEmailCache) return ownerEmailCache[key];
   checkOwnerEmail(key);
   return false;
@@ -3409,10 +3511,10 @@ function checkOwnerEmail(key){
   crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)).then(function(buf){
     var hex = Array.from(new Uint8Array(buf)).map(function(b){
       return b.toString(16).padStart(2, "0"); }).join("");
-    ownerEmailCache[key] = hex === OWNER_EMAIL_HASH;
+    ownerEmailCache[key] = OWNER_EMAIL_HASHES.indexOf(hex) !== -1;
     delete ownerEmailPending[key];
     if(ownerEmailCache[key]){
-      renderAuthArea(); renderForum();
+      renderAuthArea(); renderForum(); renderSettings();
       if(canSeeCommunity() && sb && !forumLoaded) loadForum();
     }
   }).catch(function(){ delete ownerEmailPending[key]; });
@@ -5003,7 +5105,13 @@ function renderSettings(){
   removeBtn.hidden = !prof.avatar_url;
   if(removeBtn.getAttribute("data-armed") !== "1") removeBtn.textContent = t("removePhoto");
   $("#settingsAdmin").hidden = !isAdmin(currentUser);
-  $("#settingsSave").disabled = !myProfile;
+  $$(".settings-save").forEach(function(b){ b.disabled = !myProfile; });
+  $("#sumProfile").textContent = myName();
+  $("#sumPhoto").textContent = prof.avatar_url ? t("changePhoto") : t("addPhoto");
+  $("#sumContact").textContent = prof.whatsapp || t("whatsappNotAdded");
+  $("#sumPrefs").textContent = ((prof.language || lang) === "en" ? "English" : "العربية")
+    + " · " + t(prof.theme === "dark" ? "themeDark" : "themeLight");
+  $("#sumAccount").textContent = currentUser.email;
 }
 function fillSettingsForm(){
   if(!currentUser || !myProfile) return;
@@ -5021,6 +5129,7 @@ function fillSettingsForm(){
   settingsDirty = false;
 }
 function openSettings(){
+  resetSettingsWidgets();
   renderSettings();
   fillSettingsForm();
   openOverlay("settingsOverlay");
@@ -5202,7 +5311,53 @@ $("#cropSave").addEventListener("click", function(){
   }, "image/jpeg", 0.88);
 });
 
-/* Settings events */
+/* Settings events: one widget open at a time, password and email
+   fields exist only after their button is tapped. */
+function openSettingsWidget(key){
+  $$("[data-set-widget]").forEach(function(head){
+    var open = head.getAttribute("data-set-widget") === key;
+    head.setAttribute("aria-expanded", open ? "true" : "false");
+    head.closest(".set-widget").classList.toggle("open", open);
+    $("#setWidget-" + head.getAttribute("data-set-widget")).hidden = !open;
+  });
+}
+function resetSettingsWidgets(){
+  openSettingsWidget("");
+  [["#togglePasswordForm", "#passwordForm"],
+   ["#toggleEmailForm", "#emailForm"]].forEach(function(pair){
+    var btn = $(pair[0]), form = $(pair[1]);
+    if(btn) btn.setAttribute("aria-expanded", "false");
+    if(form){ form.hidden = true; form.reset(); }
+  });
+  refreshPassMeters();
+}
+$$("[data-set-widget]").forEach(function(head){
+  head.addEventListener("click", function(){
+    var key = head.getAttribute("data-set-widget");
+    openSettingsWidget(head.getAttribute("aria-expanded") === "true" ? "" : key);
+  });
+});
+function toggleSecurityForm(btnId, formId, focusId){
+  var btn = $(btnId), form = $(formId);
+  var open = form.hidden;
+  [["#togglePasswordForm", "#passwordForm"],
+   ["#toggleEmailForm", "#emailForm"]].forEach(function(pair){
+    $(pair[0]).setAttribute("aria-expanded", "false");
+    $(pair[1]).hidden = true;
+    if(pair[1] !== formId) $(pair[1]).reset();
+  });
+  form.hidden = !open;
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+  if(!open) form.reset();
+  refreshPassMeters();
+  if(open) setTimeout(function(){ $(focusId).focus(); }, 40);
+}
+$("#togglePasswordForm").addEventListener("click", function(){
+  toggleSecurityForm("#togglePasswordForm", "#passwordForm", "#newPassword");
+});
+$("#toggleEmailForm").addEventListener("click", function(){
+  toggleSecurityForm("#toggleEmailForm", "#emailForm", "#newEmail");
+});
 $("#settingsForm").addEventListener("input", function(){
   settingsDirty = true;
 });
@@ -5210,7 +5365,7 @@ $("#settingsForm").addEventListener("submit", function(e){
   e.preventDefault();
   if(!sb || !currentUser || !myProfile){ toast(t("settingsLoadFail")); return; }
   var wa = normalizeWhatsapp($("#setWhatsapp").value);
-  if(wa === null){ toast(t("whatsappInvalid")); $("#setWhatsapp").focus(); return; }
+  if(wa === null){ toast(t("whatsappInvalid")); openSettingsWidget("contact"); $("#setWhatsapp").focus(); return; }
   var chosenTheme = $("#setTheme").value;
   var payload = {
     full_name: $("#setDisplayName").value.trim().replace(/\s+/g, " "),
@@ -5226,8 +5381,8 @@ $("#settingsForm").addEventListener("submit", function(e){
       ? (document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light")
       : chosenTheme
   };
-  if(payload.full_name.split(" ").filter(Boolean).length < 3){ toast(t("nameRequired")); $("#setDisplayName").focus(); return; }
-  var btn = $("#settingsSave"); btn.disabled = true;
+  if(payload.full_name.split(" ").filter(Boolean).length < 3){ toast(t("nameRequired")); openSettingsWidget("profile"); $("#setDisplayName").focus(); return; }
+  $$(".settings-save").forEach(function(b){ b.disabled = true; });
   sb.from("profiles").update(payload).eq("id", myProfile.id)
     .select(PROFILE_COLS).single().then(function(res){
       if(res.error && payload.program === "postgraduate"){
@@ -5237,7 +5392,7 @@ $("#settingsForm").addEventListener("submit", function(e){
       }
       return res;
     }).then(function(res){
-      btn.disabled = false;
+      $$(".settings-save").forEach(function(b){ b.disabled = !myProfile; });
       if(res.error){ toast(t("saveFail")); return; }
       setMyProfile(res.data);
       settingsDirty = false;
@@ -5247,7 +5402,10 @@ $("#settingsForm").addEventListener("submit", function(e){
       if(payload.language !== lang){ lang = payload.language; applyLang(); }
       renderSettings(); fillSettingsForm(); renderForum(); renderAuthArea();
       toast(t("settingsSaved"));
-    }).catch(function(){ btn.disabled = false; toast(t("saveFail")); });
+    }).catch(function(){
+      $$(".settings-save").forEach(function(b){ b.disabled = !myProfile; });
+      toast(t("saveFail"));
+    });
 });
 function pickProfilePhoto(){ $("#settingsPhotoFile").click(); }
 $("#settingsPhotoBtn").addEventListener("click", pickProfilePhoto);
@@ -5332,6 +5490,8 @@ $("#passwordForm").addEventListener("submit", function(e){
     btn.disabled = false;
     if(res.error){ toast(t("passwordFail")); return; }
     $("#passwordForm").reset();
+    $("#passwordForm").hidden = true;
+    $("#togglePasswordForm").setAttribute("aria-expanded", "false");
     refreshPassMeters();
     toast(t("passwordChanged"));
   }).catch(function(){ btn.disabled = false; toast(t("passwordFail")); });
@@ -5344,6 +5504,8 @@ $("#emailForm").addEventListener("submit", function(e){
     btn.disabled = false;
     if(res.error){ toast(t("saveFail")); return; }
     $("#emailForm").reset();
+    $("#emailForm").hidden = true;
+    $("#toggleEmailForm").setAttribute("aria-expanded", "false");
     toast(t("emailChangeSent"));
   }).catch(function(){ btn.disabled = false; toast(t("saveFail")); });
 });
