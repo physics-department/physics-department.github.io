@@ -128,6 +128,14 @@ var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
    sign-in, so doctors added there get the dashboard with no
    site update. */
 var ADMIN_EMAILS = [];
+/* Department contact emails, shown in More > Contact and on the
+   About page. Add the contact and complaints addresses here when
+   the department approves them, one entry per address with its
+   Arabic and English label, and they appear in both places with
+   no other change. */
+var DEPARTMENT_CONTACTS = [
+  {ar:"البريد الرسمي", en:"Official email", email:"physics@science.suez.edu.eg"}
+];
 </script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1377,6 +1385,123 @@ footer button.flink:hover{color:var(--gold-bright)}
 .read-min{color:var(--muted);font-size:.85rem}
 .rules-line{background:var(--gold-soft);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--ink);font-size:.92rem;margin-bottom:16px}
 </style>
+<style>
+/* ================================================================
+   Mobile fit + department topics (Mohamed, 2026-12-16):
+   - Sign-in fits one phone screen whole: logos with their names,
+     fields, sign-in, new account, guest, language and appearance.
+     Sizes breathe with the viewport height (dvh) so shorter phones
+     tighten instead of scrolling. Sign-up may scroll a little.
+   - About the department: two full topic pages, each rich in its
+     subject, instead of many near-empty pages. Page one: head of
+     department, vision and mission. Page two: the two sections,
+     the programmes and contact.
+   - No black footer block anywhere; contact lives in More and on
+     the second About page.
+   ================================================================ */
+.about-nav{display:flex;gap:8px;margin-bottom:16px}
+.about-nav button{
+  flex:1;min-height:50px;padding:9px 12px;border-radius:14px;
+  border:1px solid var(--line);background:var(--surface);color:var(--muted);
+  font-weight:800;font-family:"Cairo","IBM Plex Sans Arabic",sans-serif;font-size:.96rem;
+}
+.about-nav button.active{background:#B8860B;color:#1C1A14;border-color:#B8860B}
+.about-page{display:none}
+.about-page.on{display:grid;gap:16px}
+.about-head{padding:24px}
+.about-head .who{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.about-head .head-text{color:var(--muted);margin:16px 0 0;font-size:1.02rem}
+.about-vm{display:grid;gap:16px}
+@media(min-width:820px){.about-vm{grid-template-columns:1fr 1fr}}
+.about-vm .vm{padding:24px;height:100%}
+.about-vm .vm .ic{width:48px;height:48px;border-radius:14px;background:var(--gold-soft);color:var(--gold);display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+.about-card{padding:24px}
+.about-card > h3{font-size:1.18rem;font-weight:800;margin-bottom:12px}
+.section-tiles{display:grid;gap:12px;margin-bottom:14px}
+@media(min-width:640px){.section-tiles{grid-template-columns:1fr 1fr}}
+.section-tile{background:var(--surface2);border:1px solid var(--line);border-radius:16px;padding:18px}
+.section-tile svg{color:var(--gold);margin-bottom:9px}
+.section-tile b{display:block;font-family:"Cairo","IBM Plex Sans Arabic",sans-serif;font-size:1.08rem}
+.section-tile span{color:var(--muted);font-size:.93rem}
+.contact-rows{display:grid;gap:4px}
+.contact-rows .contact-row{font-size:1rem;padding:7px 0;border-bottom:1px solid var(--line)}
+.contact-rows .contact-row:last-child{border-bottom:0}
+.contact-rows .contact-row .lbl{font-weight:700;color:var(--ink);min-width:118px}
+@media(max-width:640px){
+  .about-head,.about-card,.about-vm .vm{padding:19px}
+  .about-head .who{gap:14px}
+  .about-head .avatar{width:76px;height:76px;font-size:1.6rem}
+  .about-nav button{font-size:.9rem;padding:8px 8px}
+  .section-tiles{grid-template-columns:1fr 1fr;gap:10px}
+  .section-tile{padding:14px}
+  .section-tile b{font-size:.99rem}
+  .section-tile span{font-size:.87rem;line-height:1.65}
+  .about-card .program{padding:11px 2px}
+  .contact-rows .contact-row{flex-wrap:wrap;padding:5px 0}
+  .contact-rows .contact-row .lbl{min-width:0}
+}
+
+/* Sign-in on one phone screen */
+@media(max-width:640px){
+  .gate{padding:8px 12px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .gate-top{margin-bottom:8px}
+  .gate-top .icon-btn{width:40px;height:40px}
+  .gate-top .lang-btn{width:auto;padding:0 13px}
+  .gate-card{padding:14px 0 12px;border-radius:24px}
+  .gate-card > *:not(.gate-logos){padding-inline:16px;margin-inline:0}
+  .gate-card > form,.gate-card > .auth-tabs{padding-inline:0;margin-inline:16px}
+  .gate-card > .gate-logos{margin-inline:16px}
+  .gate-logos{padding:9px 2px 7px;margin-bottom:10px;border-radius:16px}
+  .gate-logo-item{gap:5px}
+  .gate-logo-item img{width:clamp(68px,11.5dvh,94px);height:clamp(68px,11.5dvh,94px)}
+  .gate-logo-item .cap{font-size:12px;line-height:16px;min-height:32px}
+  .gate-card h1{font-size:1.5rem;line-height:1.3}
+  .gate-sub{font-size:.93rem}
+  .gate-lead{font-size:.9rem;line-height:1.65;margin:5px 0 12px}
+  .auth-tabs{margin-bottom:12px}
+  .auth-tabs button{min-height:43px}
+  .gate-card .field{margin-bottom:10px}
+  .gate-card .field label{margin-bottom:4px;font-size:.9rem}
+  .gate-card .field input,.gate-card .csel-btn{min-height:47px;padding-top:9px;padding-bottom:9px}
+  #authSubmit{min-height:50px;margin-top:2px}
+  .forgot-row{margin-top:4px !important}
+  .forgot-row .link-btn{min-height:34px}
+  .gate-or{margin:9px 0 8px}
+  #guestBtn{min-height:47px;width:calc(100% - 32px);margin-inline:16px}
+  .gate-foot{margin-top:10px;font-size:.81rem;line-height:1.55}
+  .gate.compact .gate-logo-item img{width:60px;height:60px}
+  .gate.compact .gate-lead,.gate.compact .gate-foot{display:none}
+}
+@media(max-width:640px) and (max-height:820px){
+  .gate-logo-item img{width:clamp(62px,10.5dvh,82px);height:clamp(62px,10.5dvh,82px)}
+  .gate-card h1{font-size:1.38rem}
+  .gate-lead{margin-bottom:9px}
+  .auth-tabs button{min-height:41px}
+  .gate-card .field{margin-bottom:8px}
+  .gate-card .field input,.gate-card .csel-btn{min-height:45px}
+  #authSubmit{min-height:48px}
+  #guestBtn{min-height:45px}
+  .gate-foot{display:none}
+}
+@media(max-width:640px) and (max-height:690px){
+  .gate{padding-top:6px}
+  .gate-top{margin-bottom:6px}
+  .gate-top .icon-btn{width:37px;height:37px}
+  .gate-card{padding-top:11px;padding-bottom:10px}
+  .gate-logos{padding:7px 2px 5px;margin-bottom:8px}
+  .gate-logo-item img{width:clamp(56px,9.5dvh,68px);height:clamp(56px,9.5dvh,68px)}
+  .gate-logo-item .cap{font-size:11.5px;line-height:15px;min-height:30px}
+  .gate-card h1{font-size:1.28rem}
+  .gate-sub{font-size:.88rem}
+  .gate-lead{display:none}
+  .auth-tabs{margin:10px 16px 10px}
+  .gate-card .field label{font-size:.86rem}
+  .gate-card .field input,.gate-card .csel-btn{min-height:43px}
+  #authSubmit{min-height:46px}
+  #guestBtn{min-height:43px}
+  .gate-or{margin:7px 0 6px}
+}
+</style>
 </head>
 <body>
 <div id="loadLine" aria-hidden="true"></div>
@@ -1458,7 +1583,7 @@ footer button.flink:hover{color:var(--gold-bright)}
         </div>
       </div>
       <button class="btn gold" type="submit" id="authSubmit" style="width:100%">تسجيل الدخول</button>
-      <div style="text-align:center;margin-top:10px">
+      <div class="forgot-row" style="text-align:center;margin-top:10px">
         <button class="link-btn" type="button" id="forgotBtn" data-i18n="forgotPass">نسيت كلمة السر؟</button>
       </div>
     </form>
@@ -1470,7 +1595,7 @@ footer button.flink:hover{color:var(--gold-bright)}
           <label for="otpCode" data-i18n="otpLabel">كود التأكيد</label>
           <input id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code"
             dir="ltr" maxlength="6" placeholder="------" aria-describedby="otpHint">
-          <div class="hint" id="otpHint" data-i18n="otpHint">لو وصل في نفس الرسالة رابط تأكيد، فتحه يؤكد حسابك أيضا، وبعدها سجل دخولك.</div>
+          <div class="hint" id="otpHint" data-i18n="otpHint">اكتب الكود المكوّن من 6 أرقام كما وصلك في بريدك. لو ما وصلش، شوف مجلد الرسائل غير المرغوبة أو اطلب كودا جديدا.</div>
         </div>
         <button class="btn gold" type="submit" id="otpSubmit" style="width:100%" data-i18n="otpVerify">تفعيل الحساب</button>
       </form>
@@ -1632,36 +1757,65 @@ footer button.flink:hover{color:var(--gold-bright)}
     <div class="dept-segs" id="deptSegs" role="tablist"></div>
 
     <div data-dept-pane="about">
-      <div class="about-panel card" style="padding:24px">
-        <div class="who" style="display:flex;gap:18px;align-items:center">
-          <div class="avatar" id="headAvatar" aria-hidden="true">و</div>
-          <div>
-            <h3 class="font-head" style="font-size:1.3rem;font-weight:800" data-i18n="headName">الدكتور وليد السيد محمود</h3>
-            <div style="color:var(--gold);font-weight:800" data-i18n="headRole">رئيس قسم الفيزياء</div>
-            <div style="color:var(--muted);font-size:.92rem">كلية العلوم، جامعة قناة السويس</div>
-            <div id="headContact"></div>
+      <div class="about-nav" role="tablist" aria-label="عن القسم">
+        <button type="button" role="tab" data-about-page="0" class="active" aria-selected="true" data-i18n="aboutPage1">رئيس القسم والرؤية والرسالة</button>
+        <button type="button" role="tab" data-about-page="1" aria-selected="false" data-i18n="aboutPage2">الشعبتان والبرامج والتواصل</button>
+      </div>
+
+      <div class="about-page on" data-about-pane="0">
+        <div class="card about-head">
+          <div class="who">
+            <div class="avatar" id="headAvatar" aria-hidden="true">و</div>
+            <div>
+              <h3 class="font-head" style="font-size:1.35rem;font-weight:800" data-i18n="headName">الدكتور وليد السيد محمود</h3>
+              <div style="color:var(--gold);font-weight:800" data-i18n="headRole">رئيس قسم الفيزياء</div>
+              <div style="color:var(--muted);font-size:.94rem" data-i18n="brandSub">كلية العلوم، جامعة قناة السويس</div>
+              <div id="headContact"></div>
+            </div>
+          </div>
+          <p class="head-text" data-i18n="headText">يرحب قسم الفيزياء بطلابه وباحثيه وزواره في موقعه، حيث تجدون أخبار القسم وفعالياته وإنجازاته، والتعريف ببرامجه الدراسية ومعامله وهيئة تدريسه. يعمل القسم على تقديم دراسة متقدمة توازي المعايير العالمية، وتشجيع التميز العلمي والابتكار، وخدمة البيئة والمجتمع.</p>
+        </div>
+        <div class="about-vm">
+          <div class="card vm">
+            <div class="ic" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></div>
+            <h3 data-i18n="visionTitle">رؤية القسم</h3>
+            <p dir="ltr" style="text-align:left">The department looks forward to providing advanced study equivalent to international standards in order to graduate distinguished cadres that contribute to scientific research and interact with environmental and community problems.</p>
+            <p class="note" data-i18n="officialPending">النص العربي الرسمي قيد الاعتماد من القسم.</p>
+          </div>
+          <div class="card vm">
+            <div class="ic" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></div>
+            <h3 data-i18n="missionTitle">رسالة القسم</h3>
+            <p dir="ltr" style="text-align:left">Teach and develop physics programs and apply them in a way that encourages scientific excellence and innovation.</p>
+            <p class="note" data-i18n="officialPending">النص العربي الرسمي قيد الاعتماد من القسم.</p>
           </div>
         </div>
       </div>
-      <div class="about-panel card vm">
-        <h3 data-i18n="visionTitle">رؤية القسم</h3>
-        <p dir="ltr" style="text-align:left">The department looks forward to providing advanced study equivalent to international standards in order to graduate distinguished cadres that contribute to scientific research and interact with environmental and community problems.</p>
-        <p class="note" data-i18n="officialPending">النص العربي الرسمي قيد الاعتماد من القسم.</p>
-      </div>
-      <div class="about-panel card vm">
-        <h3 data-i18n="missionTitle">رسالة القسم</h3>
-        <p dir="ltr" style="text-align:left">Teach and develop physics programs and apply them in a way that encourages scientific excellence and innovation.</p>
-        <p class="note" data-i18n="officialPending">النص العربي الرسمي قيد الاعتماد من القسم.</p>
-      </div>
-      <div class="about-panel card" style="padding:24px">
-        <h3 class="font-head" style="font-size:1.15rem;font-weight:800;margin-bottom:10px" data-i18n="sectionsTitle">شعبتا القسم</h3>
-        <p style="color:var(--muted);margin:0" data-i18n="sectionsText">يضم القسم شعبة الفيزياء وشعبة الفيزياء والكيمياء. تستكمل البيانات الرسمية للشعبتين هنا فور اعتمادها من القسم.</p>
-      </div>
-      <div class="about-panel card" style="padding:24px">
-        <h3 class="font-head" style="font-size:1.15rem;font-weight:800;margin-bottom:10px" data-i18n="contactTitle">تواصل مع القسم</h3>
-        <p style="margin:0 0 6px"><a href="mailto:physics@science.suez.edu.eg" dir="ltr">physics@science.suez.edu.eg</a></p>
-        <p style="color:var(--muted);margin:0 0 6px" data-i18n="contactPlaceText">كلية العلوم، جامعة قناة السويس، الإسماعيلية</p>
-        <p style="margin:0"><a href="https://fsc.suez.edu.eg/en/physics" target="_blank" rel="noopener" dir="ltr">fsc.suez.edu.eg/en/physics</a></p>
+
+      <div class="about-page" data-about-pane="1">
+        <div class="card about-card">
+          <h3 class="font-head" data-i18n="sectionsTitle">شعبتا القسم</h3>
+          <div class="section-tiles">
+            <div class="section-tile">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2"/><ellipse cx="12" cy="12" rx="10" ry="4.2"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(120 12 12)"/></svg>
+              <b data-i18n="sectionPhysics">شعبة الفيزياء</b>
+              <span data-i18n="sectionPhysicsText">دراسة الفيزياء وفروعها وتطبيقاتها.</span>
+            </div>
+            <div class="section-tile">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.5 19a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9V3"/><path d="M7 15h10"/></svg>
+              <b data-i18n="sectionPhysicsChem">شعبة الفيزياء والكيمياء</b>
+              <span data-i18n="sectionPhysicsChemText">دراسة تجمع بين الفيزياء والكيمياء.</span>
+            </div>
+          </div>
+          <p style="color:var(--muted);margin:0" data-i18n="sectionsText">يضم القسم شعبة الفيزياء وشعبة الفيزياء والكيمياء. تستكمل البيانات الرسمية للشعبتين هنا فور اعتمادها من القسم.</p>
+        </div>
+        <div class="card about-card">
+          <h3 class="font-head" data-i18n="segPrograms">البرامج</h3>
+          <div class="programs" id="aboutProgramsGrid"></div>
+        </div>
+        <div class="card about-card">
+          <h3 class="font-head" data-i18n="contactTitle">تواصل مع القسم</h3>
+          <div class="contact-rows" id="aboutContactList"></div>
+        </div>
       </div>
       <div id="aboutPager"></div>
     </div>
@@ -1696,29 +1850,6 @@ footer button.flink:hover{color:var(--gold-bright)}
   </div>
 </section>
 </main>
-
-<footer>
-  <div class="wrap">
-    <div class="foot-grid">
-      <div>
-        <h3 data-i18n="brandTitle">أخبار قسم الفيزياء</h3>
-        <p style="margin:0" data-i18n="footText">موقع أخبار قسم الفيزياء بكلية العلوم، جامعة قناة السويس بالإسماعيلية.</p>
-      </div>
-      <div class="foot-nav">
-        <h3 data-i18n="footLinks">روابط سريعة</h3>
-        <div id="footLinks"></div>
-      </div>
-      <div>
-        <h3 data-i18n="contactTitle">تواصل مع القسم</h3>
-        <p style="margin:0 0 6px"><a href="mailto:physics@science.suez.edu.eg" dir="ltr">physics@science.suez.edu.eg</a></p>
-        <p style="margin:0" data-i18n="contactPlaceText">كلية العلوم، جامعة قناة السويس، الإسماعيلية</p>
-      </div>
-    </div>
-    <div class="foot-bottom">
-      <span data-i18n="footRights">قسم الفيزياء، كلية العلوم، جامعة قناة السويس</span>
-    </div>
-  </div>
-</footer>
 
 <nav class="bottom-nav" aria-label="التنقل السفلي" id="bottomNav"></nav>
 </div><!-- /appShell -->
@@ -1834,6 +1965,17 @@ footer button.flink:hover{color:var(--gold-bright)}
       <button class="icon-btn" type="button" data-close="moreOverlay" aria-label="إغلاق"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
     <div class="m-body"><div class="more-list" id="moreGrid"></div></div>
+  </div>
+</div>
+
+<!-- Contact the department (from More; no footer block) -->
+<div class="overlay" id="contactOverlay" role="dialog" aria-modal="true">
+  <div class="modal" style="width:min(520px,100%)">
+    <div class="m-head">
+      <h3 data-i18n="contactTitle">تواصل مع القسم</h3>
+      <button class="icon-btn" type="button" data-close="contactOverlay" aria-label="إغلاق"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="m-body"><div class="contact-rows" id="contactList"></div></div>
   </div>
 </div>
 
@@ -2430,7 +2572,7 @@ ar:{
   otpTitle:"تأكيد البريد الإلكتروني",
   otpSentTo:"أرسلنا كود تأكيد مكوّن من 6 أرقام إلى {email}. اكتبه هنا لتفعيل حسابك.",
   otpLabel:"كود التأكيد",
-  otpHint:"لو وصل في نفس الرسالة رابط تأكيد، فتحه يؤكد حسابك أيضا، وبعدها سجل دخولك.",
+  otpHint:"اكتب الكود المكوّن من 6 أرقام كما وصلك في بريدك. لو ما وصلش، شوف مجلد الرسائل غير المرغوبة أو اطلب كودا جديدا.",
   otpVerify:"تفعيل الحساب", otpResend:"إعادة إرسال الكود",
   otpResendWait:"إعادة الإرسال بعد {n} ثانية", otpBack:"تغيير البريد أو الرجوع",
   otpInvalid:"اكتب الكود المكوّن من 6 أرقام.",
@@ -2522,6 +2664,9 @@ ar:{
   segAbout:"عن القسم", segPrograms:"البرامج", segLabs:"المعامل", segStaff:"هيئة التدريس", segDocuments:"المستندات",
   sectionsTitle:"شعبتا القسم",
   sectionsText:"يضم القسم شعبة الفيزياء وشعبة الفيزياء والكيمياء. تستكمل البيانات الرسمية للشعبتين هنا فور اعتمادها من القسم.",
+  aboutPage1:"رئيس القسم والرؤية والرسالة", aboutPage2:"الشعبتان والبرامج والتواصل",
+  sectionPhysics:"شعبة الفيزياء", sectionPhysicsText:"دراسة الفيزياء وفروعها وتطبيقاتها.",
+  sectionPhysicsChem:"شعبة الفيزياء والكيمياء", sectionPhysicsChemText:"دراسة تجمع بين الفيزياء والكيمياء.",
   officialPending:"النص العربي الرسمي قيد الاعتماد من القسم.",
   officialTextLabel:"النص الرسمي المورد من القسم",
   prevPage:"السابق", nextPage:"التالي", pageOf:"صفحة {a} من {b}",
@@ -2651,7 +2796,7 @@ en:{
   otpTitle:"Confirm your email",
   otpSentTo:"We sent a 6-digit confirmation code to {email}. Enter it here to activate your account.",
   otpLabel:"Confirmation code",
-  otpHint:"If the same message contains a confirmation link, opening it also confirms your account, then sign in.",
+  otpHint:"Type the 6-digit code exactly as it arrived in your email. If it has not arrived, check your spam folder or request a new code.",
   otpVerify:"Activate account", otpResend:"Resend code",
   otpResendWait:"Resend in {n} seconds", otpBack:"Change email or go back",
   otpInvalid:"Enter the 6-digit code.",
@@ -2743,6 +2888,9 @@ en:{
   segAbout:"About", segPrograms:"Programs", segLabs:"Laboratories", segStaff:"Staff", segDocuments:"Documents",
   sectionsTitle:"Department sections",
   sectionsText:"The department includes the Physics section and the Physics-Chemistry section. Official details for both sections will be completed here once approved by the department.",
+  aboutPage1:"Head, vision and mission", aboutPage2:"Sections, programmes and contact",
+  sectionPhysics:"Physics section", sectionPhysicsText:"The study of physics, its branches and applications.",
+  sectionPhysicsChem:"Physics and Chemistry section", sectionPhysicsChemText:"A study combining physics and chemistry.",
   officialPending:"The official Arabic text is pending department approval.",
   officialTextLabel:"Official text supplied by the department",
   prevPage:"Previous", nextPage:"Next", pageOf:"Page {a} of {b}",
@@ -3028,11 +3176,9 @@ function pageSize(kind){
   var small = window.innerWidth < 720, tall = window.innerHeight >= 760;
   if(kind === "news") return small && !tall ? 4 : 6;
   if(kind === "forum") return 5;
-  if(kind === "staff") return 6;
-  if(kind === "labs") return small ? 2 : 6;
-  if(kind === "programs") return small ? 2 : 4;
-  if(kind === "about") return small ? 1 : 2;
-  if(kind === "documents") return 5;
+  if(kind === "staff" || kind === "labs" || kind === "programs"
+      || kind === "documents") return 999;
+  if(kind === "about") return 1;
   if(kind === "videos") return small ? 2 : 4;
   return 6;
 }
@@ -3330,7 +3476,31 @@ function pageFromHash(){
   return PAGES.indexOf(parts[0]) !== -1 ? parts[0] : "home";
 }
 
-/* ---------- Chrome: nav, tiles, footer, auth area ---------- */
+/* Contact emails come from DEPARTMENT_CONTACTS at the top of the
+   file, so a contact or complaints address added there later
+   appears in More and on the About page at once. */
+function contactRowsHtml(){
+  var rows = DEPARTMENT_CONTACTS.map(function(c){
+    return '<div class="contact-row">' + icon("mail", 18)
+      + '<span class="lbl">' + esc(lang === "en" ? c.en : c.ar) + '</span>'
+      + '<a href="mailto:' + esc(c.email) + '" dir="ltr">' + esc(c.email) + '</a></div>';
+  }).join("");
+  rows += '<div class="contact-row">' + icon("pinPlace", 18)
+    + '<span class="lbl">' + esc(t("contactPlace")) + '</span>'
+    + '<span>' + esc(t("contactPlaceText")) + '</span></div>';
+  rows += '<div class="contact-row">' + icon("globe", 18)
+    + '<span class="lbl">' + esc(t("contactSite")) + '</span>'
+    + '<a href="https://fsc.suez.edu.eg/en/physics" target="_blank" rel="noopener" dir="ltr">fsc.suez.edu.eg/en/physics</a></div>';
+  return rows;
+}
+function renderContacts(){
+  var html = contactRowsHtml();
+  ["#contactList", "#aboutContactList"].forEach(function(id){
+    var el = $(id); if(el) el.innerHTML = html;
+  });
+}
+
+/* ---------- Chrome: nav, more sheet, auth area (no footer) ---------- */
 function renderChrome(){
   renderingChrome = true;
   $("#mainNav").innerHTML = NAV.map(function(n){
@@ -3355,15 +3525,13 @@ function renderChrome(){
   $("#moreGrid").innerHTML = more.map(function(n){
     return '<button type="button" data-go="' + n.page + '">' + icon(n.icon, 24) + '<span>' + esc(t(n.key)) + '</span></button>';
   }).join("")
+    + '<button type="button" id="moreContact">' + icon("mail", 24) + '<span>' + esc(t("contactTitle")) + '</span></button>'
     + '<button type="button" id="moreSettings">' + icon("gear", 24) + '<span>' + esc(t("settingsTitle")) + '</span></button>'
     + (isAdmin(currentUser)
         ? '<button type="button" id="moreAdmin">' + icon("pin", 24) + '<span>' + esc(t("adminPanelTitle")) + '</span></button>' : "")
     + (currentUser
         ? '<button type="button" id="moreSignOut" class="danger-item">' + icon("flag", 24) + '<span>' + esc(t("signOut")) + '</span></button>'
         : '<button type="button" id="moreSignIn">' + icon("users", 24) + '<span>' + esc(t("signIn")) + '</span></button>');
-  $("#footLinks").innerHTML = NAV.slice(1).map(function(n){
-    return '<button type="button" class="flink" data-go="' + n.page + '">' + esc(t(n.key)) + '</button>';
-  }).join("");
   renderAuthArea();
   renderingChrome = false;
   goPage(currentPage, false);
@@ -3653,17 +3821,24 @@ function renderPrograms(){
   });
   var pg = paginate("programs", rows);
   $("#programsGrid").innerHTML = pg.items.join("");
+  var aboutGrid = $("#aboutProgramsGrid");
+  if(aboutGrid) aboutGrid.innerHTML = rows.join("");
   setPager("#programsPager", "programs", pg);
 }
 function renderAbout(){
-  var panels = $$(".about-panel");
-  if(!panels.length) return;
-  var pg = paginate("about", panels);
-  var size = pageSize("about");
-  panels.forEach(function(panel, i){
-    panel.classList.toggle("on", i >= pg.page * size && i < pg.page * size + size);
+  var pages = $$(".about-page");
+  if(!pages.length) return;
+  var pg = paginate("about", pages);
+  pages.forEach(function(page, i){
+    page.classList.toggle("on", i === pg.page);
+  });
+  $$("[data-about-page]").forEach(function(btn){
+    var on = Number(btn.getAttribute("data-about-page")) === pg.page;
+    btn.classList.toggle("active", on);
+    btn.setAttribute("aria-selected", on ? "true" : "false");
   });
   setPager("#aboutPager", "about", pg);
+  renderContacts();
 }
 function renderDocuments(){
   var el = $("#documentsList");
@@ -4262,6 +4437,8 @@ function refreshPassMeters(){
 }
 function setAuthMode(mode){
   authMode = mode;
+  var gate = $("#entryGate");
+  if(gate) gate.classList.toggle("gate-signup", mode === "signup");
   $("#tabSignIn").classList.toggle("active", mode === "signin");
   $("#tabSignUp").classList.toggle("active", mode === "signup");
   $("#signupFields").hidden = mode !== "signup";
@@ -4275,10 +4452,10 @@ function setAuthMode(mode){
   $("#authPass").setAttribute("autocomplete", mode === "signup" ? "new-password" : "current-password");
 }
 /* ---------- Email confirmation code (6 digits, typed in the site) ----------
-   Sign-up sends one confirmation message carrying the code (and the
-   confirmation link, which keeps working as an alternative). The
-   code is verified here with verifyOtp type "signup"; resending
-   uses auth.resend type "signup" after a one minute cooldown.
+   Sign-up sends one message carrying a 6-digit code, never a
+   confirmation link to tap. The code is verified here with
+   verifyOtp type "signup"; resending uses auth.resend type
+   "signup" after a one minute cooldown.
    Registration data rides in the account metadata from sign-up and
    is filled into the profile after activation, never overwritten. */
 var pendingOtp = null, otpCooldownUntil = 0, otpTimer = null;
@@ -4993,7 +5170,7 @@ function applyLang(){
   setAuthMode(authMode);
   renderChrome();
   renderFilters();
-  renderNews(); renderStaff(); renderLabs(); renderPrograms(); renderForum(); renderDocuments(); renderDocuments(); renderDeptSegs();
+  renderNews(); renderStaff(); renderLabs(); renderPrograms(); renderForum(); renderDocuments(); renderContacts(); renderDeptSegs();
   if($("#settingsOverlay").classList.contains("open")) renderSettings();
   if(editingTopicId){
     $("#composerTitle").textContent = t("editPost");
@@ -5040,6 +5217,20 @@ document.addEventListener("click", function(e){
     ({news:renderNews, forum:renderForum, staff:renderStaff, labs:renderLabs,
       programs:renderPrograms, about:renderAbout, documents:renderDocuments,
       videos:renderVideos}[kind] || function(){})();
+    if(kind === "about"){
+      var nav = document.querySelector(".about-nav");
+      if(nav) nav.scrollIntoView({behavior:"smooth", block:"start"});
+    }
+    return;
+  }
+  var aboutBtn = e.target.closest("[data-about-page]");
+  if(aboutBtn){
+    pageIdx.about = Number(aboutBtn.getAttribute("data-about-page")) || 0;
+    renderAbout();
+    return;
+  }
+  if(e.target.closest("#moreContact")){
+    closeOverlay("moreOverlay"); renderContacts(); openOverlay("contactOverlay");
     return;
   }
   var deptBtn = e.target.closest("[data-dept-seg]");
