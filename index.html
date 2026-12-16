@@ -3285,8 +3285,12 @@ var lang = document.documentElement.lang === "en" ? "en" : "ar";
 var currentPage = "home";
 var posts = [], staffMembers = [], labPhotos = {}, labOverrides = {}, dbLabs = [];
 var dbVideos = [], bylawsDoc = null;
-var forumPosts = [], forumReactions = [], forumReports = [], profiles = {};
-var commentCounts = {}, detailComments = {};
+var forumPosts = [], forumReports = [], profiles = {};
+/* Exact per-post totals from the server count, plus the current
+   member's own liked posts. Reaction rows themselves are never
+   fetched to be tallied in the browser. */
+var likeCounts = {}, commentCounts = {}, myLikes = {}, detailComments = {};
+var countsFetchedAt = {}, countsInflight = {};
 var newsCat = "all", staffCat = "all", forumCat = "questions";
 var allDocuments = [];
 var pageIdx = {news:0, forum:0, staff:0, labs:0, programs:0, about:0, documents:0, videos:0};
@@ -3317,7 +3321,7 @@ function pagerHtml(kind, pg){
 function setPager(id, kind, pg){ var el = $(id); if(el) el.innerHTML = pagerHtml(kind, pg); }
 var currentUser = null, authMode = "signin", openTopicId = null, serverAdmin = false;
 var authResolved = false, forumLoaded = false, forumLoading = false, forumTryAt = 0;
-var pendingLikes = {};
+var pendingLikes = {}, likeSeq = {};
 var editingTopicId = null, topicImageRemoved = false, topicPreviewUrl = "";
 var myProfile = null, myProfileLoadedFor = null, prefsAppliedFor = null;
 var pendingStaffPhoto = null, pendingStaffPhotoUrl = "", staffPhotoRemoved = false;
@@ -3441,8 +3445,9 @@ function requireCommunity(){
   return false;
 }
 function clearCommunityData(){
-  forumPosts = []; forumReactions = []; forumReports = [];
-  commentCounts = {}; detailComments = {}; forumLoaded = false;
+  forumPosts = []; forumReports = [];
+  likeCounts = {}; commentCounts = {}; myLikes = {}; detailComments = {};
+  countsFetchedAt = {}; countsInflight = {}; forumLoaded = false;
 }
 function myName(){
   if(!currentUser) return "";
@@ -4104,29 +4109,71 @@ function safeUrl(u){
   if(/^assets\//.test(u)) return u;
   return "";
 }
-/* Reactions aggregate by distinct account: one like per account
-   per post, duplicates from the server or a double tap never
-   inflate the count. */
-function dedupeReactions(rows){
-  var seen = {}, out = [];
-  (rows || []).forEach(function(r){
-    if(!r || (r.type && r.type !== "like")) return;
-    var key = String(r.post_id) + "|" + String(r.user_id || r.user_email || "");
-    if(seen[key]) return;
-    seen[key] = true; out.push(r);
-  });
-  return out;
+/* Reaction and comment totals are the server's exact count for
+   each post, never a tally of fetched rows: row fetches are
+   capped by the server, so a post with 500 likes would show
+   only the rows that happened to arrive. Only the posts on
+   screen are counted, in small parallel batches of HEAD counts
+   (no rows travel), and the result is cached briefly so paging
+   and re-renders stay light however large the totals grow. */
+var COUNT_TTL = 60000;
+function likeCount(postId){ return likeCounts[String(postId)] || 0; }
+function commentCount(postId){ return commentCounts[String(postId)] || 0; }
+function iLiked(postId){ return !!(currentUser && myLikes[String(postId)]); }
+function serverCount(table, postId, column, value){
+  return withTimeout(sb.from(table).select("post_id", {count:"exact", head:true})
+    .eq("post_id", postId).eq(column, value))
+    .then(function(res){
+      return (!res.error && typeof res.count === "number") ? res.count : null;
+    }).catch(function(){ return null; });
 }
-function likeCount(postId){
-  var seen = {}, n = 0;
-  forumReactions.forEach(function(r){
-    if(String(r.post_id) !== String(postId)) return;
-    if(r.type && r.type !== "like") return;
-    var key = String(r.user_id || r.user_email || "");
-    if(seen[key]) return;
-    seen[key] = true; n++;
+function fetchPostCounts(postId){
+  var key = String(postId), seq = likeSeq[key] || 0;
+  if(countsInflight[key]) return countsInflight[key];
+  var job = Promise.all([
+    serverCount("community_reactions", postId, "type", "like"),
+    serverCount("community_comments", postId, "status", "published")
+  ]).then(function(pair){
+    delete countsInflight[key];
+    var changed = false;
+    /* A like tapped while counting wins: its own refresh brings
+       the exact total, this older read must not overwrite it. */
+    if(pair[0] !== null && (likeSeq[key] || 0) === seq
+        && likeCounts[key] !== pair[0]){ likeCounts[key] = pair[0]; changed = true; }
+    if(pair[1] !== null && commentCounts[key] !== pair[1]){
+      commentCounts[key] = pair[1]; changed = true;
+    }
+    if(pair[0] !== null && pair[1] !== null) countsFetchedAt[key] = Date.now();
+    return changed;
   });
-  return n;
+  countsInflight[key] = job;
+  return job;
+}
+/* Count the given posts (the visible page, an open post, a
+   profile's posts), at most eight at a time. Resolves true when
+   a shown number changed, so the caller repaints once. */
+function ensurePostCounts(ids, force){
+  if(!sb || !ids || !ids.length) return Promise.resolve(false);
+  var now = Date.now(), todo = [], seen = {};
+  ids.forEach(function(id){
+    var key = String(id);
+    if(seen[key]) return;
+    seen[key] = true;
+    if(force || !countsFetchedAt[key] || now - countsFetchedAt[key] > COUNT_TTL)
+      todo.push(id);
+  });
+  if(!todo.length) return Promise.resolve(false);
+  var changed = false, chain = Promise.resolve();
+  for(var i = 0; i < todo.length; i += 8){
+    (function(batch){
+      chain = chain.then(function(){
+        return Promise.all(batch.map(fetchPostCounts)).then(function(flags){
+          if(flags.indexOf(true) !== -1) changed = true;
+        });
+      });
+    })(todo.slice(i, i + 8));
+  }
+  return chain.then(function(){ return changed; });
 }
 function paintLikeButtons(postId){
   var liked = iLiked(postId), count = likeCount(postId);
@@ -4140,24 +4187,27 @@ function paintLikeButtons(postId){
     if(c) c.textContent = count;
   });
 }
-/* After a like lands, re-read that post's reactions from the
-   server so the shown total is the stored total, not a guess. */
+/* After a like lands, take that post's exact total and the
+   member's own state back from the server, so what is shown is
+   the stored truth, not the optimistic guess. A newer tap in
+   the meantime wins and brings its own refresh. */
 function refreshPostReactions(postId){
-  if(!sb) return;
-  sb.from("community_reactions").select("post_id,user_id,type")
-    .eq("post_id", postId).range(0, 4999).then(function(res){
-      if(res.error || !res.data) return;
-      forumReactions = dedupeReactions(
-        forumReactions.filter(function(r){ return String(r.post_id) !== String(postId); })
-          .concat(res.data));
-      paintLikeButtons(postId);
-    }).catch(function(){});
-}
-function commentCount(postId){ return commentCounts[String(postId)] || 0; }
-function iLiked(postId){
-  if(!currentUser) return false;
-  return forumReactions.some(function(r){
-    return String(r.post_id) === String(postId) && isMine(r.user_id, r.user_email); });
+  if(!sb || !currentUser) return;
+  var key = String(postId), seq = likeSeq[key] || 0, uid = currentUser.id;
+  Promise.all([
+    serverCount("community_reactions", postId, "type", "like"),
+    withTimeout(sb.from("community_reactions").select("post_id")
+      .eq("post_id", postId).eq("user_id", uid).eq("type", "like").maybeSingle())
+      .then(function(res){ return res.error ? null : !!res.data; })
+      .catch(function(){ return null; })
+  ]).then(function(pair){
+    if((likeSeq[key] || 0) !== seq || pendingLikes[key]) return;
+    if(pair[0] !== null) likeCounts[key] = pair[0];
+    if(pair[1] !== null){
+      if(pair[1]) myLikes[key] = true; else delete myLikes[key];
+    }
+    paintLikeButtons(postId);
+  });
 }
 function canModeratePost(p){
   return currentUser && (isAdmin(currentUser) || isMine(p.author_id, p.author_email));
@@ -4292,6 +4342,10 @@ function renderForum(){
   var pg = paginate("forum", list);
   $("#forumList").innerHTML = pg.items.map(topicCard).join("");
   setPager("#forumPager", "forum", pg);
+  /* Exact totals for the posts on screen only; repaint once
+     when they land (the cache then makes this a no-op). */
+  ensurePostCounts(pg.items.map(function(p){ return p.id; }))
+    .then(function(changed){ if(changed) renderForum(); });
   $("#forumEmpty").innerHTML = list.length ? "" :
     emptyBox(t("forumEmptyTitle"), serverReady ? t("forumEmptyText") : t("forumEmptyServer"));
   renderModeration();
@@ -4309,7 +4363,7 @@ function commentHtml(c){
     + '<div class="cmeta"><span>' + esc(timeAgo(c.created_at)) + '</span>'
     + (currentUser && !isMine(c.author_id, c.author_email)
         ? '<button type="button" class="link-btn" data-report-comment="' + esc(c.id) + '" data-report-post-ref="' + esc(c.post_id) + '">' + esc(t("report")) + '</button>' : '')
-    + (mine ? '<button type="button" class="link-btn" data-del-comment="' + esc(c.id) + '">' + esc(t("deletePost")) + '</button>' : '')
+    + (mine ? '<button type="button" class="link-btn" data-del-comment="' + esc(c.id) + '" data-del-comment-post="' + esc(c.post_id) + '">' + esc(t("deletePost")) + '</button>' : '')
     + '</div></div></div>';
 }
 function renderTopicDetail(id, keepScroll){
@@ -4318,13 +4372,24 @@ function renderTopicDetail(id, keepScroll){
   openTopicId = p.id;
   var img = safeUrl(p.image_url);
   var comments = detailComments[String(p.id)] || [];
+  var totalComments = commentCounts[String(p.id)] !== undefined
+    ? commentCounts[String(p.id)] : comments.length;
+  ensurePostCounts([p.id]).then(function(changed){
+    if(changed && String(openTopicId) === String(p.id)
+        && $("#topicOverlay").classList.contains("open"))
+      renderTopicDetail(p.id, true);
+  });
   if(!detailComments[String(p.id)] && sb){
-    sb.from("community_comments").select("id,post_id,body,author_id,created_at,updated_at")
+    sb.from("community_comments")
+      .select("id,post_id,body,author_id,created_at,updated_at", {count:"exact"})
       .eq("post_id", p.id).eq("status", "published").order("created_at", {ascending:true}).range(0, 199)
       .then(function(res){
         if(!res.error && res.data){
           detailComments[String(p.id)] = res.data;
-          commentCounts[String(p.id)] = res.data.length;
+          /* The header total is the server's exact count, even
+             when the listed comments are capped for display. */
+          commentCounts[String(p.id)] =
+            typeof res.count === "number" ? res.count : res.data.length;
           if(openTopicId === p.id) renderTopicDetail(p.id, true);
           loadPublicProfiles(res.data.map(function(c){ return c.author_id; }))
             .then(function(changed){
@@ -4340,7 +4405,7 @@ function renderTopicDetail(id, keepScroll){
     + '<p class="topic-body">' + esc(p.body) + '</p>'
     + (img ? '<img class="topic-img" src="' + esc(img) + '" alt="' + esc(p.title) + '" loading="lazy" decoding="async">' : '')
     + topicActions(p)
-    + '<h4 class="font-head" style="font-size:1.08rem;margin:24px 0 4px">' + esc(t("comments")) + ' (' + comments.length + ')</h4>'
+    + '<h4 class="font-head" style="font-size:1.08rem;margin:24px 0 4px">' + esc(t("comments")) + ' (' + totalComments + ')</h4>'
     + '<div>' + (comments.length ? comments.map(commentHtml).join("")
         : '<p style="color:var(--muted)">' + esc(t("noComments")) + '</p>') + '</div>'
     + '<form id="commentForm" style="margin-top:18px">'
@@ -4442,6 +4507,13 @@ function openProfile(key){
         + (isAdmin(currentUser) ? '<button type="button" class="btn ghost small" id="profileAdmin">' + esc(t("adminOpen")) + '</button>' : '')
         + '<button type="button" class="btn danger small" id="profileSignOut">' + esc(t("signOut")) + '</button></div>' : '');
   openOverlay("profileOverlay");
+  /* Exact like totals for this member's posts, counted on
+     demand so the profile sum is never a capped tally. */
+  ensurePostCounts(myPosts.map(function(p){ return p.id; }))
+    .then(function(changed){
+      if(changed && $("#profileOverlay").classList.contains("open"))
+        openProfile(key);
+    });
   if(sb && authorId){
     sb.from("community_comments").select("id", {count:"exact", head:true})
       .eq("author_id", authorId).then(function(res){
@@ -4505,30 +4577,42 @@ function loadForum(){
   if(isAdmin(currentUser)) loadReports();
 }
 function loadForumMeta(){
-  /* Reactions, comment counts and profiles only for the posts on
-     screen, so 500 concurrent readers stay light on the free plan. */
+  /* Totals are exact server counts for the posts on screen
+     (ensurePostCounts, driven by renderForum), so a post with
+     thousands of likes costs the same as one with none and the
+     number is never cut by a row-fetch cap. Here only the
+     member's own likes load: one small query scoped to his
+     account, at most one row per loaded post. */
   if(!sb || !forumPosts.length) return;
   var ids = forumPosts.map(function(p){ return p.id; });
   var authors = [];
   forumPosts.forEach(function(p){
     if(p.author_id && authors.indexOf(p.author_id) === -1) authors.push(p.author_id);
   });
-  withTimeout(sb.from("community_reactions").select("post_id,user_id,type").in("post_id", ids).range(0, 4999))
-    .then(function(res){
-      if(!res.error && res.data) forumReactions = dedupeReactions(res.data);
-      renderForum();
-    }).catch(function(){});
-  withTimeout(sb.from("community_comments").select("post_id").in("post_id", ids).range(0, 4999))
-    .then(function(res){
-      if(!res.error && res.data){
-        commentCounts = {};
-        res.data.forEach(function(c){
-          var k = String(c.post_id);
-          commentCounts[k] = (commentCounts[k] || 0) + 1;
+  /* Posts were just reloaded, so visible totals recount fresh. */
+  ids.forEach(function(id){ delete countsFetchedAt[String(id)]; });
+  renderForum();
+  if(currentUser){
+    var seqs = Object.assign({}, likeSeq), uid = currentUser.id;
+    withTimeout(sb.from("community_reactions").select("post_id")
+      .eq("user_id", uid).eq("type", "like").in("post_id", ids).range(0, 199))
+      .then(function(res){
+        if(res.error || !res.data) return;
+        var next = {};
+        res.data.forEach(function(r){ next[String(r.post_id)] = true; });
+        /* A like tapped while this loaded keeps its newer state. */
+        ids.forEach(function(id){
+          var k = String(id);
+          if((likeSeq[k] || 0) !== (seqs[k] || 0)){
+            if(myLikes[k]) next[k] = true; else delete next[k];
+          }
         });
-      }
-      renderForum();
-    }).catch(function(){});
+        myLikes = next;
+        renderForum();
+      }).catch(function(){});
+  } else {
+    myLikes = {};
+  }
   if(authors.length){
     /* Public profiles come from the masked public_profiles view:
        whatsapp and email arrive only when their owner allowed it.
@@ -5628,25 +5712,28 @@ document.addEventListener("click", function(e){
     if(!requireLogin() || !requireCommunity()) return;
     var pid = like.getAttribute("data-like");
     if(pendingLikes[String(pid)]) return; /* one tap, one change */
-    var wasLiked = iLiked(pid);
-    pendingLikes[String(pid)] = true;
+    var wasLiked = iLiked(pid), pkey = String(pid);
+    pendingLikes[pkey] = true;
+    likeSeq[pkey] = (likeSeq[pkey] || 0) + 1;
     if(wasLiked){
-      forumReactions = forumReactions.filter(function(r){
-        return !(String(r.post_id) === String(pid) && isMine(r.user_id, r.user_email)); });
-    } else if(!forumReactions.some(function(r){
-        return String(r.post_id) === String(pid) && isMine(r.user_id, r.user_email); })){
-      forumReactions.push({post_id: pid, user_id: currentUser.id, type: "like"});
+      delete myLikes[pkey];
+      likeCounts[pkey] = Math.max(0, likeCount(pid) - 1);
+    } else {
+      myLikes[pkey] = true;
+      likeCounts[pkey] = likeCount(pid) + 1;
     }
     paintLikeButtons(pid); /* count and state update instantly, in place */
     var finishLike = function(ok){
-      delete pendingLikes[String(pid)];
+      delete pendingLikes[pkey];
       if(!ok){
         /* Roll back to the exact previous state and say so. */
-        if(wasLiked && !iLiked(pid))
-          forumReactions.push({post_id: pid, user_id: currentUser.id, type: "like"});
-        if(!wasLiked)
-          forumReactions = forumReactions.filter(function(r){
-            return !(String(r.post_id) === String(pid) && isMine(r.user_id, r.user_email)); });
+        if(wasLiked){
+          myLikes[pkey] = true;
+          likeCounts[pkey] = likeCount(pid) + 1;
+        } else {
+          delete myLikes[pkey];
+          likeCounts[pkey] = Math.max(0, likeCount(pid) - 1);
+        }
         toast(t("saveFail"));
       }
       paintLikeButtons(pid);
@@ -5726,7 +5813,12 @@ document.addEventListener("click", function(e){
     if(!confirmArm(dc)) return;
     sb.from("community_comments").delete().eq("id", dc.getAttribute("data-del-comment")).then(function(res){
       if(res.error){ toast(t("saveFail")); return; }
-      toast(t("commentDeleted")); loadForum();
+      toast(t("commentDeleted"));
+      /* Drop the cached list so the exact count and the shown
+         comments both come back fresh from the server. */
+      var dcp = dc.getAttribute("data-del-comment-post");
+      if(dcp){ delete detailComments[String(dcp)]; delete countsFetchedAt[String(dcp)]; }
+      loadForum();
     });
     return;
   }
