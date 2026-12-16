@@ -242,17 +242,71 @@
        return query select target, p_make_admin;
      end $$;
 
+     -- Presence for the owner only: signed-in members whose
+     -- analytics heartbeat (bound to their account id) landed
+     -- in the last 5 minutes, with email, name and last
+     -- activity. Guests come back as a session count only,
+     -- never an identity: guest_sessions repeats on every row,
+     -- and a lone row with a null email carries it when no
+     -- member is online. A session that signed in midway is
+     -- not also counted as a guest. For this to stay honest,
+     -- the site_analytics insert policy must keep user_id null
+     -- or equal to auth.uid(), so nobody can fake another
+     -- member's presence.
+     create or replace function public.owner_online_users()
+     returns table(email text, full_name text,
+                   last_seen timestamptz, guest_sessions bigint)
+     language plpgsql stable security definer
+     set search_path = public as $$
+     begin
+       if not public.is_site_owner() then
+         raise exception 'owner_only';
+       end if;
+       return query
+         with recent as (
+           select session_key, user_id, created_at
+           from public.site_analytics
+           where created_at >= now() - interval '5 minutes'
+         ), members as (
+           select u.email::text as email, p.full_name,
+                  max(r.created_at) as last_seen
+           from recent r
+           join auth.users u on u.id = r.user_id
+           left join public.profiles p on p.id = u.id
+           group by u.email, p.full_name
+         ), guests as (
+           select count(distinct r.session_key) as n
+           from recent r
+           where r.user_id is null
+             and not exists (
+               select 1 from recent r2
+               where r2.session_key = r.session_key
+                 and r2.user_id is not null)
+         )
+         select m.email, m.full_name, m.last_seen, g.n
+         from members m cross join guests g
+         union all
+         select null, null, null, g.n
+         from guests g
+         where not exists (select 1 from members)
+         order by 3 desc nulls last, 1;
+     end $$;
+
      revoke all on function public.is_site_owner() from public, anon;
      revoke all on function public.owner_list_admins() from public, anon;
      revoke all on function public.owner_search_members(text)
        from public, anon;
      revoke all on function public.owner_set_admin(text, boolean)
        from public, anon;
+     revoke all on function public.owner_online_users()
+       from public, anon;
      grant execute on function public.is_site_owner() to authenticated;
      grant execute on function public.owner_list_admins() to authenticated;
      grant execute on function public.owner_search_members(text)
        to authenticated;
      grant execute on function public.owner_set_admin(text, boolean)
+       to authenticated;
+     grant execute on function public.owner_online_users()
        to authenticated;
 
      -- The owner's own admin row, once, so his account holds
@@ -2561,6 +2615,14 @@ footer button.flink:hover{color:var(--gold-bright)}
             <span class="a-txt"><b data-i18n="adminActOwners">إدارة الملاك</b><span data-i18n="adminActOwnersD">ترقية حسابات لأدمن أو إزالتها، للمالك فقط</span></span>
             <svg class="a-chev" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
           </button>
+          <!-- Owner only, like إدارة الملاك above: who is on the
+               site right now, by email. Hidden until the owner
+               account is confirmed; the server refuses the rest. -->
+          <button class="admin-action" type="button" data-admin-go="online" id="adminOnlineBtn" hidden>
+            <span class="a-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
+            <span class="a-txt"><b data-i18n="adminActOnline">الموجودون الآن</b><span data-i18n="adminActOnlineD">إيميلات المسجلين الفاتحين الموقع دلوقتي، للمالك فقط</span></span>
+            <svg class="a-chev" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
         </div>
       </div>
 
@@ -2836,6 +2898,21 @@ footer button.flink:hover{color:var(--gold-bright)}
         <div id="ownersResults"></div>
         <h3 class="font-head" style="font-size:1.05rem;margin:24px 0 10px" data-i18n="ownersCurrentTitle">الأدمن الحاليون</h3>
         <div id="ownersCurrent"></div>
+      </div>
+
+      <!-- Owner only: members on the site in the last 5 minutes,
+           by name and email, refreshed automatically. Guests
+           appear as a count only, with no identity. The list
+           comes from owner_online_users on the server, which
+           refuses every account but the owner's. -->
+      <div data-pane="online" hidden>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px">
+          <span class="meta" id="onlineNote" style="flex:1;min-width:180px"></span>
+          <button class="btn ghost small" type="button" id="onlineRefresh" data-i18n="onlineRefresh">تحديث الآن</button>
+        </div>
+        <div id="onlineSummary" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"></div>
+        <div id="onlineList"></div>
+        <p class="note" data-i18n="onlinePrivacyNote">القائمة دي للمالك بس، ومش بتظهر لأي حد تاني. الزوار من غير حساب بيظهروا عدد بس، من غير أي بيانات عنهم.</p>
       </div>
     </div>
   </div>
@@ -3520,6 +3597,14 @@ ar:{
   ownersPromoted:"تمت ترقية الحساب لأدمن.", ownersDemoted:"تمت إزالة صلاحية الأدمن من الحساب.",
   ownersFail:"تعذر تنفيذ الطلب على السيرفر. حاول مرة أخرى بعد قليل.",
   ownersNotFound:"الحساب ده مش مسجل على الموقع. لازم يسجل الأول وبعدين ترقيه.",
+  adminActOnline:"الموجودون الآن", adminActOnlineD:"إيميلات المسجلين الفاتحين الموقع دلوقتي، للمالك فقط",
+  adminHintOnline:"المسجلون اللي فتحوا الموقع آخر 5 دقائق، والقائمة بتتحدث لوحدها. الزوار من غير حساب بيظهروا عدد بس.",
+  onlineRefresh:"تحديث الآن", onlineLoading:"جارٍ التحميل...",
+  onlineFail:"تعذر تحميل الموجودين الآن من السيرفر. حاول مرة أخرى بعد قليل.",
+  onlineEmpty:"مفيش مسجلين فاتحين الموقع دلوقتي.",
+  onlineMembers:"{n} مسجل موجود الآن", onlineGuests:"{n} زائر من غير حساب",
+  onlineLastSeen:"آخر نشاط {when}", onlineUpdated:"آخر تحديث", onlineYou:"انت",
+  onlinePrivacyNote:"القائمة دي للمالك بس، ومش بتظهر لأي حد تاني. الزوار من غير حساب بيظهروا عدد بس، من غير أي بيانات عنهم.",
   stepPostTitle:"عنوان الخبر وتصنيفه", stepPostBody:"نص الخبر",
   stepPostImage:"صورة الخبر (اختيارية)", stepPostImageD:"ارفع صورة من جهازك، أو اتركها فارغة.",
   stepPostMore:"خيارات إضافية: رابط صورة أو فيديو",
@@ -3866,6 +3951,14 @@ en:{
   ownersPromoted:"The account is now an admin.", ownersDemoted:"Admin rights were removed from the account.",
   ownersFail:"The server could not complete this request. Please try again shortly.",
   ownersNotFound:"This account is not registered on the site. It must sign up first, then you can promote it.",
+  adminActOnline:"Online now", adminActOnlineD:"Emails of signed-in members on the site right now, owner only",
+  adminHintOnline:"Signed-in members who opened the site in the last 5 minutes, refreshed automatically. Guests without an account appear as a count only.",
+  onlineRefresh:"Refresh now", onlineLoading:"Loading...",
+  onlineFail:"The server could not load who is online. Please try again shortly.",
+  onlineEmpty:"No signed-in members are on the site right now.",
+  onlineMembers:"{n} signed in now", onlineGuests:"{n} guests without an account",
+  onlineLastSeen:"Last active {when}", onlineUpdated:"Last updated", onlineYou:"You",
+  onlinePrivacyNote:"This list is for the owner only and is never shown to anyone else. Guests without an account appear as a count only, with no data about them.",
   stepPostTitle:"Post title and category", stepPostBody:"Post text",
   stepPostImage:"Post photo (optional)", stepPostImageD:"Upload a photo from your device, or leave it empty.",
   stepPostMore:"More options: photo link or video",
@@ -6636,7 +6729,10 @@ var ownerListState = "idle"; /* idle | loading | ready | fail */
 function renderOwnerGate(){
   var btn = $("#adminOwnersBtn");
   if(btn) btn.hidden = !isSiteOwner();
-  if(adminPane === "owners" && !isSiteOwner()) switchTab("home");
+  var onlineBtn = $("#adminOnlineBtn");
+  if(onlineBtn) onlineBtn.hidden = !isSiteOwner();
+  if((adminPane === "owners" || adminPane === "online")
+      && !isSiteOwner()) switchTab("home");
 }
 function clearOwnerAdminData(){
   ownerAdmins = []; ownerResults = []; ownerSearched = false;
@@ -6645,6 +6741,7 @@ function clearOwnerAdminData(){
   if(r) r.innerHTML = "";
   if(c) c.innerHTML = "";
   if(s) s.value = "";
+  clearOnlineData();
   renderOwnerGate();
 }
 function ownerRowHtml(row, isCurrentList){
@@ -6749,6 +6846,105 @@ function setOwnerAdmin(email, makeAdmin, btn){
       toast(t("ownersFail"));
     });
 }
+/* ---------- Owner only: who is online now ----------
+   Presence rides the existing analytics heartbeat, which is
+   bound to the signed-in account id. The list itself comes
+   from owner_online_users on the server: email, name and last
+   activity for members seen in the last 5 minutes, plus a
+   guest session count with no identity. The server refuses
+   every account but the owner's, regular admins included, so
+   revealing this markup in a tampered page shows nothing.
+   While the pane is open it refreshes itself every 30
+   seconds; a failed refresh keeps the last good list. */
+var onlineUsers = [], onlineGuestCount = null;
+var onlineState = "idle"; /* idle | loading | ready | fail */
+var onlineLoading = false, onlineTimer = null, onlineUpdatedAt = null;
+function clearOnlineData(){
+  onlineUsers = []; onlineGuestCount = null;
+  onlineState = "idle"; onlineUpdatedAt = null;
+  stopOnlineAutoRefresh();
+  var list = $("#onlineList"), sum = $("#onlineSummary"), note = $("#onlineNote");
+  if(list) list.innerHTML = "";
+  if(sum) sum.innerHTML = "";
+  if(note) note.textContent = "";
+}
+function renderOnline(){
+  var list = $("#onlineList"), sum = $("#onlineSummary"), note = $("#onlineNote");
+  if(!list || !sum || !note) return;
+  if(!isSiteOwner()){ list.innerHTML = ""; sum.innerHTML = ""; note.textContent = ""; return; }
+  if(onlineState === "loading" && onlineUpdatedAt == null){
+    note.textContent = t("onlineLoading");
+    sum.innerHTML = ""; list.innerHTML = "";
+    return;
+  }
+  if(onlineState === "fail" && onlineUpdatedAt == null){
+    note.textContent = t("onlineFail");
+    sum.innerHTML = ""; list.innerHTML = "";
+    return;
+  }
+  note.textContent = onlineState === "fail"
+    ? t("onlineFail")
+    : t("onlineUpdated") + " " + new Date(onlineUpdatedAt).toLocaleTimeString(
+        lang === "ar" ? "ar-EG" : "en-GB",
+        {hour:"2-digit", minute:"2-digit", second:"2-digit"});
+  sum.innerHTML = '<span class="chip gold"><span class="live-dot" aria-hidden="true"></span>'
+      + esc(t("onlineMembers").replace("{n}", fmtNum(onlineUsers.length))) + '</span>'
+    + '<span class="chip">'
+      + esc(t("onlineGuests").replace("{n}", fmtNum(onlineGuestCount))) + '</span>';
+  if(!onlineUsers.length){
+    list.innerHTML = '<p style="color:var(--muted)">' + esc(t("onlineEmpty")) + '</p>';
+    return;
+  }
+  var myEmail = currentUser ? String(currentUser.email || "").toLowerCase() : "";
+  list.innerHTML = onlineUsers.map(function(u){
+    var email = String(u.email || "");
+    var name = u.full_name || email;
+    var you = email.toLowerCase() === myEmail
+      ? ' <span class="chip gold">' + esc(t("onlineYou")) + '</span>' : "";
+    return '<div class="manage-row"><span class="live-dot" aria-hidden="true"></span>'
+      + '<div class="grow"><b>' + esc(name) + you + '</b>'
+      + '<span dir="ltr" style="display:block;text-align:start">' + esc(email) + '</span>'
+      + '<span style="display:block">' + esc(t("onlineLastSeen").replace("{when}", timeAgo(u.last_seen))) + '</span>'
+      + '</div></div>';
+  }).join("");
+}
+function loadOnlineUsers(){
+  if(!isSiteOwner()){ renderOnline(); return; }
+  if(!sb){ onlineState = "fail"; renderOnline(); return; }
+  if(onlineLoading) return;
+  onlineLoading = true;
+  if(onlineUpdatedAt == null){ onlineState = "loading"; renderOnline(); }
+  withTimeout(sb.rpc("owner_online_users")).then(function(res){
+    onlineLoading = false;
+    if(res.error || !res.data){
+      onlineState = "fail"; renderOnline(); return;
+    }
+    var rows = res.data;
+    onlineGuestCount = rows.length ? Number(rows[0].guest_sessions || 0) : 0;
+    onlineUsers = rows.filter(function(r){ return r.email; });
+    onlineState = "ready";
+    onlineUpdatedAt = Date.now();
+    renderOnline();
+  }).catch(function(){
+    onlineLoading = false;
+    onlineState = "fail"; renderOnline();
+  });
+}
+function startOnlineAutoRefresh(){
+  stopOnlineAutoRefresh();
+  onlineTimer = setInterval(function(){
+    var pane = $('[data-pane="online"]');
+    if(!pane || pane.hidden
+        || !$("#adminOverlay").classList.contains("open")){
+      stopOnlineAutoRefresh();
+      return;
+    }
+    if(document.visibilityState === "visible") loadOnlineUsers();
+  }, 30000);
+}
+function stopOnlineAutoRefresh(){
+  if(onlineTimer){ clearInterval(onlineTimer); onlineTimer = null; }
+}
 var postPreviewFileUrl = "", postImageRemoved = false;
 function updatePreview(){
   var box = $("#postPreview");
@@ -6818,14 +7014,15 @@ var ADMIN_SECTIONS = {
   video:["adminActVideo","adminHintVideo"], staff:["adminActStaff","adminHintStaff"],
   lab:["adminActLab","adminHintLab"], doc:["adminActDoc","adminHintDoc"],
   moderate:["adminActModerate","adminHintModerate"], stats:["adminActStats","adminHintStats"],
-  owners:["adminActOwners","adminHintOwners"]
+  owners:["adminActOwners","adminHintOwners"],
+  online:["adminActOnline","adminHintOnline"]
 };
 function switchTab(name){
   if(!isAdmin(currentUser)){ closeOverlay("adminOverlay"); return; }
   /* The owners section exists for the one owner account only:
      a regular admin never sees its button, and asking for the
      pane directly lands back home. The server refuses him too. */
-  if(name === "owners" && !isSiteOwner()) name = "home";
+  if((name === "owners" || name === "online") && !isSiteOwner()) name = "home";
   adminPane = ADMIN_SECTIONS[name] ? name : "home";
   $$("#adminOverlay [data-pane]").forEach(function(p){
     p.hidden = p.getAttribute("data-pane") !== adminPane;
@@ -6846,6 +7043,16 @@ function switchTab(name){
   if(adminPane === "manage") renderManage();
   if(adminPane === "staff") renderStaffManage();
   if(adminPane === "owners"){ renderOwnerResults(); loadOwnerAdmins(); }
+  if(adminPane === "online"){
+    /* His own heartbeat first, so the owner sees himself in
+       the list he is reading; the auto-refresh catches the
+       row if it lands after this first load. */
+    sendAnalytics("heartbeat");
+    loadOnlineUsers();
+    startOnlineAutoRefresh();
+  } else {
+    stopOnlineAutoRefresh();
+  }
   renderOwnerGate();
 }
 function openAdminPanel(){
@@ -7623,6 +7830,7 @@ $("#openAdminPanel").addEventListener("click", function(){
   openAdminPanel(); restorePostDraft();
 });
 $("#statsRefresh").addEventListener("click", loadStats);
+$("#onlineRefresh").addEventListener("click", loadOnlineUsers);
 $("#adminOverlay").addEventListener("click", function(e){
   var go = e.target.closest("[data-admin-go]");
   if(go){ switchTab(go.getAttribute("data-admin-go")); return; }
@@ -8458,6 +8666,7 @@ function onAuthUserChanged(){
   notifReadIds = {}; notifReadPostIds = {};
   clearOwnerAdminData();
   if(currentUser){
+    sendAnalytics("heartbeat");
     renderNotifBadge();
     if(notifEnabled()){
       loadNotifications(true);
