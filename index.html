@@ -1392,51 +1392,82 @@ footer button.flink:hover{color:var(--gold-bright)}
      fields, sign-in, new account, guest, language and appearance.
      Sizes breathe with the viewport height (dvh) so shorter phones
      tighten instead of scrolling. Sign-up may scroll a little.
-   - About the department: two full topic pages, each rich in its
-     subject, instead of many near-empty pages. Page one: head of
-     department, vision and mission. Page two: the two sections,
-     the programmes and contact.
+   - About the department: two calm topic pages, each one quiet
+     sheet. Page one: an introduction to the department, then its
+     vision and mission. Page two: the two sections, the study
+     programmes and contact. No head-of-department widget; he is
+     named in one quiet line at the end of the introduction.
    - No black footer block anywhere; contact lives in More and on
      the second About page.
    ================================================================ */
-.about-nav{display:flex;gap:8px;margin-bottom:16px}
-.about-nav button{
-  flex:1;min-height:50px;padding:9px 12px;border-radius:14px;
-  border:1px solid var(--line);background:var(--surface);color:var(--muted);
-  font-weight:800;font-family:"Cairo","IBM Plex Sans Arabic",sans-serif;font-size:.96rem;
+.about-nav{
+  display:flex;gap:5px;max-width:600px;margin-bottom:18px;padding:5px;
+  background:var(--surface2);border:1px solid var(--line);border-radius:16px;
 }
-.about-nav button.active{background:#B8860B;color:#1C1A14;border-color:#B8860B}
+.about-nav button{
+  flex:1;min-height:48px;padding:9px 12px;border:0;border-radius:12px;background:transparent;
+  color:var(--muted);font-weight:800;font-family:"Cairo","IBM Plex Sans Arabic",sans-serif;font-size:.98rem;
+}
+.about-nav button.active{background:#B8860B;color:#1C1A14}
 .about-page{display:none}
-.about-page.on{display:grid;gap:16px}
-.about-head{padding:24px}
-.about-head .who{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
-.about-head .head-text{color:var(--muted);margin:16px 0 0;font-size:1.02rem}
-.about-vm{display:grid;gap:16px}
-@media(min-width:820px){.about-vm{grid-template-columns:1fr 1fr}}
-.about-vm .vm{padding:24px;height:100%}
-.about-vm .vm .ic{width:48px;height:48px;border-radius:14px;background:var(--gold-soft);color:var(--gold);display:flex;align-items:center;justify-content:center;margin-bottom:12px}
-.about-card{padding:24px}
-.about-card > h3{font-size:1.18rem;font-weight:800;margin-bottom:12px}
-.section-tiles{display:grid;gap:12px;margin-bottom:14px}
-@media(min-width:640px){.section-tiles{grid-template-columns:1fr 1fr}}
-.section-tile{background:var(--surface2);border:1px solid var(--line);border-radius:16px;padding:18px}
-.section-tile svg{color:var(--gold);margin-bottom:9px}
-.section-tile b{display:block;font-family:"Cairo","IBM Plex Sans Arabic",sans-serif;font-size:1.08rem}
-.section-tile span{color:var(--muted);font-size:.93rem}
+.about-page.on{display:block}
+.about-sheet{padding:clamp(24px,4vw,42px)}
+.about-sheet.narrow{max-width:900px;margin-inline:auto}
+.about-lead{margin:0;font-size:clamp(1.06rem,2.4vw,1.18rem);line-height:2}
+.about-lead + .about-lead{margin-top:14px;color:var(--muted);font-size:clamp(1rem,2.2vw,1.08rem)}
+.about-headline{
+  margin:24px 0 0;padding-top:16px;border-top:1px solid var(--line);
+  color:var(--muted);font-size:.96rem;
+}
+.about-vm{display:grid;gap:28px;margin-top:34px}
+@media(min-width:760px){
+  .about-vm{grid-template-columns:1fr 1fr;gap:0}
+  .about-vm > div + div{border-inline-start:1px solid var(--line);padding-inline-start:38px;margin-inline-start:38px}
+}
+.about-h{font-size:1.04rem;font-weight:800;margin-bottom:12px}
+.about-h::before{
+  content:"";display:block;width:38px;height:3px;border-radius:3px;margin-bottom:11px;
+  background:linear-gradient(90deg,var(--gold-bright),var(--gold));
+}
+.about-vm p{margin:0;color:var(--muted);line-height:1.9}
+.about-note{margin:20px 0 0;color:var(--muted);font-size:.86rem}
+.about-block + .about-block{margin-top:38px;padding-top:34px;border-top:1px solid var(--line)}
+.about-sections{display:grid;gap:24px}
+@media(min-width:700px){.about-sections{grid-template-columns:1fr 1fr;gap:24px 44px}}
+.about-section .num{
+  display:block;color:var(--gold);font-family:"Cairo",sans-serif;
+  font-weight:800;font-size:.86rem;letter-spacing:.08em;margin-bottom:5px;
+}
+.about-section b{display:block;font-family:"Cairo","IBM Plex Sans Arabic",sans-serif;font-size:1.13rem;margin-bottom:5px}
+.about-section p{margin:0;color:var(--muted);line-height:1.85}
+#aboutProgramsGrid{display:grid;counter-reset:about-prog}
+@media(min-width:860px){#aboutProgramsGrid{grid-template-columns:1fr 1fr;column-gap:48px}}
+#aboutProgramsGrid .program{
+  background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;
+  padding:15px 2px;align-items:flex-start;
+}
+#aboutProgramsGrid .program svg{display:none}
+#aboutProgramsGrid .program::before{
+  counter-increment:about-prog;content:counter(about-prog,decimal-leading-zero);
+  color:var(--gold);font-family:"Cairo",sans-serif;font-weight:800;font-size:.88rem;
+  min-width:32px;padding-top:4px;
+}
+#aboutProgramsGrid .program b{font-size:1.03rem}
+#aboutProgramsGrid .program span{font-size:.93rem}
+#aboutContactList{display:flex;flex-wrap:wrap;gap:10px 30px}
+#aboutContactList .contact-row{font-size:.95rem;padding:0;border:0;flex-wrap:wrap}
+#aboutContactList .contact-row .lbl{font-weight:700;color:var(--ink);min-width:0}
 .contact-rows{display:grid;gap:4px}
 .contact-rows .contact-row{font-size:1rem;padding:7px 0;border-bottom:1px solid var(--line)}
 .contact-rows .contact-row:last-child{border-bottom:0}
 .contact-rows .contact-row .lbl{font-weight:700;color:var(--ink);min-width:118px}
 @media(max-width:640px){
-  .about-head,.about-card,.about-vm .vm{padding:19px}
-  .about-head .who{gap:14px}
-  .about-head .avatar{width:76px;height:76px;font-size:1.6rem}
-  .about-nav button{font-size:.9rem;padding:8px 8px}
-  .section-tiles{grid-template-columns:1fr 1fr;gap:10px}
-  .section-tile{padding:14px}
-  .section-tile b{font-size:.99rem}
-  .section-tile span{font-size:.87rem;line-height:1.65}
-  .about-card .program{padding:11px 2px}
+  .about-nav button{font-size:.93rem;padding:8px 6px}
+  .about-sheet{padding:23px 19px}
+  .about-vm{gap:26px;margin-top:30px}
+  .about-block + .about-block{margin-top:32px;padding-top:28px}
+  #aboutProgramsGrid .program{padding:13px 0}
+  #aboutContactList{flex-direction:column;gap:9px}
   .contact-rows .contact-row{flex-wrap:wrap;padding:5px 0}
   .contact-rows .contact-row .lbl{min-width:0}
 }
@@ -1758,63 +1789,55 @@ footer button.flink:hover{color:var(--gold-bright)}
 
     <div data-dept-pane="about">
       <div class="about-nav" role="tablist" aria-label="عن القسم">
-        <button type="button" role="tab" data-about-page="0" class="active" aria-selected="true" data-i18n="aboutPage1">رئيس القسم والرؤية والرسالة</button>
-        <button type="button" role="tab" data-about-page="1" aria-selected="false" data-i18n="aboutPage2">الشعبتان والبرامج والتواصل</button>
+        <button type="button" role="tab" data-about-page="0" class="active" aria-selected="true" data-i18n="aboutPage1">نبذة القسم</button>
+        <button type="button" role="tab" data-about-page="1" aria-selected="false" data-i18n="aboutPage2">الشعبتان والبرامج</button>
       </div>
 
       <div class="about-page on" data-about-pane="0">
-        <div class="card about-head">
-          <div class="who">
-            <div class="avatar" id="headAvatar" aria-hidden="true">و</div>
+        <div class="card about-sheet narrow">
+          <p class="about-lead" data-i18n="aboutIntro1">قسم الفيزياء بكلية العلوم، جامعة قناة السويس بالإسماعيلية، يقدم برامج دراسية في الفيزياء وتطبيقاتها لمرحلتي البكالوريوس والدراسات العليا، منها الفيزياء والكيمياء والفيزياء والبيولوجي.</p>
+          <p class="about-lead" data-i18n="aboutIntro2">يضم القسم شعبة الفيزياء وشعبة الفيزياء والكيمياء، وثمانية معامل تخدم التدريس والبحث العلمي في فروع الفيزياء المختلفة. ويعمل القسم على تقديم دراسة متقدمة توازي المعايير العالمية، وتشجيع التميز العلمي والابتكار، وخدمة البيئة والمجتمع.</p>
+          <p class="about-headline" data-i18n="aboutHeadLine">يرأس القسم الدكتور وليد السيد محمود.</p>
+          <div class="about-vm">
             <div>
-              <h3 class="font-head" style="font-size:1.35rem;font-weight:800" data-i18n="headName">الدكتور وليد السيد محمود</h3>
-              <div style="color:var(--gold);font-weight:800" data-i18n="headRole">رئيس قسم الفيزياء</div>
-              <div style="color:var(--muted);font-size:.94rem" data-i18n="brandSub">كلية العلوم، جامعة قناة السويس</div>
-              <div id="headContact"></div>
+              <h3 class="about-h" data-i18n="visionTitle">الرؤية</h3>
+              <p dir="ltr" style="text-align:left">The department looks forward to providing advanced study equivalent to international standards in order to graduate distinguished cadres that contribute to scientific research and interact with environmental and community problems.</p>
+            </div>
+            <div>
+              <h3 class="about-h" data-i18n="missionTitle">الرسالة</h3>
+              <p dir="ltr" style="text-align:left">Teach and develop physics programs and apply them in a way that encourages scientific excellence and innovation.</p>
             </div>
           </div>
-          <p class="head-text" data-i18n="headText">يرحب قسم الفيزياء بطلابه وباحثيه وزواره في موقعه، حيث تجدون أخبار القسم وفعالياته وإنجازاته، والتعريف ببرامجه الدراسية ومعامله وهيئة تدريسه. يعمل القسم على تقديم دراسة متقدمة توازي المعايير العالمية، وتشجيع التميز العلمي والابتكار، وخدمة البيئة والمجتمع.</p>
-        </div>
-        <div class="about-vm">
-          <div class="card vm">
-            <div class="ic" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></div>
-            <h3 data-i18n="visionTitle">رؤية القسم</h3>
-            <p dir="ltr" style="text-align:left">The department looks forward to providing advanced study equivalent to international standards in order to graduate distinguished cadres that contribute to scientific research and interact with environmental and community problems.</p>
-            <p class="note" data-i18n="officialPending">النص العربي الرسمي قيد الاعتماد من القسم.</p>
-          </div>
-          <div class="card vm">
-            <div class="ic" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></div>
-            <h3 data-i18n="missionTitle">رسالة القسم</h3>
-            <p dir="ltr" style="text-align:left">Teach and develop physics programs and apply them in a way that encourages scientific excellence and innovation.</p>
-            <p class="note" data-i18n="officialPending">النص العربي الرسمي قيد الاعتماد من القسم.</p>
-          </div>
+          <p class="about-note" data-i18n="officialPending">النص العربي الرسمي قيد الاعتماد من القسم.</p>
         </div>
       </div>
 
       <div class="about-page" data-about-pane="1">
-        <div class="card about-card">
-          <h3 class="font-head" data-i18n="sectionsTitle">شعبتا القسم</h3>
-          <div class="section-tiles">
-            <div class="section-tile">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2"/><ellipse cx="12" cy="12" rx="10" ry="4.2"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(120 12 12)"/></svg>
-              <b data-i18n="sectionPhysics">شعبة الفيزياء</b>
-              <span data-i18n="sectionPhysicsText">دراسة الفيزياء وفروعها وتطبيقاتها.</span>
+        <div class="card about-sheet">
+          <div class="about-block">
+            <h3 class="about-h" data-i18n="sectionsTitle">شعبتا القسم</h3>
+            <div class="about-sections">
+              <div class="about-section">
+                <span class="num" aria-hidden="true">01</span>
+                <b data-i18n="sectionPhysics">شعبة الفيزياء</b>
+                <p data-i18n="sectionPhysicsText">دراسة الفيزياء وفروعها وتطبيقاتها، ضمن برامج البكالوريوس والدراسات العليا بالقسم.</p>
+              </div>
+              <div class="about-section">
+                <span class="num" aria-hidden="true">02</span>
+                <b data-i18n="sectionPhysicsChem">شعبة الفيزياء والكيمياء</b>
+                <p data-i18n="sectionPhysicsChemText">دراسة تجمع بين الفيزياء والكيمياء، ضمن برامج القسم الدراسية.</p>
+              </div>
             </div>
-            <div class="section-tile">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.5 19a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9V3"/><path d="M7 15h10"/></svg>
-              <b data-i18n="sectionPhysicsChem">شعبة الفيزياء والكيمياء</b>
-              <span data-i18n="sectionPhysicsChemText">دراسة تجمع بين الفيزياء والكيمياء.</span>
-            </div>
+            <p class="about-note" data-i18n="sectionsText">تستكمل البيانات الرسمية للشعبتين هنا فور اعتمادها من القسم.</p>
           </div>
-          <p style="color:var(--muted);margin:0" data-i18n="sectionsText">يضم القسم شعبة الفيزياء وشعبة الفيزياء والكيمياء. تستكمل البيانات الرسمية للشعبتين هنا فور اعتمادها من القسم.</p>
-        </div>
-        <div class="card about-card">
-          <h3 class="font-head" data-i18n="segPrograms">البرامج</h3>
-          <div class="programs" id="aboutProgramsGrid"></div>
-        </div>
-        <div class="card about-card">
-          <h3 class="font-head" data-i18n="contactTitle">تواصل مع القسم</h3>
-          <div class="contact-rows" id="aboutContactList"></div>
+          <div class="about-block">
+            <h3 class="about-h" data-i18n="aboutProgramsTitle">برامج الدراسة</h3>
+            <div class="programs" id="aboutProgramsGrid"></div>
+          </div>
+          <div class="about-block">
+            <h3 class="about-h" data-i18n="contactTitle">تواصل مع القسم</h3>
+            <div id="aboutContactList"></div>
+          </div>
         </div>
       </div>
       <div id="aboutPager"></div>
@@ -2503,9 +2526,9 @@ ar:{
   videosTitle:"فيديوهات القسم", videosSub:"تسجيلات الفعاليات والمحاضرات والأنشطة التي ينشرها القسم.",
   headTitle:"كلمة رئيس القسم", headName:"الدكتور وليد السيد محمود", headRole:"رئيس قسم الفيزياء",
   headText:"يرحب قسم الفيزياء بطلابه وباحثيه وزواره في موقعه، حيث تجدون أخبار القسم وفعالياته وإنجازاته، والتعريف ببرامجه الدراسية ومعامله وهيئة تدريسه. يعمل القسم على تقديم دراسة متقدمة توازي المعايير العالمية، وتشجيع التميز العلمي والابتكار، وخدمة البيئة والمجتمع.",
-  visionTitle:"رؤية القسم",
+  visionTitle:"الرؤية",
   visionText:"The department looks forward to providing advanced study equivalent to international standards in order to graduate distinguished cadres that contribute to scientific research and interact with environmental and community problems.",
-  missionTitle:"رسالة القسم",
+  missionTitle:"الرسالة",
   missionText:"Teach and develop physics programs and apply them in a way that encourages scientific excellence and innovation.",
   staffTitle:"هيئة التدريس والهيئة المعاونة", staffSub:"أعضاء هيئة التدريس والهيئة المعاونة بقسم الفيزياء.",
   labsTitle:"معامل القسم", labsSub:"ثمانية معامل تخدم التدريس والبحث العلمي في فروع الفيزياء المختلفة.",
@@ -2663,10 +2686,14 @@ ar:{
   latestTitle:"أحدث الأخبار", deptTitle:"القسم", navDept:"القسم",
   segAbout:"عن القسم", segPrograms:"البرامج", segLabs:"المعامل", segStaff:"هيئة التدريس", segDocuments:"المستندات",
   sectionsTitle:"شعبتا القسم",
-  sectionsText:"يضم القسم شعبة الفيزياء وشعبة الفيزياء والكيمياء. تستكمل البيانات الرسمية للشعبتين هنا فور اعتمادها من القسم.",
-  aboutPage1:"رئيس القسم والرؤية والرسالة", aboutPage2:"الشعبتان والبرامج والتواصل",
-  sectionPhysics:"شعبة الفيزياء", sectionPhysicsText:"دراسة الفيزياء وفروعها وتطبيقاتها.",
-  sectionPhysicsChem:"شعبة الفيزياء والكيمياء", sectionPhysicsChemText:"دراسة تجمع بين الفيزياء والكيمياء.",
+  sectionsText:"تستكمل البيانات الرسمية للشعبتين هنا فور اعتمادها من القسم.",
+  aboutPage1:"نبذة القسم", aboutPage2:"الشعبتان والبرامج",
+  aboutIntro1:"قسم الفيزياء بكلية العلوم، جامعة قناة السويس بالإسماعيلية، يقدم برامج دراسية في الفيزياء وتطبيقاتها لمرحلتي البكالوريوس والدراسات العليا، منها الفيزياء والكيمياء والفيزياء والبيولوجي.",
+  aboutIntro2:"يضم القسم شعبة الفيزياء وشعبة الفيزياء والكيمياء، وثمانية معامل تخدم التدريس والبحث العلمي في فروع الفيزياء المختلفة. ويعمل القسم على تقديم دراسة متقدمة توازي المعايير العالمية، وتشجيع التميز العلمي والابتكار، وخدمة البيئة والمجتمع.",
+  aboutHeadLine:"يرأس القسم الدكتور وليد السيد محمود.",
+  aboutProgramsTitle:"برامج الدراسة",
+  sectionPhysics:"شعبة الفيزياء", sectionPhysicsText:"دراسة الفيزياء وفروعها وتطبيقاتها، ضمن برامج البكالوريوس والدراسات العليا بالقسم.",
+  sectionPhysicsChem:"شعبة الفيزياء والكيمياء", sectionPhysicsChemText:"دراسة تجمع بين الفيزياء والكيمياء، ضمن برامج القسم الدراسية.",
   officialPending:"النص العربي الرسمي قيد الاعتماد من القسم.",
   officialTextLabel:"النص الرسمي المورد من القسم",
   prevPage:"السابق", nextPage:"التالي", pageOf:"صفحة {a} من {b}",
@@ -2727,9 +2754,9 @@ en:{
   videosTitle:"Department videos", videosSub:"Recordings of department events, lectures and activities.",
   headTitle:"Head of Department", headName:"Dr. Waleed Elsayed Mahmoud", headRole:"Head of the Physics Department",
   headText:"The Physics Department welcomes its students, researchers and visitors to its website, where you will find department news, events and achievements, along with its study programmes, laboratories and staff. The department works to offer advanced study matching international standards, encourage scientific excellence and innovation, and serve the environment and society.",
-  visionTitle:"Our vision",
+  visionTitle:"Vision",
   visionText:"The department looks forward to providing advanced study equivalent to international standards in order to graduate distinguished cadres that contribute to scientific research and interact with environmental and community problems.",
-  missionTitle:"Our mission",
+  missionTitle:"Mission",
   missionText:"Teach and develop physics programs and apply them in a way that encourages scientific excellence and innovation.",
   staffTitle:"Faculty and teaching assistants", staffSub:"Members of the Physics Department academic staff.",
   labsTitle:"Department laboratories", labsSub:"Eight laboratories serving teaching and research across the branches of physics.",
@@ -2887,10 +2914,14 @@ en:{
   latestTitle:"Latest news", deptTitle:"Department", navDept:"Department",
   segAbout:"About", segPrograms:"Programs", segLabs:"Laboratories", segStaff:"Staff", segDocuments:"Documents",
   sectionsTitle:"Department sections",
-  sectionsText:"The department includes the Physics section and the Physics-Chemistry section. Official details for both sections will be completed here once approved by the department.",
-  aboutPage1:"Head, vision and mission", aboutPage2:"Sections, programmes and contact",
-  sectionPhysics:"Physics section", sectionPhysicsText:"The study of physics, its branches and applications.",
-  sectionPhysicsChem:"Physics and Chemistry section", sectionPhysicsChemText:"A study combining physics and chemistry.",
+  sectionsText:"Official details for both sections will be completed here once approved by the department.",
+  aboutPage1:"Overview", aboutPage2:"Sections and programmes",
+  aboutIntro1:"The Physics Department at the Faculty of Science, Suez Canal University in Ismailia, offers study programmes in physics and its applications at undergraduate and postgraduate levels, including Physics and Chemistry and Physics and Biology.",
+  aboutIntro2:"The department includes the Physics section and the Physics and Chemistry section, with eight laboratories serving teaching and research across the branches of physics. It works to offer advanced study matching international standards, encourage scientific excellence and innovation, and serve the environment and society.",
+  aboutHeadLine:"The department is headed by Dr. Waleed Elsayed Mahmoud.",
+  aboutProgramsTitle:"Study programmes",
+  sectionPhysics:"Physics section", sectionPhysicsText:"The study of physics, its branches and applications, within the department's undergraduate and postgraduate programmes.",
+  sectionPhysicsChem:"Physics and Chemistry section", sectionPhysicsChemText:"A study combining physics and chemistry, within the department's study programmes.",
   officialPending:"The official Arabic text is pending department approval.",
   officialTextLabel:"Official text supplied by the department",
   prevPage:"Previous", nextPage:"Next", pageOf:"Page {a} of {b}",
