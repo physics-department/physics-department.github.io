@@ -1713,6 +1713,128 @@ footer button.flink:hover{color:var(--gold-bright)}
   .fpost .fimg,.topic-img{aspect-ratio:4/3;border-radius:14px}
   .act-btn{flex:1;justify-content:center;min-height:44px}
 }
+
+/* ================================================================
+   Owner/admin panel, reorganised (2026-12-16): same navy/gold base,
+   one calm home of large actions, then one job per screen with a
+   clear way back. Nothing outside #adminOverlay changes.
+   ================================================================ */
+#adminOverlay .modal{width:min(920px,100%)}
+#adminOverlay .m-body{padding:20px 22px 26px}
+#adminOverlay .field{margin-bottom:14px}
+#adminOverlay .field:last-child{margin-bottom:0}
+#adminOverlay input[type="file"]{padding:10px 12px;background:var(--surface2);line-height:1.6}
+.admin-home-intro{margin:0 0 6px;font-size:1.02rem;line-height:1.8}
+.admin-home-sub{margin:0 0 16px;color:var(--muted);font-size:.94rem;line-height:1.75}
+#adminCounts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+#adminCounts .chip{min-height:34px;padding:5px 14px;font-size:.88rem}
+.admin-actions{display:grid;gap:12px}
+@media(min-width:720px){.admin-actions{grid-template-columns:1fr 1fr}}
+.admin-action{
+  display:flex;align-items:center;gap:14px;width:100%;min-height:78px;text-align:start;
+  background:var(--surface);border:1.5px solid var(--line);border-radius:18px;
+  padding:14px 16px;color:var(--ink);box-shadow:var(--shadow);
+}
+.admin-action:hover{border-color:var(--gold)}
+.admin-action .a-ic{width:50px;height:50px;flex:none;border-radius:15px;background:var(--sky-soft);
+  color:var(--sky);display:flex;align-items:center;justify-content:center}
+.admin-action .a-txt{flex:1;min-width:0}
+.admin-action .a-txt b{display:block;font-family:"Cairo","IBM Plex Sans Arabic",sans-serif;
+  font-size:1.08rem;line-height:1.5}
+.admin-action .a-txt span{display:block;color:var(--muted);font-size:.9rem;line-height:1.65}
+.admin-action .a-chev{flex:none;color:var(--muted)}
+[dir="rtl"] .admin-action .a-chev{transform:scaleX(-1)}
+.admin-action.primary{
+  grid-column:1/-1;min-height:92px;border-color:var(--gold);
+  background:linear-gradient(150deg,var(--navy),var(--sky));color:#fff;
+}
+.admin-action.primary .a-ic{background:rgba(216,185,94,.24);color:var(--gold-bright)}
+.admin-action.primary .a-txt b{font-size:1.22rem}
+.admin-action.primary .a-txt span{color:#d7e4f5}
+.admin-action.primary .a-chev{color:var(--gold-bright)}
+.admin-backbar{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.admin-backbar .back-btn{
+  display:inline-flex;align-items:center;gap:7px;min-height:46px;padding:9px 16px;flex:none;
+  border-radius:999px;border:1.5px solid var(--line);background:var(--surface);
+  color:var(--ink);font-weight:800;font-family:"Cairo","IBM Plex Sans Arabic",sans-serif;
+}
+.admin-backbar .back-btn:hover{border-color:var(--gold);color:var(--gold)}
+[dir="ltr"] .admin-backbar .back-btn svg{transform:scaleX(-1)}
+.admin-backbar .bb-txt{min-width:0}
+.admin-backbar .bb-txt b{display:block;font-family:"Cairo","IBM Plex Sans Arabic",sans-serif;
+  font-size:1.14rem;line-height:1.5}
+.admin-backbar .bb-txt span{display:block;color:var(--muted);font-size:.88rem;line-height:1.6}
+.admin-step{
+  background:var(--surface2);border:1px solid var(--line);border-radius:18px;
+  padding:18px;margin-bottom:14px;
+}
+.admin-step-head{display:flex;align-items:center;gap:11px;margin-bottom:14px}
+.admin-step-head .n{
+  width:34px;height:34px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(160deg,var(--gold-bright),var(--gold));color:#241a02;
+  font-family:"Cairo",sans-serif;font-weight:900;font-size:1rem;
+}
+.admin-step-head b{font-family:"Cairo","IBM Plex Sans Arabic",sans-serif;font-size:1.05rem;line-height:1.5}
+.admin-step-head span{display:block;color:var(--muted);font-size:.87rem;font-weight:400;line-height:1.6}
+.admin-switch{
+  display:flex;align-items:center;gap:14px;width:100%;min-height:66px;cursor:pointer;
+  background:var(--surface);border:1.5px solid var(--line);border-radius:16px;
+  padding:12px 16px;margin-bottom:10px;
+}
+.admin-switch:last-child{margin-bottom:0}
+.admin-switch .sw-txt{flex:1;min-width:0}
+.admin-switch .sw-txt b{display:block;font-family:"Cairo","IBM Plex Sans Arabic",sans-serif;
+  font-size:.99rem;line-height:1.55}
+.admin-switch .sw-txt span{display:block;color:var(--muted);font-size:.87rem;line-height:1.65}
+.admin-switch .switch{margin-inline-start:auto}
+.admin-switch:has(input:checked){border-color:var(--gold);background:var(--gold-soft)}
+.admin-switch:has(input:disabled){opacity:.55;cursor:not-allowed}
+#adminOverlay .vis-row{
+  display:flex;align-items:center;gap:12px;width:100%;min-height:56px;cursor:pointer;
+  background:var(--surface);border:1.5px solid var(--line);border-radius:14px;
+  padding:10px 14px;margin-top:10px;font-size:.93rem;line-height:1.6;
+}
+#adminOverlay .vis-row .vis-txt{flex:1;min-width:0}
+#adminOverlay .vis-row .switch{margin-inline-start:auto}
+#adminOverlay .vis-row:has(input:checked){border-color:var(--gold);background:var(--gold-soft)}
+.admin-more{margin-top:14px;border:1.5px dashed var(--line);border-radius:14px;padding:0 14px;background:var(--surface)}
+.admin-more summary{
+  min-height:50px;display:flex;align-items:center;cursor:pointer;font-weight:800;
+  font-family:"Cairo","IBM Plex Sans Arabic",sans-serif;color:var(--sky);line-height:1.6;
+}
+.admin-more .admin-more-body{padding:4px 0 14px}
+.admin-pane-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.admin-pane-actions .btn{flex:1;min-height:52px;font-size:1rem}
+.admin-secondary-link{margin-top:14px;text-align:center}
+#adminOverlay .manage-row{
+  display:grid;grid-template-columns:1fr;gap:10px;align-items:start;
+  background:var(--surface2);border:1px solid var(--line);border-radius:16px;
+  padding:15px 16px;margin-bottom:10px;
+}
+#adminOverlay .manage-row .grow{min-width:0}
+#adminOverlay .manage-row .grow b{overflow-wrap:anywhere;line-height:1.6}
+#adminOverlay .manage-row .grow span{display:block;line-height:1.7;overflow-wrap:anywhere}
+#adminOverlay .row-actions{display:flex;gap:8px;flex-wrap:wrap}
+#adminOverlay .row-actions .btn{flex:1 1 96px;min-height:44px;white-space:normal;line-height:1.45}
+#adminOverlay .manage-row .avatar{flex:none}
+@media(min-width:720px){
+  #adminOverlay .manage-row{grid-template-columns:1fr auto;align-items:center}
+  #adminOverlay .manage-row.has-avatar{grid-template-columns:auto 1fr auto}
+  #adminOverlay .row-actions{flex-wrap:nowrap}
+  #adminOverlay .row-actions .btn{flex:none}
+}
+@media(max-width:640px){
+  #adminOverlay{padding:10px 8px 34px}
+  #adminOverlay .m-body{padding:16px 14px 22px}
+  #adminOverlay .m-head{padding:14px 16px}
+  .admin-action{min-height:74px;padding:13px 14px;gap:12px}
+  .admin-action .a-ic{width:46px;height:46px}
+  .admin-step{padding:15px 14px}
+  .admin-backbar{align-items:flex-start}
+  .admin-backbar .back-btn{padding:8px 13px}
+  .admin-pane-actions{flex-direction:column}
+  .admin-pane-actions .btn{width:100%}
+}
 </style>
 </head>
 <body>
@@ -2215,81 +2337,201 @@ footer button.flink:hover{color:var(--gold-bright)}
   </div>
 </div>
 
-<!-- Admin panel -->
+<!-- Admin panel: one calm home of large actions, then one job per
+     screen. Every form keeps its original fields and server logic. -->
 <div class="overlay" id="adminOverlay" role="dialog" aria-modal="true">
-  <div class="modal" style="width:min(880px,100%)">
+  <div class="modal">
     <div class="m-head">
       <h3 data-i18n="adminPanelTitle">لوحة تحكم الأدمن</h3>
       <button class="icon-btn" type="button" data-close="adminOverlay" aria-label="إغلاق"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
     <div class="m-body">
-      <div class="admin-segs" id="adminSegs">
-        <button type="button" data-seg="publish" class="active" data-i18n="adminSegPublish">النشر</button>
-        <button type="button" data-seg="moderate" data-i18n="adminSegModerate">الإشراف</button>
-        <button type="button" data-seg="stats" data-i18n="adminSegStats">الإحصائيات</button>
+      <div class="admin-backbar" id="adminBackbar" hidden>
+        <button class="back-btn" type="button" id="adminBack">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          <span data-i18n="adminBack">رجوع</span>
+        </button>
+        <div class="bb-txt">
+          <b id="adminSectionTitle"></b>
+          <span id="adminSectionHint"></span>
+        </div>
       </div>
-      <div class="admin-sub" id="adminTabs">
-        <button type="button" data-tab="post" class="active" data-i18n="tabPost">خبر جديد</button>
-        <button type="button" data-tab="manage" data-i18n="tabManage">إدارة الأخبار</button>
-        <button type="button" data-tab="video" data-i18n="tabVideo">فيديو جديد</button>
-        <button type="button" data-tab="staff" data-i18n="tabStaff">عضو هيئة تدريس</button>
-        <button type="button" data-tab="lab" data-i18n="tabLab">صورة معمل</button>
-        <button type="button" data-tab="doc" data-i18n="tabDoc">مستند رسمي</button>
-      </div>
-      <div id="adminCounts" class="meta" style="margin-bottom:16px"></div>
 
-      <div data-pane="post">
+      <!-- Home: what do you want to do? -->
+      <div data-pane="home">
+        <p class="admin-home-intro font-head" data-i18n="adminHomeTitle">عايز تعمل إيه؟</p>
+        <p class="admin-home-sub" data-i18n="adminHomeSub">اختر إجراء واحدا، وكل خطوة هتظهر لوحدها بشكل بسيط.</p>
+        <div id="adminCounts"></div>
+        <div class="admin-actions">
+          <button class="admin-action primary" type="button" data-admin-go="post">
+            <span class="a-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0V9"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/></svg></span>
+            <span class="a-txt"><b data-i18n="adminActPost">إضافة خبر جديد</b><span data-i18n="adminActPostD">عنوان ونص وصورة، ثم معاينة ونشر</span></span>
+            <svg class="a-chev" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+          <button class="admin-action" type="button" data-admin-go="manage">
+            <span class="a-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></span>
+            <span class="a-txt"><b data-i18n="adminActManage">الأخبار المنشورة</b><span data-i18n="adminActManageD">تعديل أو تثبيت أو أرشفة أو حذف</span></span>
+            <svg class="a-chev" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+          <button class="admin-action" type="button" data-admin-go="video">
+            <span class="a-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="m17 10 5-3v10l-5-3"/></svg></span>
+            <span class="a-txt"><b data-i18n="adminActVideo">إضافة فيديو</b><span data-i18n="adminActVideoD">فيديو من يوتيوب يظهر في صفحة الفيديوهات</span></span>
+            <svg class="a-chev" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+          <button class="admin-action" type="button" data-admin-go="staff">
+            <span class="a-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></span>
+            <span class="a-txt"><b data-i18n="adminActStaff">هيئة التدريس</b><span data-i18n="adminActStaffD">إضافة عضو أو تعديل بياناته وصورته</span></span>
+            <svg class="a-chev" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+          <button class="admin-action" type="button" data-admin-go="lab">
+            <span class="a-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 19a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9V3"/><path d="M7 15h10"/></svg></span>
+            <span class="a-txt"><b data-i18n="adminActLab">صور المعامل</b><span data-i18n="adminActLabD">تغيير صورة أي معمل من معامل القسم</span></span>
+            <svg class="a-chev" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+          <button class="admin-action" type="button" data-admin-go="doc">
+            <span class="a-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg></span>
+            <span class="a-txt"><b data-i18n="adminActDoc">المستندات الرسمية</b><span data-i18n="adminActDocD">رفع لائحة أو مستند PDF للتحميل</span></span>
+            <svg class="a-chev" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+          <button class="admin-action" type="button" data-admin-go="moderate">
+            <span class="a-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+            <span class="a-txt"><b data-i18n="adminActModerate">إشراف المجتمع</b><span data-i18n="adminActModerateD">البلاغات وأحدث منشورات الأعضاء</span></span>
+            <svg class="a-chev" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+          <button class="admin-action" type="button" data-admin-go="stats">
+            <span class="a-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M8 17v-6M13 17V7M18 17v-9"/></svg></span>
+            <span class="a-txt"><b data-i18n="adminActStats">الإحصائيات</b><span data-i18n="adminActStatsD">الزيارات والحسابات ومشتركو الإشعارات</span></span>
+            <svg class="a-chev" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Add / edit a news post, in four calm steps -->
+      <div data-pane="post" hidden>
         <form id="postForm">
           <input type="hidden" id="postId">
-          <div class="field">
-            <label for="postTitle" data-i18n="fTitle">عنوان الخبر</label>
-            <input id="postTitle" required>
-          </div>
-          <div class="form-grid">
+          <section class="admin-step">
+            <div class="admin-step-head"><span class="n">1</span><div><b data-i18n="stepPostTitle">عنوان الخبر وتصنيفه</b></div></div>
+            <div class="field">
+              <label for="postTitle" data-i18n="fTitle">عنوان الخبر</label>
+              <input id="postTitle" required>
+            </div>
             <div class="field">
               <label for="postCategory" data-i18n="fCategory">التصنيف</label>
               <select id="postCategory"></select>
             </div>
+          </section>
+          <section class="admin-step">
+            <div class="admin-step-head"><span class="n">2</span><div><b data-i18n="stepPostBody">نص الخبر</b><span data-i18n="fBodyHint">اترك سطرا فارغا بين الفقرات.</span></div></div>
             <div class="field">
-              <label for="postVideo" data-i18n="fVideo">رابط فيديو يوتيوب (اختياري)</label>
-              <input id="postVideo" dir="ltr" style="text-align:left" placeholder="https://www.youtube.com/watch?v=...">
+              <label for="postBody" data-i18n="fBody">نص الخبر</label>
+              <textarea id="postBody" required></textarea>
             </div>
-          </div>
-          <div class="field">
-            <label for="postBody" data-i18n="fBody">نص الخبر</label>
-            <textarea id="postBody" required></textarea>
-            <div class="hint" data-i18n="fBodyHint">اترك سطرا فارغا بين الفقرات.</div>
-          </div>
-          <div class="form-grid">
+          </section>
+          <section class="admin-step">
+            <div class="admin-step-head"><span class="n">3</span><div><b data-i18n="stepPostImage">صورة الخبر (اختيارية)</b><span data-i18n="stepPostImageD">ارفع صورة من جهازك، أو اتركها فارغة.</span></div></div>
             <div class="field">
-              <label for="postImageUrl" data-i18n="fImageUrl">رابط صورة (اختياري)</label>
-              <input id="postImageUrl" dir="ltr" style="text-align:left" placeholder="https://...">
-            </div>
-            <div class="field">
-              <label for="postImageFile" data-i18n="fImageFile">أو ارفع صورة من الجهاز</label>
+              <label for="postImageFile" data-i18n="fImageFile">ارفع صورة من الجهاز</label>
               <input id="postImageFile" type="file" accept="image/jpeg,image/png,image/webp">
             </div>
-          </div>
-          <div class="switch-row">
-            <span class="switch"><input type="checkbox" id="postFeatured"><span class="track"></span></span>
-            <span data-i18n="fFeatured">خبر مميز يظهر في الرئيسية وأعلى الأخبار</span>
-          </div>
-          <div class="switch-row">
-            <span class="switch"><input type="checkbox" id="postPinned"><span class="track"></span></span>
-            <span data-i18n="fPinned">تثبيت الخبر في أعلى قائمة الأخبار</span>
-          </div>
-          <div class="hint" id="postDraftNote" style="color:var(--muted);font-size:.86rem"></div>
-          <div class="field" style="margin-top:14px">
-            <label data-i18n="previewLabel">معاينة قبل النشر</label>
-            <div class="preview-box" id="postPreview"></div>
-          </div>
-          <div class="sticky-actions">
-            <button class="btn gold" type="submit" id="postSubmit" data-i18n="publishBtn">نشر الخبر</button>
-            <button class="btn ghost" type="button" id="postReset" data-i18n="resetBtn">خبر جديد فارغ</button>
-          </div>
+            <details class="admin-more">
+              <summary data-i18n="stepPostMore">خيارات إضافية: رابط صورة أو فيديو</summary>
+              <div class="admin-more-body">
+                <div class="field">
+                  <label for="postImageUrl" data-i18n="fImageUrl">أو رابط صورة (اختياري)</label>
+                  <input id="postImageUrl" dir="ltr" style="text-align:left" placeholder="https://...">
+                </div>
+                <div class="field">
+                  <label for="postVideo" data-i18n="fVideo">رابط فيديو يوتيوب (اختياري)</label>
+                  <input id="postVideo" dir="ltr" style="text-align:left" placeholder="https://www.youtube.com/watch?v=...">
+                </div>
+              </div>
+            </details>
+          </section>
+          <section class="admin-step">
+            <div class="admin-step-head"><span class="n">4</span><div><b data-i18n="stepPostPublish">المعاينة والنشر</b><span data-i18n="stepPostPublishD">راجع الخبر كما سيظهر، ثم اضغط نشر.</span></div></div>
+            <label class="admin-switch">
+              <span class="sw-txt"><b data-i18n="fNotify">إرسال إشعار بالخبر الجديد</b><span data-i18n="fNotifyD">يوصل إشعار لكل المسجلين على الموقع. أوقفه لو الخبر مش عاجل.</span></span>
+              <span class="switch"><input type="checkbox" id="postNotify" checked><span class="track"></span></span>
+            </label>
+            <label class="admin-switch">
+              <span class="sw-txt"><b data-i18n="fFeatured">خبر مميز في الصفحة الرئيسية</b><span data-i18n="fFeaturedD">يظهر كخبر رئيسي كبير في أول الموقع وأعلى صفحة الأخبار.</span></span>
+              <span class="switch"><input type="checkbox" id="postFeatured"><span class="track"></span></span>
+            </label>
+            <label class="admin-switch">
+              <span class="sw-txt"><b data-i18n="fPinned">تثبيت الخبر أعلى قائمة الأخبار</b><span data-i18n="fPinnedD">يفضل الخبر في الأول حتى لو نزلت أخبار أحدث منه.</span></span>
+              <span class="switch"><input type="checkbox" id="postPinned"><span class="track"></span></span>
+            </label>
+            <div class="hint" id="postDraftNote" style="color:var(--muted);font-size:.86rem;margin-top:10px"></div>
+            <div class="field" style="margin-top:14px">
+              <label data-i18n="previewLabel">معاينة قبل النشر</label>
+              <div class="preview-box" id="postPreview"></div>
+            </div>
+            <div class="admin-pane-actions">
+              <button class="btn gold" type="submit" id="postSubmit" data-i18n="publishBtn">نشر الخبر</button>
+              <button class="btn ghost" type="button" id="postReset" data-i18n="resetBtn">خبر جديد فارغ</button>
+            </div>
+          </section>
         </form>
       </div>
 
+      <!-- Published news: edit, pin, archive, delete -->
+      <div data-pane="manage" hidden>
+        <div id="manageList"></div>
+        <div class="admin-secondary-link">
+          <button class="btn ghost" type="button" data-admin-go="post" data-i18n="adminActPost">إضافة خبر جديد</button>
+        </div>
+      </div>
+
+      <!-- Add a video -->
+      <div data-pane="video" hidden>
+        <form id="videoForm">
+          <section class="admin-step">
+            <div class="field">
+              <label for="videoTitle" data-i18n="fVideoTitle">عنوان الفيديو</label>
+              <input id="videoTitle" required maxlength="200">
+            </div>
+            <div class="field">
+              <label for="videoUrl" data-i18n="fVideoOnly">رابط فيديو يوتيوب</label>
+              <input id="videoUrl" required dir="ltr" style="text-align:left" placeholder="https://www.youtube.com/watch?v=...">
+              <div class="hint" data-i18n="fVideoHint">الصق الرابط بأي صورة، وسيتعرف النظام على الفيديو.</div>
+            </div>
+            <div id="videoPreview"></div>
+            <div class="admin-pane-actions">
+              <button class="btn gold" type="submit" data-i18n="publishVideoBtn">نشر الفيديو</button>
+            </div>
+          </section>
+        </form>
+      </div>
+
+      <!-- Official documents -->
+      <div data-pane="doc" hidden>
+        <form id="docForm">
+          <section class="admin-step">
+            <div class="field">
+              <label for="docTitle" data-i18n="fDocTitle">عنوان المستند</label>
+              <input id="docTitle" required maxlength="200" data-i18n-ph="docTitlePh" placeholder="مثال: لائحة قسم الفيزياء">
+            </div>
+            <div class="field">
+              <label for="docFile" data-i18n="fDocFile">ملف PDF (حتى 20 ميجا)</label>
+              <input id="docFile" type="file" accept="application/pdf" required>
+            </div>
+            <div class="admin-pane-actions">
+              <button class="btn gold" type="submit" data-i18n="publishDocBtn">رفع المستند ونشره</button>
+            </div>
+          </section>
+        </form>
+      </div>
+
+      <!-- Community moderation -->
+      <div data-pane="moderate" hidden>
+        <h3 class="font-head" style="font-size:1.05rem;margin-bottom:10px" data-i18n="openReports">بلاغات مفتوحة</h3>
+        <div id="reportsList"></div>
+        <h3 class="font-head" style="font-size:1.05rem;margin:24px 0 10px" data-i18n="recentTopics">أحدث منشورات المجتمع</h3>
+        <div id="moderateList"></div>
+      </div>
+
+      <!-- Statistics -->
       <div data-pane="stats" hidden>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px">
           <span class="meta" id="statsNote" style="flex:1;min-width:180px"></span>
@@ -2299,144 +2541,119 @@ footer button.flink:hover{color:var(--gold-bright)}
         <p class="note" data-i18n="statsPrivacyNote">إحصائيات خاصة بالإدارة فقط، ولا تظهر للزوار أو الأعضاء. التتبع خفيف: زيارة عند الفتح ونبضة حضور كل دقيقة، من غير بيانات شخصية زائدة.</p>
       </div>
 
-      <div data-pane="manage" hidden><div id="manageList"></div></div>
-
-      <div data-pane="video" hidden>
-        <form id="videoForm">
-          <div class="field">
-            <label for="videoTitle" data-i18n="fVideoTitle">عنوان الفيديو</label>
-            <input id="videoTitle" required maxlength="200">
-          </div>
-          <div class="field">
-            <label for="videoUrl" data-i18n="fVideo">رابط فيديو يوتيوب</label>
-            <input id="videoUrl" required dir="ltr" style="text-align:left" placeholder="https://www.youtube.com/watch?v=...">
-            <div class="hint" data-i18n="fVideoHint">الصق الرابط بأي صورة، وسيتعرف النظام على الفيديو.</div>
-          </div>
-          <div id="videoPreview" style="margin-bottom:16px"></div>
-          <button class="btn gold" type="submit" style="width:100%" data-i18n="publishVideoBtn">نشر الفيديو</button>
-        </form>
-      </div>
-
-      <div data-pane="doc" hidden>
-        <form id="docForm">
-          <div class="field">
-            <label for="docTitle" data-i18n="fDocTitle">عنوان المستند</label>
-            <input id="docTitle" required maxlength="200" data-i18n-ph="docTitlePh" placeholder="مثال: لائحة قسم الفيزياء">
-          </div>
-          <div class="field">
-            <label for="docFile" data-i18n="fDocFile">ملف PDF (حتى 20 ميجا)</label>
-            <input id="docFile" type="file" accept="application/pdf" required>
-          </div>
-          <button class="btn gold" type="submit" style="width:100%" data-i18n="publishDocBtn">رفع المستند ونشره</button>
-        </form>
-      </div>
-
-      <div data-pane="moderate" hidden>
-        <h3 class="font-head" style="font-size:1.05rem;margin-bottom:6px" data-i18n="openReports">بلاغات مفتوحة</h3>
-        <div id="reportsList"></div>
-        <h3 class="font-head" style="font-size:1.05rem;margin:24px 0 6px" data-i18n="recentTopics">أحدث منشورات المجتمع</h3>
-        <div id="moderateList"></div>
-      </div>
-
+      <!-- Staff: basics first, contact visibility one clear switch each -->
       <div data-pane="staff" hidden>
         <form id="staffForm">
           <input type="hidden" id="staffId">
-          <div class="field">
-            <label for="staffName" data-i18n="fStaffName">الاسم الكامل</label>
-            <input id="staffName" required maxlength="120" data-i18n-ph="namePh" placeholder="مثال: محمود أحمد إبراهيم">
-          </div>
-          <div class="form-grid">
+          <section class="admin-step">
+            <div class="admin-step-head"><span class="n">1</span><div><b data-i18n="stepStaffBasic">البيانات الأساسية</b></div></div>
             <div class="field">
-              <label for="staffRole" data-i18n="fStaffRole">الفئة</label>
-              <select id="staffRole"></select>
+              <label for="staffName" data-i18n="fStaffName">الاسم الكامل</label>
+              <input id="staffName" required maxlength="120" data-i18n-ph="namePh" placeholder="مثال: محمود أحمد إبراهيم">
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="staffRole" data-i18n="fStaffRole">الفئة</label>
+                <select id="staffRole"></select>
+              </div>
+              <div class="field">
+                <label for="staffTitle" data-i18n="fStaffTitle">الدرجة أو المسمى</label>
+                <input id="staffTitle" maxlength="120">
+              </div>
             </div>
             <div class="field">
-              <label for="staffTitle" data-i18n="fStaffTitle">الدرجة أو المسمى</label>
-              <input id="staffTitle" maxlength="120">
+              <label data-i18n="fStaffPhotoFile">الصورة الشخصية</label>
+              <div class="staff-photo-preview">
+                <span id="staffPhotoPreview"><span class="avatar" aria-hidden="true">؟</span></span>
+                <div style="display:flex;gap:10px;flex-wrap:wrap">
+                  <button class="btn ghost small" type="button" id="staffPhotoBtn" data-i18n="choosePhoto">اختر صورة واضبطها</button>
+                  <button class="btn danger small" type="button" id="staffPhotoRemove" hidden data-i18n="removePhoto">حذف الصورة</button>
+                </div>
+              </div>
+              <input id="staffPhotoFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+              <div class="hint" data-i18n="photoHint">تقص الصورة مربعة وتثبت على السيرفر لهذا العضو، ولا تتغير إلا إذا غيرتها بنفسك.</div>
             </div>
-          </div>
-          <h4 class="font-head" style="font-size:1.02rem;margin:18px 0 4px" data-i18n="staffContactTitle">بيانات الاتصال</h4>
-          <p style="color:var(--muted);margin:0 0 12px;font-size:.92rem" data-i18n="staffContactPrivacy">كل بيان خاص افتراضيا ولا يظهر للأعضاء إلا إذا فعلت إظهاره بنفسك، بعد موافقة صاحبه.</p>
-          <div class="form-grid">
+            <details class="admin-more">
+              <summary data-i18n="stepStaffMore">خيارات إضافية: رابط صورة ونبذة قصيرة</summary>
+              <div class="admin-more-body">
+                <div class="field">
+                  <label for="staffPhoto" data-i18n="fStaffPhoto">أو رابط صورة شخصية (اختياري)</label>
+                  <input id="staffPhoto" dir="ltr" style="text-align:left" placeholder="https://...">
+                </div>
+                <div class="field">
+                  <label for="staffBio" data-i18n="bioLabel">نبذة قصيرة (اختياري)</label>
+                  <textarea id="staffBio" maxlength="300" style="min-height:84px"></textarea>
+                </div>
+              </div>
+            </details>
+          </section>
+          <section class="admin-step">
+            <div class="admin-step-head"><span class="n">2</span><div><b data-i18n="staffContactTitle">بيانات الاتصال</b><span data-i18n="staffContactPrivacy">كل بيان خاص افتراضيا، ومش هيظهر للأعضاء إلا لو شغلت مفتاح الإظهار اللي تحته، وبعد موافقة صاحبه.</span></div></div>
             <div class="field">
               <label for="staffEmail" data-i18n="emailLabel">البريد الإلكتروني</label>
               <input id="staffEmail" type="email" dir="ltr" style="text-align:left" placeholder="name@science.suez.edu.eg">
-              <label class="vis-row"><span class="switch"><input type="checkbox" id="staffShowEmail"><span class="track"></span></span><span data-i18n="showToMembers">إظهار للأعضاء المسجلين</span></label>
+              <label class="vis-row"><span class="vis-txt" data-i18n="showEmailMembers">إظهار البريد الإلكتروني للأعضاء المسجلين</span><span class="switch"><input type="checkbox" id="staffShowEmail"><span class="track"></span></span></label>
             </div>
             <div class="field">
               <label for="staffWhatsapp" data-i18n="whatsappLabel">رقم الواتساب</label>
               <input id="staffWhatsapp" type="tel" inputmode="tel" dir="ltr" style="text-align:left" placeholder="+2010xxxxxxxx">
               <div class="hint" data-i18n="whatsappHint">بالصيغة الدولية، أو رقم مصري يبدأ بـ 01 وسيحول تلقائيا.</div>
-              <label class="vis-row"><span class="switch"><input type="checkbox" id="staffShowWhatsapp"><span class="track"></span></span><span data-i18n="showToMembers">إظهار للأعضاء المسجلين</span></label>
+              <label class="vis-row"><span class="vis-txt" data-i18n="showWhatsappMembers">إظهار رقم الواتساب للأعضاء المسجلين</span><span class="switch"><input type="checkbox" id="staffShowWhatsapp"><span class="track"></span></span></label>
             </div>
-          </div>
-          <div class="form-grid">
             <div class="field">
               <label for="staffPhone" data-i18n="phoneLabel">رقم الهاتف (اختياري)</label>
               <input id="staffPhone" type="tel" inputmode="tel" dir="ltr" style="text-align:left" placeholder="+20...">
-              <label class="vis-row"><span class="switch"><input type="checkbox" id="staffShowPhone"><span class="track"></span></span><span data-i18n="showToMembers">إظهار للأعضاء المسجلين</span></label>
+              <label class="vis-row"><span class="vis-txt" data-i18n="showPhoneMembers">إظهار رقم الهاتف للأعضاء المسجلين</span><span class="switch"><input type="checkbox" id="staffShowPhone"><span class="track"></span></span></label>
             </div>
-          </div>
-          <div class="form-grid">
             <div class="field">
               <label for="staffOffice" data-i18n="officeLabel">المكتب (اختياري)</label>
               <input id="staffOffice" maxlength="120" data-i18n-ph="officePh" placeholder="مثال: مبنى العلوم، الدور الثاني، غرفة 214">
-              <label class="vis-row"><span class="switch"><input type="checkbox" id="staffShowOffice"><span class="track"></span></span><span data-i18n="showToMembers">إظهار للأعضاء المسجلين</span></label>
+              <label class="vis-row"><span class="vis-txt" data-i18n="showOfficeMembers">إظهار المكتب للأعضاء المسجلين</span><span class="switch"><input type="checkbox" id="staffShowOffice"><span class="track"></span></span></label>
             </div>
             <div class="field">
               <label for="staffHours" data-i18n="officeHoursLabel">الساعات المكتبية (اختياري)</label>
               <input id="staffHours" maxlength="120" data-i18n-ph="officeHoursPh" placeholder="مثال: الأحد والثلاثاء، 12 إلى 2 ظهرا">
-              <label class="vis-row"><span class="switch"><input type="checkbox" id="staffShowHours"><span class="track"></span></span><span data-i18n="showToMembers">إظهار للأعضاء المسجلين</span></label>
+              <label class="vis-row"><span class="vis-txt" data-i18n="showHoursMembers">إظهار الساعات المكتبية للأعضاء المسجلين</span><span class="switch"><input type="checkbox" id="staffShowHours"><span class="track"></span></span></label>
             </div>
-          </div>
-          <div class="field">
-            <label for="staffConsent" data-i18n="consentLabel">مصدر الموافقة على إظهار بيانات الاتصال</label>
-            <input id="staffConsent" maxlength="200" data-i18n-ph="consentPh" placeholder="مثال: موافقة شفوية من الدكتور بتاريخ كذا">
-          </div>
-          <div class="field">
-            <label for="staffBio" data-i18n="bioLabel">نبذة قصيرة (اختياري)</label>
-            <textarea id="staffBio" maxlength="300" style="min-height:84px"></textarea>
-          </div>
-          <div class="field">
-            <label data-i18n="fStaffPhotoFile">الصورة الشخصية</label>
-            <div class="staff-photo-preview">
-              <span id="staffPhotoPreview"><span class="avatar" aria-hidden="true">؟</span></span>
-              <div style="display:flex;gap:10px;flex-wrap:wrap">
-                <button class="btn ghost small" type="button" id="staffPhotoBtn" data-i18n="choosePhoto">اختر صورة واضبطها</button>
-                <button class="btn danger small" type="button" id="staffPhotoRemove" hidden data-i18n="removePhoto">حذف الصورة</button>
-              </div>
+            <div class="field">
+              <label for="staffConsent" data-i18n="consentLabel">مصدر الموافقة على إظهار بيانات الاتصال</label>
+              <input id="staffConsent" maxlength="200" data-i18n-ph="consentPh" placeholder="مثال: موافقة شفوية من الدكتور بتاريخ كذا">
             </div>
-            <input id="staffPhotoFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-            <div class="hint" data-i18n="photoHint">تقص الصورة مربعة وتثبت على السيرفر لهذا العضو، ولا تتغير إلا إذا غيرتها بنفسك.</div>
-          </div>
-          <div class="field">
-            <label for="staffPhoto" data-i18n="fStaffPhoto">أو رابط صورة شخصية (اختياري)</label>
-            <input id="staffPhoto" dir="ltr" style="text-align:left" placeholder="https://...">
-          </div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <button class="btn gold" type="submit" id="staffSubmit" data-i18n="addStaffBtn">إضافة العضو</button>
-            <button class="btn ghost" type="button" id="staffReset" data-i18n="staffResetBtn">عضو جديد فارغ</button>
-          </div>
+            <div class="admin-pane-actions">
+              <button class="btn gold" type="submit" id="staffSubmit" data-i18n="addStaffBtn">إضافة العضو</button>
+              <button class="btn ghost" type="button" id="staffReset" data-i18n="staffResetBtn">عضو جديد فارغ</button>
+            </div>
+          </section>
         </form>
-        <h4 class="font-head" style="font-size:1.02rem;margin:28px 0 6px" data-i18n="staffManageTitle">الأعضاء المسجلون</h4>
+        <h4 class="font-head" style="font-size:1.05rem;margin:26px 0 10px" data-i18n="staffManageTitle">الأعضاء المسجلون</h4>
         <div id="staffManageList"></div>
       </div>
 
+      <!-- Lab photos -->
       <div data-pane="lab" hidden>
         <form id="labForm">
-          <div class="field">
-            <label for="labKey" data-i18n="fLab">المعمل</label>
-            <select id="labKey"></select>
-          </div>
-          <div class="field">
-            <label for="labImageUrl" data-i18n="fImageUrl">رابط صورة (اختياري)</label>
-            <input id="labImageUrl" dir="ltr" style="text-align:left" placeholder="https://...">
-          </div>
-          <div class="field">
-            <label for="labImageFile" data-i18n="fImageFile">أو ارفع صورة من الجهاز</label>
-            <input id="labImageFile" type="file" accept="image/jpeg,image/png,image/webp">
-          </div>
-          <button class="btn gold" type="submit" data-i18n="saveLabBtn">حفظ صورة المعمل</button>
+          <section class="admin-step">
+            <div class="field">
+              <label for="labKey" data-i18n="fLab">المعمل</label>
+              <select id="labKey"></select>
+            </div>
+            <div class="field">
+              <label for="labImageFile" data-i18n="fImageFile">ارفع صورة من الجهاز</label>
+              <input id="labImageFile" type="file" accept="image/jpeg,image/png,image/webp">
+            </div>
+            <details class="admin-more">
+              <summary data-i18n="stepLabMore">أو استخدم رابط صورة</summary>
+              <div class="admin-more-body">
+                <div class="field">
+                  <label for="labImageUrl" data-i18n="fImageUrl">رابط صورة (اختياري)</label>
+                  <input id="labImageUrl" dir="ltr" style="text-align:left" placeholder="https://...">
+                </div>
+              </div>
+            </details>
+            <div class="admin-pane-actions">
+              <button class="btn gold" type="submit" data-i18n="saveLabBtn">حفظ صورة المعمل</button>
+            </div>
+          </section>
         </form>
       </div>
     </div>
@@ -2910,7 +3127,7 @@ ar:{
   dismissReport:"إغلاق البلاغ", reportBy:"بلاغ من", reportOnPost:"على منشور", reportOnComment:"على تعليق",
   fTitle:"عنوان الخبر", fCategory:"التصنيف", fVideo:"رابط فيديو يوتيوب (اختياري)", fBody:"نص الخبر",
   fBodyHint:"اترك سطرا فارغا بين الفقرات.", fImageUrl:"أو رابط صورة (اختياري)",
-  fImageFile:"أو ارفع صورة من الجهاز", fPinned:"تثبيت الخبر في أعلى قائمة الأخبار",
+  fImageFile:"ارفع صورة من الجهاز", fPinned:"تثبيت الخبر أعلى قائمة الأخبار",
   previewLabel:"معاينة قبل النشر", publishBtn:"نشر الخبر", updateBtn:"حفظ التعديل", resetBtn:"خبر جديد فارغ",
   fStaffName:"الاسم الكامل", fStaffRole:"الفئة", fStaffTitle:"الدرجة أو المسمى", fStaffSpec:"التخصص",
   fStaffPhoto:"أو رابط صورة شخصية (اختياري)", addStaffBtn:"إضافة العضو",
@@ -3002,7 +3219,7 @@ ar:{
   draftSaved:"مسودة محفوظة على هذا الجهاز {when}.", draftRestored:"استعدنا مسودتك المحفوظة على هذا الجهاز.",
   adminSegPublish:"النشر", adminSegModerate:"الإشراف",
   tabVideo:"فيديو جديد", tabDoc:"مستند رسمي",
-  fFeatured:"خبر مميز يظهر في الرئيسية وأعلى الأخبار",
+  fFeatured:"خبر مميز في الصفحة الرئيسية",
   fPinnedShort:"مثبت", fVideoTitle:"عنوان الفيديو",
   fVideoHint:"الصق الرابط بأي صورة، وسيتعرف النظام على الفيديو.",
   publishVideoBtn:"نشر الفيديو", videoPublished:"تم نشر الفيديو بنجاح.",
@@ -3012,7 +3229,7 @@ ar:{
   docPublished:"تم رفع المستند ونشره بنجاح.", docInvalid:"المستند يجب أن يكون PDF وحجمه حتى 20 ميجا.",
   documentsEmptyTitle:"لا توجد مستندات رسمية منشورة بعد",
   documentsEmptyText:"ستتاح لائحة القسم والمستندات الرسمية هنا للتحميل فور اعتمادها.",
-  downloadBtn:"تحميل", staffContactPrivacy:"كل بيان خاص افتراضيا ولا يظهر للأعضاء إلا إذا فعلت إظهاره بنفسك، بعد موافقة صاحبه.",
+  downloadBtn:"تحميل", staffContactPrivacy:"كل بيان خاص افتراضيا، ومش هيظهر للأعضاء إلا لو شغلت مفتاح الإظهار اللي تحته، وبعد موافقة صاحبه.",
   showToMembers:"إظهار للأعضاء المسجلين",
   consentLabel:"مصدر الموافقة على إظهار بيانات الاتصال",
   consentPh:"مثال: موافقة شفوية من الدكتور بتاريخ كذا",
@@ -3049,6 +3266,44 @@ ar:{
   notifSent:"تم إرسال الإشعار إلى {n} حساب مسجل.",
   notifSendPending:"الخبر اتنشر بنجاح، لكن خدمة إرسال الإشعارات لسه مش مفعلة على السيرفر.",
   adminSegStats:"الإحصائيات", statsRefresh:"تحديث الأرقام",
+  adminBack:"رجوع", adminHomeTitle:"عايز تعمل إيه؟",
+  adminHomeSub:"اختر إجراء واحدا، وكل خطوة هتظهر لوحدها بشكل بسيط.",
+  adminActPost:"إضافة خبر جديد", adminActPostD:"عنوان ونص وصورة، ثم معاينة ونشر",
+  adminActManage:"الأخبار المنشورة", adminActManageD:"تعديل أو تثبيت أو أرشفة أو حذف",
+  adminActVideo:"إضافة فيديو", adminActVideoD:"فيديو من يوتيوب يظهر في صفحة الفيديوهات",
+  adminActStaff:"هيئة التدريس", adminActStaffD:"إضافة عضو أو تعديل بياناته وصورته",
+  adminActLab:"صور المعامل", adminActLabD:"تغيير صورة أي معمل من معامل القسم",
+  adminActDoc:"المستندات الرسمية", adminActDocD:"رفع لائحة أو مستند PDF للتحميل",
+  adminActModerate:"إشراف المجتمع", adminActModerateD:"البلاغات وأحدث منشورات الأعضاء",
+  adminActStats:"الإحصائيات", adminActStatsD:"الزيارات والحسابات ومشتركو الإشعارات",
+  adminHintPost:"أربع خطوات بسيطة: العنوان، النص، الصورة، ثم المعاينة والنشر.",
+  adminHintManage:"كل خبر منشور هنا، وتقدر تعدله أو تثبته أو تأرشفه أو تحذفه.",
+  adminHintVideo:"اكتب عنوان الفيديو والصق رابط يوتيوب، ثم انشر.",
+  adminHintStaff:"البيانات الأساسية أولا، وبعدها بيانات الاتصال ومفاتيح إظهارها.",
+  adminHintLab:"اختر المعمل وارفع صورته الجديدة، ثم احفظ.",
+  adminHintDoc:"اكتب عنوان المستند وارفع ملف PDF، ثم انشره للتحميل.",
+  adminHintModerate:"راجع البلاغات المفتوحة وأحدث منشورات المجتمع.",
+  adminHintStats:"أرقام خاصة بالإدارة فقط، ولا تظهر للزوار أو الأعضاء.",
+  stepPostTitle:"عنوان الخبر وتصنيفه", stepPostBody:"نص الخبر",
+  stepPostImage:"صورة الخبر (اختيارية)", stepPostImageD:"ارفع صورة من جهازك، أو اتركها فارغة.",
+  stepPostMore:"خيارات إضافية: رابط صورة أو فيديو",
+  stepPostPublish:"المعاينة والنشر", stepPostPublishD:"راجع الخبر كما سيظهر، ثم اضغط نشر.",
+  fNotify:"إرسال إشعار بالخبر الجديد",
+  fNotifyD:"يوصل إشعار لكل المسجلين على الموقع. أوقفه لو الخبر مش عاجل.",
+  fFeaturedD:"يظهر كخبر رئيسي كبير في أول الموقع وأعلى صفحة الأخبار.",
+  fPinnedD:"يفضل الخبر في الأول حتى لو نزلت أخبار أحدث منه.",
+  fVideoOnly:"رابط فيديو يوتيوب",
+  stepStaffBasic:"البيانات الأساسية",
+  stepStaffMore:"خيارات إضافية: رابط صورة ونبذة قصيرة",
+  stepLabMore:"أو استخدم رابط صورة",
+  showEmailMembers:"إظهار البريد الإلكتروني للأعضاء المسجلين",
+  showWhatsappMembers:"إظهار رقم الواتساب للأعضاء المسجلين",
+  showPhoneMembers:"إظهار رقم الهاتف للأعضاء المسجلين",
+  showOfficeMembers:"إظهار المكتب للأعضاء المسجلين",
+  showHoursMembers:"إظهار الساعات المكتبية للأعضاء المسجلين",
+  archiveBtn:"أرشفة", unarchiveBtn:"إرجاع من الأرشيف", archivedTag:"مؤرشف",
+  archivedOk:"تمت أرشفة الخبر، ومش هيظهر للزوار.", unarchivedOk:"رجع الخبر من الأرشيف وبقى ظاهر للزوار.",
+  countsNews:"{n} خبر منشور", countsReports:"{n} بلاغ مفتوح",
   statsLoading:"جاري تحميل الأرقام من السيرفر...",
   statsUpdated:"آخر تحديث",
   statsPending:"جدول الإحصائيات لسه مش مفعل على السيرفر، الأرقام هتظهر أول ما يتفعل.",
@@ -3183,7 +3438,7 @@ en:{
   dismissReport:"Close report", reportBy:"Reported by", reportOnPost:"on a post", reportOnComment:"on a comment",
   fTitle:"Post title", fCategory:"Category", fVideo:"YouTube video link (optional)", fBody:"Post text",
   fBodyHint:"Leave a blank line between paragraphs.", fImageUrl:"Or an image link (optional)",
-  fImageFile:"Or upload an image from your device", fPinned:"Pin at the top of the news list",
+  fImageFile:"Upload an image from your device", fPinned:"Pin at the top of the news list",
   previewLabel:"Preview before publishing", publishBtn:"Publish post", updateBtn:"Save changes", resetBtn:"Clear form",
   fStaffName:"Full name", fStaffRole:"Category", fStaffTitle:"Degree or title", fStaffSpec:"Specialisation",
   fStaffPhoto:"Or a personal photo link (optional)", addStaffBtn:"Add member",
@@ -3275,7 +3530,7 @@ en:{
   draftSaved:"Draft saved on this device {when}.", draftRestored:"Your saved draft on this device was restored.",
   adminSegPublish:"Publishing", adminSegModerate:"Moderation",
   tabVideo:"New video", tabDoc:"Official document",
-  fFeatured:"Featured story on Home and at the top of News",
+  fFeatured:"Featured story on the home page",
   fPinnedShort:"Pinned", fVideoTitle:"Video title",
   fVideoHint:"Paste the link in any shape and the system will recognise the video.",
   publishVideoBtn:"Publish video", videoPublished:"Video published successfully.",
@@ -3322,6 +3577,44 @@ en:{
   notifSent:"Notification sent to {n} registered accounts.",
   notifSendPending:"The post is published, but the notification sending service is not active on the server yet.",
   adminSegStats:"Statistics", statsRefresh:"Refresh numbers",
+  adminBack:"Back", adminHomeTitle:"What would you like to do?",
+  adminHomeSub:"Choose one action, and each step will appear on its own, simply.",
+  adminActPost:"Add a news post", adminActPostD:"Title, text and photo, then preview and publish",
+  adminActManage:"Published news", adminActManageD:"Edit, pin, archive or delete",
+  adminActVideo:"Add a video", adminActVideoD:"A YouTube video for the Videos page",
+  adminActStaff:"Staff", adminActStaffD:"Add a member or edit their details and photo",
+  adminActLab:"Lab photos", adminActLabD:"Change the photo of any department lab",
+  adminActDoc:"Official documents", adminActDocD:"Upload bylaws or a PDF for download",
+  adminActModerate:"Community moderation", adminActModerateD:"Reports and the latest member posts",
+  adminActStats:"Statistics", adminActStatsD:"Visits, accounts and notification subscribers",
+  adminHintPost:"Four simple steps: title, text, photo, then preview and publish.",
+  adminHintManage:"Every published post is here: edit, pin, archive or delete it.",
+  adminHintVideo:"Write the video title, paste the YouTube link, then publish.",
+  adminHintStaff:"Basic details first, then contact details and their visibility switches.",
+  adminHintLab:"Choose the lab, upload its new photo, then save.",
+  adminHintDoc:"Write the document title, upload the PDF, then publish it for download.",
+  adminHintModerate:"Review open reports and the latest community posts.",
+  adminHintStats:"Numbers for the administration only, never shown to visitors or members.",
+  stepPostTitle:"Post title and category", stepPostBody:"Post text",
+  stepPostImage:"Post photo (optional)", stepPostImageD:"Upload a photo from your device, or leave it empty.",
+  stepPostMore:"More options: photo link or video",
+  stepPostPublish:"Preview and publish", stepPostPublishD:"Review the post as it will appear, then publish.",
+  fNotify:"Send a notification about this post",
+  fNotifyD:"Every registered member gets a notification. Turn it off if the post is not urgent.",
+  fFeaturedD:"Shown as the large main story on Home and at the top of News.",
+  fPinnedD:"Stays first in the news list even when newer posts arrive.",
+  fVideoOnly:"YouTube video link",
+  stepStaffBasic:"Basic details",
+  stepStaffMore:"More options: photo link and short bio",
+  stepLabMore:"Or use a photo link",
+  showEmailMembers:"Show the email address to signed-in members",
+  showWhatsappMembers:"Show the WhatsApp number to signed-in members",
+  showPhoneMembers:"Show the phone number to signed-in members",
+  showOfficeMembers:"Show the office to signed-in members",
+  showHoursMembers:"Show the office hours to signed-in members",
+  archiveBtn:"Archive", unarchiveBtn:"Restore from archive", archivedTag:"Archived",
+  archivedOk:"The post is archived and hidden from visitors.", unarchivedOk:"The post is restored and visible to visitors.",
+  countsNews:"{n} published posts", countsReports:"{n} open reports",
   statsLoading:"Loading numbers from the server...",
   statsUpdated:"Last updated",
   statsPending:"The analytics table is not active on the server yet. Numbers will appear as soon as it is.",
@@ -4087,9 +4380,14 @@ function newsCard(p){
     + '<div class="foot"><button class="btn ghost small" type="button" data-open-post="' + esc(p.id) + '">' + esc(t("readMore")) + '</button></div>'
     + '</div></article>';
 }
+function visiblePosts(){
+  /* Archived posts (published=false) stay in the admin list only. */
+  return posts.filter(function(p){ return p.published !== false; });
+}
 function featuredPost(){
-  return posts.filter(function(p){ return p.featured; })[0]
-    || posts.filter(function(p){ return p.pinned; })[0] || posts[0] || null;
+  var list = visiblePosts();
+  return list.filter(function(p){ return p.featured; })[0]
+    || list.filter(function(p){ return p.pinned; })[0] || list[0] || null;
 }
 function featuredHtml(p){
   return '<article class="card featured">' + thumbHtml(p, "thumb")
@@ -4102,7 +4400,7 @@ function featuredHtml(p){
 function renderNews(){
   var q = ($("#newsSearch").value || "").trim().toLowerCase();
   var filtering = newsCat !== "all" || q.length > 0;
-  var list = posts.filter(function(p){
+  var list = visiblePosts().filter(function(p){
     if(newsCat !== "all" && normalizeNewsCategory(p.category) !== newsCat) return false;
     if(q && (p.title + " " + p.body).toLowerCase().indexOf(q) === -1) return false;
     return true;
@@ -4119,7 +4417,7 @@ function renderNews(){
   var homeFeat = featuredPost();
   $("#homeFeatured").innerHTML = homeFeat ? featuredHtml(homeFeat)
     : emptyBox(t("homeEmptyTitle"), t("homeEmptyText"));
-  var headlines = posts.filter(function(p){ return !homeFeat || p.id !== homeFeat.id; }).slice(0, 3);
+  var headlines = visiblePosts().filter(function(p){ return !homeFeat || p.id !== homeFeat.id; }).slice(0, 3);
   $("#homeLatest").innerHTML = headlines.map(function(p){
     return '<button type="button" class="headline-row" data-open-post="' + esc(p.id) + '">'
       + '<b>' + esc(p.title) + '</b><span>' + esc(fmtDate(p.created_at)) + '</span></button>';
@@ -4131,7 +4429,7 @@ function renderNews(){
 }
 function renderVideos(){
   var seen = {}, vids = [];
-  posts.filter(function(p){ return youtubeId(p.video_url); }).forEach(function(p){
+  visiblePosts().filter(function(p){ return youtubeId(p.video_url); }).forEach(function(p){
     seen[youtubeId(p.video_url)] = true; vids.push(p);
   });
   dbVideos.forEach(function(v){
@@ -4177,7 +4475,7 @@ function inlineRich(line){
 }
 function openPost(id){
   var p = posts.filter(function(x){ return String(x.id) === String(id); })[0];
-  if(!p) return;
+  if(!p || (p.published === false && !isAdmin(currentUser))) return;
   $("#readerTitle").textContent = p.title;
   $("#readerMedia").innerHTML = p.image_url
     ? '<img class="cover" src="' + esc(p.image_url) + '" alt="' + esc(p.title) + '" decoding="async">' : "";
@@ -4186,7 +4484,7 @@ function openPost(id){
   $("#readerBody").innerHTML = renderRichText(p.body);
   var vid = youtubeId(p.video_url);
   var idx = posts.indexOf(p);
-  var related = posts.filter(function(x){
+  var related = visiblePosts().filter(function(x){
     return x.id !== p.id && normalizeNewsCategory(x.category) === normalizeNewsCategory(p.category);
   }).slice(0, 3);
   $("#readerVideo").innerHTML = (vid
@@ -4288,7 +4586,7 @@ function renderStaffManage(){
   }
   el.innerHTML = staffMembers.map(function(m){
     var photo = versionedUrl(m.photo_url, m.photo_updated_at);
-    return '<div class="manage-row">'
+    return '<div class="manage-row has-avatar">'
       + (photo ? '<img class="avatar" style="width:44px;height:44px;font-size:.9rem;border-width:2px" src="' + esc(photo) + '" alt="">'
                : '<span class="avatar" style="width:44px;height:44px;font-size:.9rem;border-width:2px" aria-hidden="true">' + esc(initials(m.name)) + '</span>')
       + '<div class="grow"><b>' + esc(m.name) + '</b>'
@@ -4296,8 +4594,10 @@ function renderStaffManage(){
       + (m.email ? ' · ' + esc(m.email) : '')
       + (m.whatsapp ? ' · ' + esc(normalizeWhatsapp(m.whatsapp) || m.whatsapp) : '')
       + '</span></div>'
+      + '<div class="row-actions">'
       + '<button class="btn ghost small" type="button" data-edit-staff="' + esc(m.id) + '">' + esc(t("edit")) + '</button>'
-      + '<button class="btn danger small" type="button" data-del-staff="' + esc(m.id) + '">' + esc(t("del")) + '</button></div>';
+      + '<button class="btn danger small" type="button" data-del-staff="' + esc(m.id) + '">' + esc(t("del")) + '</button>'
+      + '</div></div>';
   }).join("");
 }
 function renderLabs(){
@@ -4819,7 +5119,7 @@ function openProfile(key){
   var so = $("#profileSignOut");
   if(so) so.addEventListener("click", signOut);
   var pa = $("#profileAdmin");
-  if(pa) pa.addEventListener("click", function(){ closeOverlay("profileOverlay"); openOverlay("adminOverlay"); renderManage(); renderModeration(); renderStaffManage(); });
+  if(pa) pa.addEventListener("click", function(){ closeOverlay("profileOverlay"); openAdminPanel(); });
   var ps = $("#profileSettings");
   if(ps) ps.addEventListener("click", function(){ closeOverlay("profileOverlay"); openSettings(); });
   var ppb = $("#profilePhotoBtn");
@@ -5664,8 +5964,7 @@ $("#settingsMyProfile").addEventListener("click", function(){
   if(currentUser) openProfile(currentUser.id);
 });
 $("#settingsAdmin").addEventListener("click", function(){
-  closeOverlay("settingsOverlay"); openOverlay("adminOverlay");
-  renderManage(); renderModeration(); renderStaffManage();
+  closeOverlay("settingsOverlay"); openAdminPanel();
 });
 function installFromSettings(){ closeOverlay("settingsOverlay"); doInstall(); }
 $("#settingsInstall").addEventListener("click", installFromSettings);
@@ -5779,19 +6078,25 @@ function imageFromInputs(fileInput, urlInput, bucket){
 function renderAdminCounts(){
   var el = $("#adminCounts");
   if(!el) return;
-  el.textContent = t("adminCounts")
-    .replace("{p}", posts.length).replace("{r}", forumReports.length);
+  el.innerHTML = '<span class="chip gold">' + esc(t("countsNews").replace("{n}", visiblePosts().length)) + '</span>'
+    + '<span class="chip">' + esc(t("countsReports").replace("{n}", forumReports.length)) + '</span>';
 }
 function renderManage(){
   var el = $("#manageList");
   if(!el) return;
   if(!posts.length){ el.innerHTML = '<p style="color:var(--muted)">' + esc(t("manageEmpty")) + '</p>'; return; }
   el.innerHTML = posts.map(function(p){
+    var archived = p.published === false;
     return '<div class="manage-row"><div class="grow"><b>' + esc(p.title) + '</b>'
       + '<span>' + esc(labelOf(CATEGORIES, normalizeNewsCategory(p.category))) + ' · ' + esc(fmtDate(p.created_at))
-      + (p.featured ? ' · ' + esc(t("featured")) : '') + (p.pinned ? ' · ' + esc(t("fPinnedShort")) : '') + '</span></div>'
+      + (p.featured ? ' · ' + esc(t("featured")) : '') + (p.pinned ? ' · ' + esc(t("fPinnedShort")) : '')
+      + (archived ? ' · ' + esc(t("archivedTag")) : '') + '</span></div>'
+      + '<div class="row-actions">'
       + '<button class="btn ghost small" type="button" data-edit-post="' + esc(p.id) + '">' + esc(t("edit")) + '</button>'
-      + '<button class="btn danger small" type="button" data-del-post="' + esc(p.id) + '">' + esc(t("del")) + '</button></div>';
+      + '<button class="btn ghost small" type="button" data-pin-manage="' + esc(p.id) + '">' + esc(p.pinned ? t("unpin") : t("pin")) + '</button>'
+      + '<button class="btn ghost small" type="button" data-archive-post="' + esc(p.id) + '">' + esc(archived ? t("unarchiveBtn") : t("archiveBtn")) + '</button>'
+      + '<button class="btn danger small" type="button" data-del-post="' + esc(p.id) + '">' + esc(t("del")) + '</button>'
+      + '</div></div>';
   }).join("");
 }
 function renderModeration(){
@@ -5804,17 +6109,21 @@ function renderModeration(){
       + (post ? ': ' + esc(post.title) : '') + '</b>'
       + '<span>' + esc(t("reportBy")) + ' ' + esc(displayName(null, null, r.reporter_id)) + ' · ' + esc(timeAgo(r.created_at))
       + (r.note ? ' · ' + esc(r.note) : '') + '</span></div>'
+      + '<div class="row-actions">'
       + (post ? '<button class="btn ghost small" type="button" data-open-topic="' + esc(post.id) + '">' + esc(t("comment")) + '</button>' : '')
       + (post ? '<button class="btn danger small" type="button" data-hide-topic="' + esc(post.id) + '">' + esc(t("hidePost")) + '</button>' : '')
-      + '<button class="btn gold small" type="button" data-dismiss-report="' + esc(r.id) + '">' + esc(t("approvePost")) + '</button></div>';
+      + '<button class="btn gold small" type="button" data-dismiss-report="' + esc(r.id) + '">' + esc(t("approvePost")) + '</button>'
+      + '</div></div>';
   }).join("") : '<p style="color:var(--muted)">' + esc(t("noReports")) + '</p>';
   ml.innerHTML = forumPosts.slice(0, 20).map(function(p){
     return '<div class="manage-row"><div class="grow"><b>' + esc(p.title) + '</b>'
       + '<span>' + esc(displayName(p.author_email, p.author_name, p.author_id)) + ' · ' + esc(labelOf(FORUM_CATS, p.category))
       + ' · ' + esc(timeAgo(p.created_at)) + (p.pinned ? ' · ' + esc(t("pinned")) : '') + '</span></div>'
+      + '<div class="row-actions">'
       + '<button class="btn ghost small" type="button" data-pin-topic="' + esc(p.id) + '">' + esc(p.pinned ? t("unpin") : t("pin")) + '</button>'
       + '<button class="btn ghost small" type="button" data-hide-topic="' + esc(p.id) + '">' + esc(t("hidePost")) + '</button>'
-      + '<button class="btn danger small" type="button" data-del-topic="' + esc(p.id) + '">' + esc(t("del")) + '</button></div>';
+      + '<button class="btn danger small" type="button" data-del-topic="' + esc(p.id) + '">' + esc(t("del")) + '</button>'
+      + '</div></div>';
   }).join("") || '<p style="color:var(--muted)">' + esc(t("forumEmptyText")) + '</p>';
 }
 function updatePreview(){
@@ -5836,7 +6145,7 @@ function savePostDraft(){
   var draft = {title: $("#postTitle").value, body: $("#postBody").value,
     category: $("#postCategory").value, video: $("#postVideo").value,
     imageUrl: $("#postImageUrl").value, pinned: $("#postPinned").checked,
-    featured: $("#postFeatured").checked, at: Date.now()};
+    featured: $("#postFeatured").checked, notify: $("#postNotify").checked, at: Date.now()};
   if(!draft.title && !draft.body) return;
   try{ localStorage.setItem("physics-dept-post-draft", JSON.stringify(draft)); }catch(e){}
   $("#postDraftNote").textContent = t("draftSaved").replace("{when}", timeAgo(new Date(draft.at).toISOString()));
@@ -5857,6 +6166,7 @@ function restorePostDraft(){
     $("#postImageUrl").value = draft.imageUrl || "";
     $("#postPinned").checked = !!draft.pinned;
     $("#postFeatured").checked = !!draft.featured;
+    $("#postNotify").checked = draft.notify !== false;
     syncCustomSelect($("#postCategory"));
     $("#postDraftNote").textContent = t("draftRestored");
     updatePreview();
@@ -5864,22 +6174,41 @@ function restorePostDraft(){
 }
 function resetPostForm(){
   $("#postForm").reset(); $("#postId").value = "";
+  $("#postNotify").checked = true; $("#postNotify").disabled = false;
   $("#postSubmit").textContent = t("publishBtn"); updatePreview();
 }
+var adminPane = "home";
+var ADMIN_SECTIONS = {
+  post:["adminActPost","adminHintPost"], manage:["adminActManage","adminHintManage"],
+  video:["adminActVideo","adminHintVideo"], staff:["adminActStaff","adminHintStaff"],
+  lab:["adminActLab","adminHintLab"], doc:["adminActDoc","adminHintDoc"],
+  moderate:["adminActModerate","adminHintModerate"], stats:["adminActStats","adminHintStats"]
+};
 function switchTab(name){
-  var moderate = name === "moderate";
-  var stats = name === "stats";
-  $$("#adminSegs button").forEach(function(b){
-    b.classList.toggle("active", b.getAttribute("data-seg")
-      === (moderate ? "moderate" : stats ? "stats" : "publish"));
+  adminPane = ADMIN_SECTIONS[name] ? name : "home";
+  $$("#adminOverlay [data-pane]").forEach(function(p){
+    p.hidden = p.getAttribute("data-pane") !== adminPane;
   });
-  $("#adminTabs").style.display = (moderate || stats) ? "none" : "";
-  $$("#adminTabs button").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-tab") === name); });
-  $$("[data-pane]").forEach(function(p){ p.hidden = p.getAttribute("data-pane") !== name; });
+  var bar = $("#adminBackbar");
+  if(adminPane === "home"){
+    bar.hidden = true;
+  } else {
+    bar.hidden = false;
+    $("#adminSectionTitle").textContent = t(ADMIN_SECTIONS[adminPane][0]);
+    $("#adminSectionHint").textContent = t(ADMIN_SECTIONS[adminPane][1]);
+  }
+  var overlay = $("#adminOverlay");
+  if(overlay) overlay.scrollTop = 0;
   renderAdminCounts();
-  if(moderate){ loadReports(); renderModeration(); }
-  if(stats) loadStats();
-  if(name === "manage") renderManage();
+  if(adminPane === "moderate"){ loadReports(); renderModeration(); }
+  if(adminPane === "stats") loadStats();
+  if(adminPane === "manage") renderManage();
+  if(adminPane === "staff") renderStaffManage();
+}
+function openAdminPanel(){
+  openOverlay("adminOverlay");
+  switchTab("home");
+  renderManage(); renderModeration(); renderStaffManage();
 }
 function confirmArm(btn){
   if(btn.getAttribute("data-armed") !== "1"){
@@ -5922,6 +6251,7 @@ function applyLang(){
     $("#topicSubmit").textContent = t("updateBtn");
   }
   updatePreview();
+  if($("#adminOverlay").classList.contains("open")) switchTab(adminPane);
   syncCustomSelects();
 }
 
@@ -5988,8 +6318,7 @@ document.addEventListener("click", function(e){
     return;
   }
   if(e.target.closest("#moreAdmin")){
-    closeOverlay("moreOverlay"); openOverlay("adminOverlay");
-    switchTab("post"); renderManage(); renderModeration(); renderStaffManage();
+    closeOverlay("moreOverlay"); openAdminPanel();
     return;
   }
   if(e.target.closest("#moreSignIn")){ closeOverlay("moreOverlay"); openAuth("signin"); return; }
@@ -6202,7 +6531,41 @@ document.addEventListener("click", function(e){
       $("#postCategory").value = normalizeNewsCategory(p.category); syncCustomSelect($("#postCategory"));
       $("#postBody").value = p.body || ""; $("#postImageUrl").value = p.image_url || "";
       $("#postVideo").value = p.video_url || ""; $("#postPinned").checked = !!p.pinned; $("#postFeatured").checked = !!p.featured;
+      /* Editing never re-notifies, so the switch rests while editing. */
+      $("#postNotify").checked = false; $("#postNotify").disabled = true;
       $("#postSubmit").textContent = t("updateBtn"); switchTab("post"); updatePreview();
+    }
+    return;
+  }
+  var pinManage = e.target.closest("[data-pin-manage]");
+  if(pinManage && sb && isAdmin(currentUser)){
+    var pm = posts.filter(function(x){ return String(x.id) === pinManage.getAttribute("data-pin-manage"); })[0];
+    if(pm){
+      pinManage.disabled = true;
+      sb.from("posts").update({pinned: !pm.pinned}).eq("id", pm.id).then(function(res){
+        pinManage.disabled = false;
+        if(res.error){ toast(t("saveFail")); return; }
+        pm.pinned = !pm.pinned;
+        logAudit(pm.pinned ? "news.pin" : "news.unpin", "news", pm.id);
+        renderNews(); renderManage();
+      });
+    }
+    return;
+  }
+  var archiveBtn = e.target.closest("[data-archive-post]");
+  if(archiveBtn && sb && isAdmin(currentUser)){
+    var ap = posts.filter(function(x){ return String(x.id) === archiveBtn.getAttribute("data-archive-post"); })[0];
+    if(ap){
+      var toArchived = ap.published !== false;
+      archiveBtn.disabled = true;
+      sb.from("posts").update({published: !toArchived}).eq("id", ap.id).then(function(res){
+        archiveBtn.disabled = false;
+        if(res.error){ toast(t("saveFail")); return; }
+        ap.published = !toArchived;
+        logAudit(toArchived ? "news.archive" : "news.unarchive", "news", ap.id);
+        toast(toArchived ? t("archivedOk") : t("unarchivedOk"));
+        renderNews(); renderManage();
+      });
     }
     return;
   }
@@ -6433,7 +6796,7 @@ $("#authForm").addEventListener("submit", function(e){
       renderAuthArea(); loadForum();
       enterApp(returnPage || "home"); returnPage = null;
       toast(t("loginOk"));
-      if(isAdmin(currentUser)){ openOverlay("adminOverlay"); renderManage(); renderModeration(); }
+      if(isAdmin(currentUser)){ openAdminPanel(); }
     }).catch(function(){ done(); toast(t("loginFail")); });
   }
 });
@@ -6577,20 +6940,14 @@ $("#reportForm").addEventListener("submit", function(e){
 });
 $("#signOutBtn").addEventListener("click", signOut);
 $("#openAdminPanel").addEventListener("click", function(){
-  openOverlay("adminOverlay"); switchTab("post"); restorePostDraft();
-  renderManage(); renderModeration();
+  openAdminPanel(); restorePostDraft();
 });
 $("#statsRefresh").addEventListener("click", loadStats);
-$("#adminTabs").addEventListener("click", function(e){
-  var b = e.target.closest("[data-tab]");
-  if(b) switchTab(b.getAttribute("data-tab"));
+$("#adminOverlay").addEventListener("click", function(e){
+  var go = e.target.closest("[data-admin-go]");
+  if(go) switchTab(go.getAttribute("data-admin-go"));
 });
-$("#adminSegs").addEventListener("click", function(e){
-  var b = e.target.closest("[data-seg]");
-  if(!b) return;
-  var seg = b.getAttribute("data-seg");
-  switchTab(seg === "moderate" ? "moderate" : seg === "stats" ? "stats" : "post");
-});
+$("#adminBack").addEventListener("click", function(){ switchTab("home"); });
 ["postTitle","postBody","postImageUrl","postCategory","postPinned","postFeatured"].forEach(function(id){
   $("#" + id).addEventListener("input", function(){
     updatePreview();
@@ -6624,6 +6981,7 @@ $("#postForm").addEventListener("submit", function(e){
       author_email: currentUser.email
     };
     var id = $("#postId").value;
+    if(id) delete row.published; /* an edit keeps the archived/published state */
     if(!id && posts.some(function(x){
       return x.title === row.title
         && Date.now() - new Date(x.created_at).getTime() < 86400000;
@@ -6658,7 +7016,7 @@ $("#postForm").addEventListener("submit", function(e){
          The server function does the sending; if it is not
          deployed yet the post stays published and the admin
          sees one quiet notice. Edits never re-notify. */
-      if(!id) notifyNewsPublished(newPostId);
+      if(!id && $("#postNotify").checked) notifyNewsPublished(newPostId);
       clearPostDraft();
       resetPostForm(); loadNews(); switchTab("manage");
     });
