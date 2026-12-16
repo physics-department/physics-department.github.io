@@ -1055,7 +1055,7 @@ img.avatar{object-fit:cover}
 .set-widget-txt{flex:1;min-width:0}
 .set-widget-txt b{display:block;font-family:"Cairo","IBM Plex Sans Arabic",sans-serif;font-size:1rem;line-height:1.45}
 .set-widget-txt span{display:block;color:var(--muted);font-size:.84rem;line-height:1.5;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  white-space:normal;overflow-wrap:anywhere}
 .set-widget-chev{flex:none;color:var(--muted);transition:transform .2s ease}
 .set-widget.open .set-widget-chev{transform:rotate(180deg);color:var(--gold)}
 .set-widget-body{padding:2px 14px 16px}
@@ -1194,7 +1194,7 @@ nav.main button,.filters button,.tabs button,.auth-tabs button{font-family:"Cair
   background:var(--surface);border-color:var(--gold);
   box-shadow:0 0 0 4px var(--gold-soft);outline:none;
 }
-.csel-val{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.csel-val{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.45}
 .csel-btn.is-placeholder .csel-val{color:var(--muted)}
 .csel-arrow{
   flex:none;width:28px;height:28px;border-radius:50%;
@@ -1205,15 +1205,15 @@ nav.main button,.filters button,.tabs button,.auth-tabs button{font-family:"Cair
 .csel-btn:hover .csel-arrow{border-color:var(--gold)}
 .csel.open .csel-arrow{transform:rotate(180deg);background:var(--gold-soft);border-color:var(--gold)}
 .csel-menu{
-  position:absolute;top:calc(100% + 8px);inset-inline:0;z-index:45;
+  position:fixed;top:0;left:0;z-index:200;
   background:var(--surface);border:1px solid var(--line);border-radius:16px;
   box-shadow:0 22px 48px rgba(8,26,51,.20);padding:6px;
-  max-height:min(320px,56dvh);overflow-y:auto;overscroll-behavior:contain;
+  max-height:min(520px,72dvh);overflow-y:auto;overscroll-behavior:contain;
   scrollbar-width:thin;scrollbar-color:var(--line) transparent;
   animation:cselIn .2s cubic-bezier(.22,.8,.32,1) both;transform-origin:top center;
 }
 [data-theme="dark"] .csel-menu{box-shadow:0 22px 48px rgba(0,0,0,.5)}
-.csel.up .csel-menu{top:auto;bottom:calc(100% + 8px);transform-origin:bottom center;animation-name:cselInUp}
+.csel-menu.up{transform-origin:bottom center;animation-name:cselInUp}
 .csel-menu[hidden]{display:none}
 @keyframes cselIn{from{opacity:0;transform:translateY(-5px) scale(.99)}to{opacity:1;transform:none}}
 @keyframes cselInUp{from{opacity:0;transform:translateY(5px) scale(.99)}to{opacity:1;transform:none}}
@@ -1223,7 +1223,7 @@ nav.main button,.filters button,.tabs button,.auth-tabs button{font-family:"Cair
   color:var(--ink);font-size:.97rem;line-height:1.55;text-align:start;cursor:pointer;
   transition:background .13s,color .13s;
 }
-.csel-opt .csel-opt-label{flex:1;min-width:0}
+.csel-opt .csel-opt-label{flex:1;min-width:0;overflow-wrap:anywhere}
 .csel-opt:hover,.csel-opt:focus-visible{background:var(--sky-soft);outline:none}
 .csel-opt.selected{background:var(--gold-soft);font-weight:700}
 .csel-opt.selected:hover,.csel-opt.selected:focus-visible{background:var(--gold-soft);box-shadow:inset 0 0 0 1.5px var(--gold)}
@@ -1262,12 +1262,15 @@ button::-moz-focus-inner{border:0;padding:0}
 .post-menu-btn{width:40px;height:40px;border-radius:12px;border:1px solid transparent;
   background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center}
 .post-menu-btn:hover,.post-menu.open .post-menu-btn{background:var(--surface2);color:var(--ink);border-color:var(--line)}
-.post-menu-list{position:absolute;inset-inline-end:0;top:calc(100% + 6px);min-width:216px;
+.post-menu-list{position:absolute;inset-inline-end:0;top:calc(100% + 6px);min-width:min(216px,calc(100vw - 24px));
+  max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;
   background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:6px;z-index:50;
   box-shadow:0 18px 44px rgba(8,26,51,.22);
   opacity:0;transform:translateY(-5px) scale(.98);transform-origin:top center;
   pointer-events:none;transition:opacity .16s ease,transform .16s cubic-bezier(.22,.8,.32,1)}
 .post-menu.open .post-menu-list{opacity:1;transform:none;pointer-events:auto}
+.post-menu.up .post-menu-list{top:auto;bottom:calc(100% + 6px);transform-origin:bottom center}
+.post-menu-item span{overflow-wrap:anywhere}
 .post-menu-item{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;
   padding:10px 12px;border:0;background:none;border-radius:11px;color:var(--ink);
   font-weight:700;font-size:.93rem;text-align:start}
@@ -5024,7 +5027,7 @@ function postMenuHtml(p){
 }
 function closePostMenus(){
   $$(".post-menu.open").forEach(function(m){
-    m.classList.remove("open");
+    m.classList.remove("open", "up");
     var btn = m.querySelector("[data-post-menu]");
     if(btn) btn.setAttribute("aria-expanded", "false");
     var card = m.closest(".fpost");
@@ -5529,6 +5532,7 @@ function openOverlay(id){
   document.body.style.overflow = "hidden";
 }
 function closeOverlay(id){
+  closeCustomSelects(null);
   var el = document.getElementById(id);
   if(!el || !el.classList.contains("overlay")) return;
   el.classList.remove("open");
@@ -5538,6 +5542,7 @@ function closeOverlay(id){
 }
 var entered = false, returnPage = null, authRouteActive = false;
 function showGate(){
+  closeCustomSelects(null);
   entered = false;
   authRouteActive = true;
   document.documentElement.classList.remove("boot-app", "boot-signup");
@@ -6047,6 +6052,7 @@ $("#cropSave").addEventListener("click", function(){
 /* Settings events: one widget open at a time, password and email
    fields exist only after their button is tapped. */
 function openSettingsWidget(key){
+  closeCustomSelects(null);
   $$("[data-set-widget]").forEach(function(head){
     var open = head.getAttribute("data-set-widget") === key;
     head.setAttribute("aria-expanded", open ? "true" : "false");
@@ -6538,6 +6544,12 @@ document.addEventListener("click", function(e){
     closePostMenus();
     if(!wasOpen){
       menu.classList.add("open");
+      var list = menu.querySelector(".post-menu-list");
+      var btnRect = menuBtn.getBoundingClientRect();
+      var listH = list ? list.offsetHeight : 0;
+      menu.classList.toggle("up",
+        window.innerHeight - btnRect.bottom < listH + 96
+        && btnRect.top > listH + 12);
       menuBtn.setAttribute("aria-expanded", "true");
       var card = menu.closest(".fpost");
       if(card) card.classList.add("menu-open");
@@ -7638,6 +7650,7 @@ function syncCustomSelect(sel){
   var label = cselLabelText(sel);
   c.btn.setAttribute("aria-label", label ? label + ": " + text : text);
   c.menu.setAttribute("aria-label", label || text);
+  if(!c.menu.hidden && cselOpenSel === sel) positionCustomSelect(sel);
 }
 function syncCustomSelects(){
   cselRegistry.forEach(syncCustomSelect);
@@ -7646,12 +7659,14 @@ function closeCustomSelect(sel, refocus){
   var c = sel && sel._csel;
   if(!c || c.menu.hidden) return;
   c.menu.hidden = true;
+  c.menu.classList.remove("up");
   c.wrap.classList.remove("open", "up");
   c.btn.setAttribute("aria-expanded", "false");
   if(cselOpenSel === sel) cselOpenSel = null;
   if(refocus) c.btn.focus({preventScroll:true});
 }
 function closeCustomSelects(except){
+  if(!cselRegistry) return;
   cselRegistry.forEach(function(sel){
     if(sel !== except) closeCustomSelect(sel, false);
   });
@@ -7668,6 +7683,37 @@ function cselFocusOption(sel, idx){
   else if(bottom > c.menu.scrollTop + c.menu.clientHeight)
     c.menu.scrollTop = bottom - c.menu.clientHeight + 6;
 }
+/* The menu lives on <body> as a fixed portal, positioned from the
+   button's own rectangle. No widget, card, modal or scroll area can
+   clip it: it always paints complete above everything, flips up
+   when the room below is short, shrinks to the room it has (and
+   scrolls inside itself), and is clamped inside the viewport on
+   both sides, in Arabic and English, light and dark. */
+function positionCustomSelect(sel){
+  var c = sel && sel._csel;
+  if(!c || c.menu.hidden) return;
+  var rect = c.btn.getBoundingClientRect();
+  var vw = window.innerWidth, vh = window.innerHeight;
+  if(rect.bottom < 0 || rect.top > vh || rect.right < 0 || rect.left > vw){
+    closeCustomSelect(sel, false);
+    return;
+  }
+  c.menu.dir = document.documentElement.dir || "rtl";
+  var width = Math.min(Math.max(rect.width, 230), vw - 24);
+  c.menu.style.width = width + "px";
+  c.menu.style.left = Math.max(12, Math.min(rect.left, vw - width - 12)) + "px";
+  var below = vh - rect.bottom - 20;
+  var above = rect.top - 20;
+  var natural = c.menu.scrollHeight;
+  var up = below < Math.min(natural, 520) && above > below;
+  var room = Math.max(120, up ? above : below);
+  c.menu.style.maxHeight = Math.min(520, room) + "px";
+  var menuH = Math.min(natural, 520, room);
+  c.menu.style.top = (up ? Math.max(12, rect.top - 8 - menuH)
+                         : rect.bottom + 8) + "px";
+  c.menu.classList.toggle("up", up);
+  c.wrap.classList.toggle("up", up);
+}
 function openCustomSelect(sel, focusIdx){
   var c = sel && sel._csel;
   if(!c) return;
@@ -7677,11 +7723,7 @@ function openCustomSelect(sel, focusIdx){
   c.wrap.classList.add("open");
   c.btn.setAttribute("aria-expanded", "true");
   cselOpenSel = sel;
-  /* Open upward when there is not enough calm room below. */
-  var rect = c.btn.getBoundingClientRect();
-  var menuH = Math.min(c.menu.scrollHeight, 320);
-  var below = window.innerHeight - rect.bottom;
-  c.wrap.classList.toggle("up", below < menuH + 18 && rect.top > below);
+  positionCustomSelect(sel);
   var idx = typeof focusIdx === "number" ? focusIdx
     : (sel.selectedIndex >= 0 ? sel.selectedIndex : 0);
   cselFocusOption(sel, idx);
@@ -7738,7 +7780,7 @@ function enhanceCustomSelect(sel){
     btn.setAttribute("aria-controls", menu.id);
   }
   wrap.appendChild(btn);
-  wrap.appendChild(menu);
+  document.body.appendChild(menu);
   sel.classList.add("csel-native");
   sel.setAttribute("aria-hidden", "true");
   sel.tabIndex = -1;
@@ -7819,11 +7861,26 @@ function enhanceCustomSelect(sel){
 $$(".field select").forEach(enhanceCustomSelect);
 document.addEventListener("pointerdown", function(e){
   if(cselOpenSel && cselOpenSel._csel
-      && !cselOpenSel._csel.wrap.contains(e.target)){
+      && !cselOpenSel._csel.wrap.contains(e.target)
+      && !cselOpenSel._csel.menu.contains(e.target)){
     closeCustomSelect(cselOpenSel, false);
   }
 }, true);
-window.addEventListener("resize", function(){ closeCustomSelects(null); });
+var cselRepositionQueued = false;
+function queueCselReposition(){
+  if(cselRepositionQueued || !cselOpenSel) return;
+  cselRepositionQueued = true;
+  requestAnimationFrame(function(){
+    cselRepositionQueued = false;
+    if(cselOpenSel) positionCustomSelect(cselOpenSel);
+  });
+}
+window.addEventListener("resize", queueCselReposition);
+window.addEventListener("orientationchange", queueCselReposition);
+document.addEventListener("scroll", function(e){
+  if(cselOpenSel && e.target !== cselOpenSel._csel.menu)
+    queueCselReposition();
+}, true);
 
 /* ---------- Notifications: in-site bell + Web Push ----------
    In-site: one notifications row per registered member per new
