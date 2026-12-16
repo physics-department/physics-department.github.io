@@ -2,7 +2,7 @@
    IMPORTANT for the GitHub publish: copy this file to the repository
    root as sw.js, next to index.html, so its scope covers the site.
    API and auth requests (Supabase) are never cached. */
-var CACHE = "physics-dept-v8";
+var CACHE = "physics-dept-v9";
 var SHELL = [
   "./",
   "./index.html",
@@ -53,5 +53,83 @@ self.addEventListener("fetch", function(event){
       }).catch(function(){ return cached; });
       return cached || network;
     })
+  );
+});
+
+/* ---------- Web Push: department news notifications ----------
+   The send-news-notification server function pushes
+   {title, body, post_id} to every saved subscription. Tapping
+   the notification focuses the open site and opens the post,
+   or opens the site straight on the post. */
+function scopeRootIndex(){
+  var scope = self.registration.scope;
+  return scope.slice(-8) === "/assets/"
+    ? new URL("../index.html", scope).href
+    : new URL("./index.html", scope).href;
+}
+function scopeIcon(){
+  var scope = self.registration.scope;
+  return scope.slice(-8) === "/assets/"
+    ? new URL("./icon-192.png", scope).href
+    : new URL("./assets/icon-192.png", scope).href;
+}
+self.addEventListener("push", function(event){
+  var payload = {};
+  try{ payload = event.data ? event.data.json() : {}; }catch(e){
+    try{ payload = {body: event.data ? event.data.text() : ""}; }catch(e2){}
+  }
+  var postId = payload.post_id || payload.postId || null;
+  var title = payload.title || "أخبار قسم الفيزياء";
+  var target = payload.url || (scopeRootIndex()
+    + (postId ? "#/news/" + encodeURIComponent(postId) : "#/news"));
+  event.waitUntil(self.registration.showNotification(title, {
+    body: payload.body || "خبر جديد من قسم الفيزياء، اضغط للقراءة.",
+    icon: scopeIcon(),
+    badge: scopeIcon(),
+    dir: "rtl",
+    lang: "ar",
+    tag: postId ? "physics-news-" + postId : "physics-news",
+    renotify: true,
+    data: {postId: postId, url: target}
+  }));
+});
+self.addEventListener("notificationclick", function(event){
+  event.notification.close();
+  var data = event.notification.data || {};
+  var target = data.url || scopeRootIndex();
+  event.waitUntil(
+    self.clients.matchAll({type: "window", includeUncontrolled: true})
+      .then(function(clients){
+        for(var i = 0; i < clients.length; i++){
+          var client = clients[i];
+          if(client.url.indexOf(self.location.origin) === 0 && "focus" in client){
+            client.postMessage({type: "open-news-post", postId: data.postId});
+            return client.focus();
+          }
+        }
+        return self.clients.openWindow(target);
+      })
+  );
+});
+/* Browser rotated the subscription: re-subscribe with the same
+   key and hand the new endpoint to the page to save. */
+self.addEventListener("pushsubscriptionchange", function(event){
+  var key = event.oldSubscription && event.oldSubscription.options
+    ? event.oldSubscription.options.applicationServerKey : null;
+  event.waitUntil(
+    self.registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: key
+    }).then(function(sub){
+      return self.clients.matchAll({type: "window", includeUncontrolled: true})
+        .then(function(clients){
+          clients.forEach(function(client){
+            client.postMessage({
+              type: "push-subscription-changed",
+              subscription: sub.toJSON()
+            });
+          });
+        });
+    }).catch(function(){})
   );
 });

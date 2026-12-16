@@ -139,6 +139,23 @@ var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
    the server admin_emails allowlist; the site probes it after
    sign-in, so doctors added there get the dashboard with no
    site update. */
+/* Web Push: VAPID public key (safe to publish; the private key
+   lives only in the send-news-notification Edge Function secrets).
+   Server tables (RLS: each member sees only his own rows):
+     notifications (id, user_id, post_id, title, body, is_read,
+       created_at)
+     push_subscriptions (id, user_id, endpoint unique, p256dh,
+       auth, user_agent, created_at)
+   Private analytics table site_analytics (id, session_key,
+   user_id optional, event_type visit/heartbeat, page,
+   created_at): guests and members may insert, admins only may
+   read. Nothing from it is ever shown to the public.
+   Publishing a new post calls the Edge Function
+   send-news-notification with the post id; it writes one
+   notification per registered member and pushes to every saved
+   subscription. If it is not deployed yet, publishing still
+   succeeds and the admin gets a quiet notice. */
+var VAPID_PUBLIC_KEY = "BCO1MmX5g9r59cQhtWD3ucXauahC8U4zjq9bXzfFJB0zAgK8g58KgInpZUYXg-mUs_t2QG_eqbMbPA9_ZHvleTU";
 var ADMIN_EMAILS = [];
 /* Site owner (Mohamed), recognised in the interface as owner and
    admin on either of his two addresses, with exactly the same
@@ -1058,6 +1075,60 @@ img.avatar{object-fit:cover}
   .set-widget-body{padding:2px 12px 14px}
 }
 @media(prefers-reduced-motion:reduce){.set-widget-chev{transition:none}}
+
+/* Notifications: bell with unread badge, list, push prompt */
+.bell-btn{position:relative}
+.notif-badge{position:absolute;top:-5px;inset-inline-end:-5px;min-width:20px;height:20px;
+  padding:0 5px;border-radius:999px;background:var(--red);color:#fff;border:2px solid var(--surface);
+  font-family:"Cairo",sans-serif;font-size:.72rem;font-weight:800;line-height:1;
+  display:flex;align-items:center;justify-content:center;pointer-events:none}
+.push-banner{display:none;align-items:center;gap:13px;margin-top:14px;padding:14px 16px;
+  background:linear-gradient(140deg,var(--navy),var(--sky));color:#fff;border-radius:18px;box-shadow:var(--shadow)}
+.push-banner.show{display:flex}
+.push-banner .pb-ic{width:44px;height:44px;flex:none;border-radius:14px;display:flex;align-items:center;
+  justify-content:center;background:rgba(216,185,94,.22);color:var(--gold-bright)}
+.push-banner .pb-txt{flex:1;min-width:0}
+.push-banner .pb-txt b{display:block;font-family:"Cairo",sans-serif;line-height:1.5}
+.push-banner .pb-txt span{color:#c6d6ee;font-size:.9rem;line-height:1.6}
+.push-banner .pb-actions{display:flex;gap:8px;flex:none;flex-wrap:wrap}
+.push-banner .pb-later{background:transparent;border:1px solid rgba(255,255,255,.45);color:#fff}
+@media(max-width:640px){.push-banner{flex-wrap:wrap}.push-banner .pb-actions{width:100%}
+  .push-banner .pb-actions .btn{flex:1}}
+.notif-push-box{border:1.5px solid var(--gold);background:var(--gold-soft);border-radius:16px;
+  padding:14px 16px;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.notif-push-box .txt{flex:1;min-width:180px}
+.notif-push-box .txt b{display:block;font-family:"Cairo",sans-serif}
+.notif-push-box .txt span{color:var(--muted);font-size:.9rem}
+.notif-item{width:100%;display:flex;gap:12px;align-items:flex-start;text-align:start;
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;
+  padding:14px 16px;margin-bottom:10px;color:var(--ink);transition:border-color .15s}
+.notif-item:hover{border-color:var(--gold)}
+.notif-item.unread{background:var(--sky-soft);border-color:var(--sky)}
+.notif-item .n-ic{width:40px;height:40px;flex:none;border-radius:12px;background:var(--gold-soft);
+  color:var(--gold);display:flex;align-items:center;justify-content:center}
+.notif-item .n-txt{flex:1;min-width:0}
+.notif-item .n-txt b{display:block;font-family:"Cairo",sans-serif;line-height:1.55}
+.notif-item .n-txt p{margin:2px 0 0;color:var(--muted);font-size:.92rem;line-height:1.65;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.notif-item .n-when{color:var(--muted);font-size:.8rem;flex:none;padding-top:3px}
+.notif-item .n-dot{width:10px;height:10px;border-radius:50%;background:var(--red);flex:none;margin-top:7px}
+.notif-status{display:flex;align-items:center;gap:10px;background:var(--surface2);
+  border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-weight:700}
+.notif-status .dot{width:11px;height:11px;border-radius:50%;background:var(--muted);flex:none}
+.notif-status.on .dot{background:#1d8a4e}
+.notif-status.denied .dot{background:var(--red)}
+.stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(min-width:720px){.stats-grid{grid-template-columns:repeat(3,1fr)}}
+.stat-card{background:var(--surface2);border:1px solid var(--line);border-radius:16px;
+  padding:16px 14px;text-align:center}
+.stat-card.live{border-color:#1d8a4e;background:linear-gradient(160deg,var(--surface),var(--gold-soft))}
+.stat-card .n{font-family:"Cairo",sans-serif;font-size:1.7rem;font-weight:900;color:var(--navy);
+  line-height:1.25;display:flex;align-items:center;justify-content:center;gap:8px}
+[data-theme="dark"] .stat-card .n{color:var(--gold-bright)}
+.stat-card .l{color:var(--muted);font-size:.9rem;font-weight:700;line-height:1.55}
+.stat-card .s{color:var(--muted);font-size:.82rem}
+.live-dot{width:11px;height:11px;border-radius:50%;background:#1d8a4e;flex:none;
+  box-shadow:0 0 0 4px rgba(29,138,78,.18)}
 </style>
 
 <style>
@@ -1765,6 +1836,10 @@ footer button.flink:hover{color:var(--gold-bright)}
       <button class="icon-btn" id="themeBtn" type="button" aria-label="تبديل المظهر">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
       </button>
+      <button class="icon-btn bell-btn" id="notifBtn" type="button" hidden aria-label="الإشعارات" title="الإشعارات">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        <span class="notif-badge" id="notifBadge" hidden>0</span>
+      </button>
       <button class="icon-btn" id="settingsBtn" type="button" aria-label="الإعدادات" title="الإعدادات">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
       </button>
@@ -1781,6 +1856,14 @@ footer button.flink:hover{color:var(--gold-bright)}
     </div>
     <button class="btn gold small" id="openAdminPanel" type="button" data-i18n="adminOpen">فتح لوحة التحكم</button>
     <button class="btn ghost small" id="signOutBtn" type="button" style="color:#fff;border-color:rgba(255,255,255,.45)" data-i18n="signOut">تسجيل الخروج</button>
+  </div>
+  <div class="push-banner" id="pushBanner" role="region" aria-label="إشعارات الأخبار">
+    <span class="pb-ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
+    <span class="pb-txt"><b data-i18n="pushBannerTitle">فعل إشعارات أخبار القسم</b><span data-i18n="pushBannerText">هيوصلك إشعار على موبايلك بكل خبر جديد ينشره القسم، أول ما ينزل.</span></span>
+    <span class="pb-actions">
+      <button class="btn gold small" type="button" id="pushBannerEnable" data-i18n="pushEnable">تفعيل الإشعارات</button>
+      <button class="btn small pb-later" type="button" id="pushBannerLater" data-i18n="pushLater">لاحقا</button>
+    </span>
   </div>
 </div>
 
@@ -1904,7 +1987,7 @@ footer button.flink:hover{color:var(--gold-bright)}
         <div class="card about-sheet narrow">
           <p class="about-lead" data-i18n="aboutIntro1">قسم الفيزياء بكلية العلوم، جامعة قناة السويس بالإسماعيلية، هو موطن دراسة الفيزياء وتطبيقاتها بالجامعة. يقدم القسم دراسة متقدمة في الفيزياء وتطبيقاتها، تجمع بين التخصص العميق في فروع الفيزياء والدراسة البينية التي تربطها بالعلوم الأخرى.</p>
           <p class="about-lead" data-i18n="aboutIntro2">يعتمد القسم في تدريسه وبحثه العلمي على ثمانية معامل تخدم فروع الفيزياء المختلفة. ويعمل القسم على تقديم دراسة متقدمة توازي المعايير العالمية، وتشجيع التميز العلمي والابتكار، وخدمة البيئة والمجتمع.</p>
-          <p class="about-headline" data-i18n="aboutHeadLine">يرأس القسم الدكتور وليد السيد محمود.</p>
+          <p class="about-headline" data-i18n="aboutHeadLine">يرأس القسم الأستاذ الدكتور وليد السيد محمود.</p>
           <div class="about-vm">
             <div>
               <h3 class="about-h" data-i18n="visionTitle">الرؤية</h3>
@@ -1989,6 +2072,23 @@ footer button.flink:hover{color:var(--gold-bright)}
 
 <nav class="bottom-nav" aria-label="التنقل السفلي" id="bottomNav"></nav>
 </div><!-- /appShell -->
+
+<!-- Notifications: every registered member, his own list only -->
+<div class="overlay" id="notifOverlay" role="dialog" aria-modal="true" aria-labelledby="notifTitle">
+  <div class="modal" style="width:min(560px,100%)">
+    <div class="m-head">
+      <h3 id="notifTitle" data-i18n="notifTitle">الإشعارات</h3>
+      <span style="display:flex;gap:8px;align-items:center">
+        <button class="btn ghost small" type="button" id="notifMarkAll" data-i18n="notifMarkAll">تعليم الكل كمقروء</button>
+        <button class="icon-btn" type="button" data-close="notifOverlay" aria-label="إغلاق"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </span>
+    </div>
+    <div class="m-body">
+      <div id="notifPushBox"></div>
+      <div id="notifList"></div>
+    </div>
+  </div>
+</div>
 
 <!-- Reader modal (news) -->
 <div class="overlay" id="readerOverlay" role="dialog" aria-modal="true">
@@ -2126,6 +2226,7 @@ footer button.flink:hover{color:var(--gold-bright)}
       <div class="admin-segs" id="adminSegs">
         <button type="button" data-seg="publish" class="active" data-i18n="adminSegPublish">النشر</button>
         <button type="button" data-seg="moderate" data-i18n="adminSegModerate">الإشراف</button>
+        <button type="button" data-seg="stats" data-i18n="adminSegStats">الإحصائيات</button>
       </div>
       <div class="admin-sub" id="adminTabs">
         <button type="button" data-tab="post" class="active" data-i18n="tabPost">خبر جديد</button>
@@ -2187,6 +2288,15 @@ footer button.flink:hover{color:var(--gold-bright)}
             <button class="btn ghost" type="button" id="postReset" data-i18n="resetBtn">خبر جديد فارغ</button>
           </div>
         </form>
+      </div>
+
+      <div data-pane="stats" hidden>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px">
+          <span class="meta" id="statsNote" style="flex:1;min-width:180px"></span>
+          <button class="btn ghost small" type="button" id="statsRefresh" data-i18n="statsRefresh">تحديث الأرقام</button>
+        </div>
+        <div class="stats-grid" id="statsGrid"></div>
+        <p class="note" data-i18n="statsPrivacyNote">إحصائيات خاصة بالإدارة فقط، ولا تظهر للزوار أو الأعضاء. التتبع خفيف: زيارة عند الفتح ونبضة حضور كل دقيقة، من غير بيانات شخصية زائدة.</p>
       </div>
 
       <div data-pane="manage" hidden><div id="manageList"></div></div>
@@ -2485,6 +2595,22 @@ footer button.flink:hover{color:var(--gold-bright)}
         </form>
 
           <section class="set-widget">
+            <button type="button" class="set-widget-head" data-set-widget="notif" aria-expanded="false" aria-controls="setWidget-notif">
+              <span class="set-widget-ic" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
+              <span class="set-widget-txt"><b data-i18n="notifSettingsTitle">إشعارات الأخبار</b><span id="sumNotif"></span></span>
+              <svg class="set-widget-chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="set-widget-body" id="setWidget-notif" hidden>
+              <p data-i18n="notifSettingsText">إشعار يوصلك على الجهاز ده بكل خبر جديد ينشره القسم. إشعارات داخل الموقع في الجرس فوق، وتقدر توقف إشعارات الموبايل من هنا في أي وقت.</p>
+              <div class="notif-status" id="notifStatus"><span class="dot" aria-hidden="true"></span><span id="notifStatusText"></span></div>
+              <div class="set-actions" style="margin-top:0">
+                <button class="btn gold" type="button" id="pushEnableBtn" data-i18n="pushEnable">تفعيل الإشعارات</button>
+                <button class="btn danger" type="button" id="pushDisableBtn" hidden data-i18n="pushDisable">إيقاف إشعارات الموبايل</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="set-widget">
             <button type="button" class="set-widget-head" data-set-widget="security" aria-expanded="false" aria-controls="setWidget-security">
               <span class="set-widget-ic" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
               <span class="set-widget-txt"><b data-i18n="setSecurityTitle">الأمان</b><span id="sumSecurity" data-i18n="setSecuritySummary">كلمة السر وبريد الحساب والجلسات</span></span>
@@ -2655,7 +2781,8 @@ function icon(name, size){
     pencil:'<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>',
     dots:'<circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
     chip:'<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
-    layers:'<path d="m12 2 9 5-9 5-9-5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/>'
+    layers:'<path d="m12 2 9 5-9 5-9-5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/>',
+    bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'
   }[name] || "";
   return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
 }
@@ -2683,7 +2810,7 @@ ar:{
   newsTitle:"أخبار القسم", newsSub:"أحدث ما يصدر عن قسم الفيزياء من أخبار وفعاليات وإعلانات رسمية.",
   searchPh:"ابحث في الأخبار", staffSearchPh:"ابحث بالاسم أو التخصص", forumSearchPh:"ابحث في المجتمع",
   videosTitle:"فيديوهات القسم", videosSub:"تسجيلات الفعاليات والمحاضرات والأنشطة التي ينشرها القسم.",
-  headTitle:"كلمة رئيس القسم", headName:"الدكتور وليد السيد محمود", headRole:"رئيس قسم الفيزياء",
+  headTitle:"كلمة رئيس القسم", headName:"الأستاذ الدكتور وليد السيد محمود", headRole:"رئيس قسم الفيزياء",
   headText:"يرحب قسم الفيزياء بطلابه وباحثيه وزواره في موقعه، حيث تجدون أخبار القسم وفعالياته وإنجازاته، والتعريف ببرامجه الدراسية ومعامله وهيئة تدريسه. يعمل القسم على تقديم دراسة متقدمة توازي المعايير العالمية، وتشجيع التميز العلمي والابتكار، وخدمة البيئة والمجتمع.",
   visionTitle:"الرؤية",
   visionText:"أن يقدم القسم دراسة متقدمة توازي المعايير العالمية، ويخرج كوادر متميزة تسهم في البحث العلمي وتتفاعل مع مشكلات البيئة والمجتمع.",
@@ -2856,7 +2983,7 @@ ar:{
   segAbout:"عن القسم", segPrograms:"البرامج", segLabs:"المعامل", segStaff:"هيئة التدريس", segDocuments:"المستندات",
   aboutIntro1:"قسم الفيزياء بكلية العلوم، جامعة قناة السويس بالإسماعيلية، هو موطن دراسة الفيزياء وتطبيقاتها بالجامعة. يقدم القسم دراسة متقدمة في الفيزياء وتطبيقاتها، تجمع بين التخصص العميق في فروع الفيزياء والدراسة البينية التي تربطها بالعلوم الأخرى.",
   aboutIntro2:"يعتمد القسم في تدريسه وبحثه العلمي على ثمانية معامل تخدم فروع الفيزياء المختلفة. ويعمل القسم على تقديم دراسة متقدمة توازي المعايير العالمية، وتشجيع التميز العلمي والابتكار، وخدمة البيئة والمجتمع.",
-  aboutHeadLine:"يرأس القسم الدكتور وليد السيد محمود.",
+  aboutHeadLine:"يرأس القسم الأستاذ الدكتور وليد السيد محمود.",
   deptProgramsTitle:"برامج القسم الثلاثة",
   deptProgramsLead:"للقسم ثلاثة برامج دراسية، أولها برنامجه الأساسي، ويكمله برنامجان بينيان يربطان الفيزياء بالكيمياء وعلوم الحياة.",
   progPhysics:"برنامج الفيزياء", progMain:"البرنامج الأساسي بالقسم",
@@ -2900,7 +3027,39 @@ ar:{
   homeEmptyTitle:"أخبار القسم في الطريق",
   homeEmptyText:"ستظهر أخبار قسم الفيزياء هنا قريبا. للتواصل مع القسم: physics@science.suez.edu.eg",
   labDescPending:"يضاف الوصف الرسمي للمعمل هنا فور وروده من القسم.",
-  minAgo:"منذ {n} دقيقة", hourAgo:"منذ {n} ساعة", dayAgo:"منذ {n} يوم"
+  minAgo:"منذ {n} دقيقة", hourAgo:"منذ {n} ساعة", dayAgo:"منذ {n} يوم",
+  notifTitle:"الإشعارات", notifMarkAll:"تعليم الكل كمقروء",
+  notifEmptyTitle:"لا توجد إشعارات بعد", notifEmptyText:"أول ما ينشر القسم خبرا جديدا هيظهر هنا، وهيوصلك إشعار على موبايلك لو فعلته.",
+  notifUnread:"الإشعارات، {n} غير مقروء", notifNewNews:"خبر جديد من القسم",
+  notifSettingsTitle:"إشعارات الأخبار",
+  notifSettingsText:"إشعار يوصلك على الجهاز ده بكل خبر جديد ينشره القسم. إشعارات داخل الموقع في الجرس فوق، وتقدر توقف إشعارات الموبايل من هنا في أي وقت.",
+  pushEnable:"تفعيل الإشعارات", pushDisable:"إيقاف إشعارات الموبايل", pushLater:"لاحقا",
+  pushBannerTitle:"فعل إشعارات أخبار القسم",
+  pushBannerText:"هيوصلك إشعار على موبايلك بكل خبر جديد ينشره القسم، أول ما ينزل.",
+  pushStatusOn:"إشعارات الموبايل مفعلة على الجهاز ده",
+  pushStatusOff:"إشعارات الموبايل غير مفعلة على الجهاز ده",
+  pushStatusDenied:"الإشعارات مرفوضة من المتصفح. لتفعيلها افتح إعدادات الموقع في المتصفح واسمح بالإشعارات، وبعدين ارجع هنا.",
+  pushStatusUnsupported:"الجهاز أو المتصفح ده لا يدعم إشعارات الدفع. إشعارات داخل الموقع شغالة في الجرس فوق.",
+  pushIosHint:"على آيفون: ثبت الموقع على الشاشة الرئيسية الأول، وبعدين افتحه من الأيقونة وفعل الإشعارات من هنا.",
+  pushEnabledOk:"تم تفعيل الإشعارات، هيوصلك كل خبر جديد من القسم.",
+  pushDisabledOk:"تم إيقاف إشعارات الموبايل على الجهاز ده.",
+  pushDeniedToast:"تمام، مش هنبعت إشعارات على الجهاز ده. تقدر تفعلها بعدين من الإعدادات.",
+  pushFail:"تعذر تفعيل الإشعارات دلوقتي، حاول مرة أخرى بعد قليل.",
+  pushServicePending:"خدمة الإشعارات لسه بتتجهز على السيرفر، حاول التفعيل بعد قليل.",
+  notifSent:"تم إرسال الإشعار إلى {n} حساب مسجل.",
+  notifSendPending:"الخبر اتنشر بنجاح، لكن خدمة إرسال الإشعارات لسه مش مفعلة على السيرفر.",
+  adminSegStats:"الإحصائيات", statsRefresh:"تحديث الأرقام",
+  statsLoading:"جاري تحميل الأرقام من السيرفر...",
+  statsUpdated:"آخر تحديث",
+  statsPending:"جدول الإحصائيات لسه مش مفعل على السيرفر، الأرقام هتظهر أول ما يتفعل.",
+  statsOnline:"أونلاين دلوقتي (آخر 5 دقائق)",
+  statsVisitsToday:"زيارات اليوم", statsVisits7:"زيارات آخر 7 أيام",
+  statsVisits30:"زيارات آخر 30 يوم", statsVisitsTotal:"إجمالي الزيارات",
+  statsAccounts:"الحسابات المسجلة", statsNew7:"مسجلون جدد (7 أيام)",
+  statsNew30:"مسجلون جدد (30 يوم)", statsPushSubs:"مشتركو الإشعارات",
+  statsPushDevices:"على {n} جهاز", statsNews:"أخبار منشورة",
+  statsCommunityPosts:"منشورات المجتمع",
+  statsPrivacyNote:"إحصائيات خاصة بالإدارة فقط، ولا تظهر للزوار أو الأعضاء. التتبع خفيف: زيارة عند الفتح ونبضة حضور كل دقيقة، من غير بيانات شخصية زائدة."
 },
 en:{
   brandTitle:"Physics Department News", brandSub:"Faculty of Science, Suez Canal University",
@@ -2924,7 +3083,7 @@ en:{
   newsTitle:"Department news", newsSub:"The latest news, events and official announcements from the Physics Department.",
   searchPh:"Search the news", staffSearchPh:"Search by name or specialisation", forumSearchPh:"Search the community",
   videosTitle:"Department videos", videosSub:"Recordings of department events, lectures and activities.",
-  headTitle:"Head of Department", headName:"Dr. Waleed Elsayed Mahmoud", headRole:"Head of the Physics Department",
+  headTitle:"Head of Department", headName:"Prof. Waleed Elsayed Mahmoud", headRole:"Head of the Physics Department",
   headText:"The Physics Department welcomes its students, researchers and visitors to its website, where you will find department news, events and achievements, along with its study programmes, laboratories and staff. The department works to offer advanced study matching international standards, encourage scientific excellence and innovation, and serve the environment and society.",
   visionTitle:"Vision",
   visionText:"The department looks forward to providing advanced study equivalent to international standards in order to graduate distinguished cadres that contribute to scientific research and interact with environmental and community problems.",
@@ -3097,7 +3256,7 @@ en:{
   segAbout:"About", segPrograms:"Programs", segLabs:"Laboratories", segStaff:"Staff", segDocuments:"Documents",
   aboutIntro1:"The Physics Department at the Faculty of Science, Suez Canal University in Ismailia, is the university's home for the study of physics and its applications. The department offers advanced study in physics and its applications, combining deep specialisation in the branches of physics with interdisciplinary study linking it to the other sciences.",
   aboutIntro2:"Teaching and research in the department rest on eight laboratories serving the branches of physics. The department works to offer advanced study matching international standards, encourage scientific excellence and innovation, and serve the environment and society.",
-  aboutHeadLine:"The department is headed by Dr. Waleed Elsayed Mahmoud.",
+  aboutHeadLine:"The department is headed by Prof. Waleed Elsayed Mahmoud.",
   deptProgramsTitle:"The department's three programmes",
   deptProgramsLead:"The department has three study programmes: its main programme, complemented by two interdisciplinary programmes linking physics to chemistry and the life sciences.",
   progPhysics:"Physics programme", progMain:"The department's main programme",
@@ -3141,7 +3300,39 @@ en:{
   homeEmptyTitle:"Department news is on its way",
   homeEmptyText:"Physics Department news will appear here soon. Contact the department: physics@science.suez.edu.eg",
   labDescPending:"The approved laboratory description will be added here when supplied by the department.",
-  minAgo:"{n} min ago", hourAgo:"{n} h ago", dayAgo:"{n} d ago"
+  minAgo:"{n} min ago", hourAgo:"{n} h ago", dayAgo:"{n} d ago",
+  notifTitle:"Notifications", notifMarkAll:"Mark all as read",
+  notifEmptyTitle:"No notifications yet", notifEmptyText:"As soon as the department publishes news it will appear here, and reach your phone if you enable push.",
+  notifUnread:"Notifications, {n} unread", notifNewNews:"New department news",
+  notifSettingsTitle:"News notifications",
+  notifSettingsText:"A notification on this device for every new post the department publishes. In-site notifications live under the bell above, and you can stop phone notifications here at any time.",
+  pushEnable:"Enable notifications", pushDisable:"Stop phone notifications", pushLater:"Later",
+  pushBannerTitle:"Turn on department news notifications",
+  pushBannerText:"Get a notification on your phone for every new department post, the moment it is published.",
+  pushStatusOn:"Phone notifications are on for this device",
+  pushStatusOff:"Phone notifications are off for this device",
+  pushStatusDenied:"Notifications are blocked in the browser. Allow them in the site settings of your browser, then come back here.",
+  pushStatusUnsupported:"This device or browser does not support push notifications. In-site notifications still work under the bell above.",
+  pushIosHint:"On iPhone: add the site to your home screen first, then open it from the icon and enable notifications here.",
+  pushEnabledOk:"Notifications are on. Every new department post will reach you.",
+  pushDisabledOk:"Phone notifications are off for this device.",
+  pushDeniedToast:"Understood, no notifications to this device. You can enable them later in Settings.",
+  pushFail:"Could not enable notifications right now. Please try again shortly.",
+  pushServicePending:"The notification service is still being set up on the server. Please try again shortly.",
+  notifSent:"Notification sent to {n} registered accounts.",
+  notifSendPending:"The post is published, but the notification sending service is not active on the server yet.",
+  adminSegStats:"Statistics", statsRefresh:"Refresh numbers",
+  statsLoading:"Loading numbers from the server...",
+  statsUpdated:"Last updated",
+  statsPending:"The analytics table is not active on the server yet. Numbers will appear as soon as it is.",
+  statsOnline:"Online now (last 5 minutes)",
+  statsVisitsToday:"Visits today", statsVisits7:"Visits, last 7 days",
+  statsVisits30:"Visits, last 30 days", statsVisitsTotal:"Total visits",
+  statsAccounts:"Registered accounts", statsNew7:"New accounts (7 days)",
+  statsNew30:"New accounts (30 days)", statsPushSubs:"Notification subscribers",
+  statsPushDevices:"on {n} devices", statsNews:"Published news",
+  statsCommunityPosts:"Community posts",
+  statsPrivacyNote:"Statistics are for the administration only and never shown to visitors or members. Tracking is light: one visit on open and a presence heartbeat every minute, with no extra personal data."
 }};
 
 var PAGES = ["home","news","videos","forum","department"];
@@ -4064,14 +4255,16 @@ function renderStaff(){
   if(headMatches){
     if(rec){
       cards.push(staffCard(Object.assign({}, rec, {
-        name: rec.name || t("headName"), role_category: "head",
+        name: /وليد السيد محمود|Waleed Elsayed Mahmoud/.test(rec.name || "")
+          ? t("headName") : (rec.name || t("headName")),
+        role_category: "head",
         title: rec.title || t("headRole")
       }), true));
     } else {
       cards.push('<article class="card person head-person"><div class="avatar" aria-hidden="true">'
         + (lang === "ar" ? "و" : "W") + '</div><div class="person-body"><h3>' + esc(t("headName")) + '</h3>'
         + '<div class="role">' + esc(t("headRole")) + '</div>'
-        + '<div class="spec">Dr. Waleed Elsayed Mahmoud</div></div></article>');
+        + '<div class="spec">Prof. Waleed Elsayed Mahmoud</div></div></article>');
     }
   }
   STAFF_ROLES.slice(1).forEach(function(role){
@@ -4656,6 +4849,7 @@ function loadNews(){
       posts.forEach(function(p){ p.category = normalizeNewsCategory(p.category); });
       loadLine(false);
       renderNews();
+      if(pendingDeepPostId) openPostById(pendingDeepPostId);
     }).catch(function(){ loadLine(false); renderNews(); });
 }
 function loadForum(){
@@ -5112,6 +5306,7 @@ function renderSettings(){
   $("#sumPrefs").textContent = ((prof.language || lang) === "en" ? "English" : "العربية")
     + " · " + t(prof.theme === "dark" ? "themeDark" : "themeLight");
   $("#sumAccount").textContent = currentUser.email;
+  renderPushUI();
 }
 function fillSettingsForm(){
   if(!currentUser || !myProfile) return;
@@ -5517,6 +5712,7 @@ $("#settingsSignOutAll").addEventListener("click", function(){
 function signOut(){
   if(sb) sb.auth.signOut();
   currentUser = null; serverAdmin = false; authResolved = true; clearCommunityData();
+  clearNotifications();
   myProfile = null; myProfileLoadedFor = null; prefsAppliedFor = null;
   returnPage = null;
   currentPage = "home";
@@ -5672,14 +5868,17 @@ function resetPostForm(){
 }
 function switchTab(name){
   var moderate = name === "moderate";
+  var stats = name === "stats";
   $$("#adminSegs button").forEach(function(b){
-    b.classList.toggle("active", b.getAttribute("data-seg") === (moderate ? "moderate" : "publish"));
+    b.classList.toggle("active", b.getAttribute("data-seg")
+      === (moderate ? "moderate" : stats ? "stats" : "publish"));
   });
-  $("#adminTabs").style.display = moderate ? "none" : "";
+  $("#adminTabs").style.display = (moderate || stats) ? "none" : "";
   $$("#adminTabs button").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-tab") === name); });
   $$("[data-pane]").forEach(function(p){ p.hidden = p.getAttribute("data-pane") !== name; });
   renderAdminCounts();
   if(moderate){ loadReports(); renderModeration(); }
+  if(stats) loadStats();
   if(name === "manage") renderManage();
 }
 function confirmArm(btn){
@@ -5717,6 +5916,7 @@ function applyLang(){
   renderFilters();
   renderNews(); renderStaff(); renderLabs(); renderPrograms(); renderForum(); renderDocuments(); renderContacts(); renderDeptSegs(); renderBylaws();
   if($("#settingsOverlay").classList.contains("open")) renderSettings();
+  renderNotifBadge(); renderNotifList(); renderPushUI();
   if(editingTopicId){
     $("#composerTitle").textContent = t("editPost");
     $("#topicSubmit").textContent = t("updateBtn");
@@ -6034,6 +6234,8 @@ window.addEventListener("hashchange", function(){
     return;
   }
   enterApp(pageFromHash(), false);
+  var deepId = deepPostIdFromHash();
+  if(deepId) openPostById(deepId);
 });
 $("#newsSearch").addEventListener("input", function(){ pageIdx.news = 0; renderNews(); });
 $("#staffSearch").addEventListener("input", function(){ pageIdx.staff = 0; renderStaff(); });
@@ -6378,6 +6580,7 @@ $("#openAdminPanel").addEventListener("click", function(){
   openOverlay("adminOverlay"); switchTab("post"); restorePostDraft();
   renderManage(); renderModeration();
 });
+$("#statsRefresh").addEventListener("click", loadStats);
 $("#adminTabs").addEventListener("click", function(e){
   var b = e.target.closest("[data-tab]");
   if(b) switchTab(b.getAttribute("data-tab"));
@@ -6385,7 +6588,8 @@ $("#adminTabs").addEventListener("click", function(e){
 $("#adminSegs").addEventListener("click", function(e){
   var b = e.target.closest("[data-seg]");
   if(!b) return;
-  switchTab(b.getAttribute("data-seg") === "moderate" ? "moderate" : "post");
+  var seg = b.getAttribute("data-seg");
+  switchTab(seg === "moderate" ? "moderate" : seg === "stats" ? "stats" : "post");
 });
 ["postTitle","postBody","postImageUrl","postCategory","postPinned","postFeatured"].forEach(function(id){
   $("#" + id).addEventListener("input", function(){
@@ -6430,7 +6634,8 @@ $("#postForm").addEventListener("submit", function(e){
       return Promise.resolve(null);
     }
     function saveRow(r){
-      return id ? sb.from("posts").update(r).eq("id", id) : sb.from("posts").insert(r);
+      return id ? sb.from("posts").update(r).eq("id", id)
+        : sb.from("posts").insert(r).select("id").single();
     }
     return saveRow(row).then(function(res){
       /* featured arrives with the additive migration; until it is
@@ -6447,7 +6652,13 @@ $("#postForm").addEventListener("submit", function(e){
       if(res.error) throw res.error;
       postBtn.disabled = false;
       toast(id ? t("updated") : t("published"));
-      logAudit(id ? "news.update" : "news.create", "news", id || null);
+      var newPostId = !id && res.data ? res.data.id : null;
+      logAudit(id ? "news.update" : "news.create", "news", id || newPostId);
+      /* Every registered member gets notified about a new post.
+         The server function does the sending; if it is not
+         deployed yet the post stays published and the admin
+         sees one quiet notice. Edits never re-notify. */
+      if(!id) notifyNewsPublished(newPostId);
       clearPostDraft();
       resetPostForm(); loadNews(); switchTab("manage");
     });
@@ -6927,6 +7138,594 @@ document.addEventListener("pointerdown", function(e){
 }, true);
 window.addEventListener("resize", function(){ closeCustomSelects(null); });
 
+/* ---------- Notifications: in-site bell + Web Push ----------
+   In-site: one notifications row per registered member per new
+   post, written by the send-news-notification server function;
+   RLS shows each member only his own. The bell badge counts
+   unread, tapping a notification opens the post and marks it
+   read. Realtime inserts update the badge live when the table
+   is in the realtime publication, and a throttled refresh on
+   returning to the tab covers the rest, so it stays light.
+   Push: explicit opt-in only, after sign-in (banner, bell list
+   and Settings). A refused permission is respected and never
+   re-asked automatically; Settings always shows the state and
+   can stop push for this device. */
+var notifications = [], notifUnread = 0, notifChannel = null;
+var notifLoadedAt = 0, notifLoading = false;
+var pushState = "unknown"; /* on | off | denied | unsupported */
+var pushBusy = false, pushBannerDismissed = false, pushOptedOut = false;
+var swRegPromise = null;
+var pendingDeepPostId = null;
+function deepPostIdFromHash(){
+  var parts = (location.hash || "").replace(/^#\/?/, "").split("/");
+  return parts[0] === "news" && parts[1] ? decodeURIComponent(parts[1]) : null;
+}
+pendingDeepPostId = deepPostIdFromHash();
+
+function renderNotifBadge(){
+  var btn = $("#notifBtn"), badge = $("#notifBadge");
+  if(!btn || !badge) return;
+  btn.hidden = !currentUser;
+  badge.hidden = !currentUser || notifUnread <= 0;
+  badge.textContent = notifUnread > 99 ? "99+" : String(notifUnread);
+  var label = notifUnread > 0
+    ? t("notifUnread").replace("{n}", notifUnread) : t("notifTitle");
+  btn.setAttribute("aria-label", label);
+  btn.setAttribute("title", label);
+}
+function renderNotifList(){
+  var el = $("#notifList");
+  if(!el) return;
+  if(!notifications.length){
+    el.innerHTML = emptyBox(t("notifEmptyTitle"), t("notifEmptyText"));
+    return;
+  }
+  el.innerHTML = notifications.map(function(n){
+    return '<button type="button" class="notif-item' + (n.is_read ? "" : " unread")
+      + '" data-notif-id="' + esc(n.id) + '">'
+      + '<span class="n-ic" aria-hidden="true">' + icon("bell", 20) + '</span>'
+      + '<span class="n-txt"><b>' + esc(n.title || t("notifNewNews")) + '</b>'
+      + (n.body ? '<p>' + esc(n.body) + '</p>' : '') + '</span>'
+      + (n.is_read ? '' : '<span class="n-dot" aria-hidden="true"></span>')
+      + '<span class="n-when">' + esc(timeAgo(n.created_at)) + '</span></button>';
+  }).join("");
+}
+function loadNotifications(force){
+  if(!sb || !currentUser){ renderNotifBadge(); return Promise.resolve(); }
+  if(notifLoading) return Promise.resolve();
+  if(!force && Date.now() - notifLoadedAt < 45000) return Promise.resolve();
+  notifLoading = true;
+  var uid = currentUser.id;
+  return withTimeout(sb.from("notifications")
+    .select("id,post_id,title,body,is_read,created_at")
+    .eq("user_id", uid)
+    .order("created_at", {ascending:false}).range(0, 49))
+    .then(function(res){
+      notifLoading = false;
+      if(!currentUser || currentUser.id !== uid) return;
+      if(!res.error && res.data){
+        notifications = res.data;
+        notifUnread = notifications.filter(function(n){ return !n.is_read; }).length;
+        notifLoadedAt = Date.now();
+      }
+      /* Table not applied yet: quiet empty state, never an error
+         in the member's face, and the rest of the site is fine. */
+      renderNotifBadge(); renderNotifList();
+    }).catch(function(){ notifLoading = false; });
+}
+function subscribeNotifChannel(){
+  if(!sb || !currentUser || notifChannel) return;
+  try{
+    notifChannel = sb.channel("notif-" + currentUser.id)
+      .on("postgres_changes",
+        {event:"INSERT", schema:"public", table:"notifications",
+         filter:"user_id=eq." + currentUser.id},
+        function(payload){
+          var n = payload && payload.new;
+          if(!n || notifications.some(function(x){ return String(x.id) === String(n.id); })) return;
+          notifications.unshift(n);
+          if(!n.is_read) notifUnread++;
+          notifLoadedAt = Date.now();
+          renderNotifBadge(); renderNotifList();
+          if(document.visibilityState === "visible")
+            toast(t("notifNewNews") + ": " + String(n.title || "").slice(0, 80));
+        })
+      .subscribe();
+  }catch(e){ notifChannel = null; }
+}
+function clearNotifications(){
+  notifications = []; notifUnread = 0; notifLoadedAt = 0;
+  pushBannerDismissed = false; pushOptedOut = false;
+  if(notifChannel && sb){ try{ sb.removeChannel(notifChannel); }catch(e){} }
+  notifChannel = null;
+  closeOverlay("notifOverlay");
+  renderNotifBadge(); renderNotifList(); renderPushUI();
+}
+function onAuthUserChanged(){
+  if(currentUser){
+    renderNotifBadge();
+    loadNotifications(true);
+    subscribeNotifChannel();
+    refreshPushState();
+  } else {
+    clearNotifications();
+  }
+}
+function markNotifRead(n){
+  if(!n || n.is_read) return;
+  n.is_read = true;
+  notifUnread = Math.max(0, notifUnread - 1);
+  renderNotifBadge(); renderNotifList();
+  if(sb && currentUser){
+    sb.from("notifications").update({is_read:true})
+      .eq("id", n.id).eq("user_id", currentUser.id)
+      .then(function(){}).catch(function(){});
+  }
+}
+function openPostById(id){
+  if(!id) return;
+  pendingDeepPostId = String(id);
+  if(!entered) enterApp("news", false);
+  var p = posts.filter(function(x){ return String(x.id) === String(id); })[0];
+  if(p){
+    pendingDeepPostId = null;
+    goPage("news", false);
+    try{ history.replaceState(null, "", "#/news/" + encodeURIComponent(id)); }catch(e){}
+    openPost(p.id);
+    return;
+  }
+  if(!sb) return; /* loadNews retries once the server connects */
+  goPage("news", false);
+  sb.from("posts").select("*").eq("id", id).maybeSingle().then(function(res){
+    if(res.error || !res.data) return;
+    pendingDeepPostId = null;
+    res.data.category = normalizeNewsCategory(res.data.category);
+    posts.unshift(res.data);
+    renderNews();
+    try{ history.replaceState(null, "", "#/news/" + encodeURIComponent(id)); }catch(e){}
+    openPost(res.data.id);
+  }).catch(function(){});
+}
+
+/* ----- Web Push ----- */
+function pushSupported(){
+  return "serviceWorker" in navigator && "PushManager" in window
+    && "Notification" in window;
+}
+function swScriptPath(){
+  /* GitHub Pages publish copies sw.js to the site root; anywhere
+     else (this preview) the same file is served from assets/. */
+  return /\.github\.io$/.test(location.hostname) ? "sw.js" : "assets/sw.js";
+}
+function registerServiceWorker(){
+  if(!("serviceWorker" in navigator)) return Promise.resolve(null);
+  if(swRegPromise) return swRegPromise;
+  swRegPromise = navigator.serviceWorker.register(swScriptPath())
+    .catch(function(){ swRegPromise = null; return null; });
+  return swRegPromise;
+}
+function existingSwRegistration(){
+  if(!("serviceWorker" in navigator)) return Promise.resolve(null);
+  if(swRegPromise) return swRegPromise;
+  return navigator.serviceWorker.getRegistration()
+    .then(function(reg){
+      return reg || navigator.serviceWorker.getRegistration("assets/");
+    }).catch(function(){ return null; });
+}
+function waitForActiveWorker(reg){
+  if(!reg || reg.active) return Promise.resolve(reg);
+  var worker = reg.installing || reg.waiting;
+  if(!worker) return Promise.resolve(reg);
+  return new Promise(function(resolve){
+    var done = false;
+    function finish(){ if(!done){ done = true; resolve(reg); } }
+    worker.addEventListener("statechange", function(){
+      if(worker.state === "activated" || worker.state === "redundant") finish();
+    });
+    setTimeout(finish, 8000);
+  });
+}
+function urlBase64ToUint8Array(base64){
+  var padding = "=".repeat((4 - base64.length % 4) % 4);
+  var raw = atob((base64 + padding).replace(/-/g, "+").replace(/_/g, "/"));
+  var out = new Uint8Array(raw.length);
+  for(var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+function keyToBase64Url(buffer){
+  if(!buffer) return "";
+  var bytes = new Uint8Array(buffer), bin = "";
+  bytes.forEach(function(b){ bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function savePushSubscription(sub){
+  if(!sb || !currentUser || !sub) return Promise.resolve(false);
+  var json = typeof sub.toJSON === "function" ? sub.toJSON() : sub;
+  var keys = json.keys || {};
+  var row = {
+    user_id: currentUser.id,
+    endpoint: json.endpoint,
+    p256dh: keys.p256dh || keyToBase64Url(sub.getKey && sub.getKey("p256dh")),
+    auth: keys.auth || keyToBase64Url(sub.getKey && sub.getKey("auth")),
+    user_agent: String(navigator.userAgent || "").slice(0, 300)
+  };
+  return sb.from("push_subscriptions").upsert(row, {onConflict:"endpoint"})
+    .then(function(res){ return !res.error; })
+    .catch(function(){ return false; });
+}
+function refreshPushState(){
+  if(!pushSupported()){
+    pushState = "unsupported"; renderPushUI();
+    return Promise.resolve(pushState);
+  }
+  if(Notification.permission === "denied"){
+    pushState = "denied"; renderPushUI();
+    return Promise.resolve(pushState);
+  }
+  return existingSwRegistration().then(function(reg){
+    if(!reg || !reg.pushManager){
+      pushState = "off"; renderPushUI(); return pushState;
+    }
+    return reg.pushManager.getSubscription().then(function(sub){
+      pushState = sub ? "on" : "off";
+      /* A live subscription whose server row is missing (table
+         applied later, row cleaned) heals itself on sign-in. */
+      if(sub && currentUser && sb) savePushSubscription(sub);
+      renderPushUI();
+      return pushState;
+    });
+  }).catch(function(){
+    pushState = "off"; renderPushUI(); return pushState;
+  });
+}
+function renderPushUI(){
+  var banner = $("#pushBanner");
+  var showBanner = !!currentUser && pushState === "off"
+    && pushSupported() && Notification.permission === "default"
+    && !pushBannerDismissed && !pushOptedOut;
+  if(banner){
+    banner.classList.toggle("show", showBanner);
+    banner.hidden = !showBanner;
+  }
+  var statusText = $("#notifStatusText"), statusBox = $("#notifStatus");
+  var enableBtn = $("#pushEnableBtn"), disableBtn = $("#pushDisableBtn");
+  var summary = $("#sumNotif");
+  var iosNeedsInstall = isIos && !standalone && pushState === "unsupported";
+  var text = pushState === "on" ? t("pushStatusOn")
+    : pushState === "denied" ? t("pushStatusDenied")
+    : iosNeedsInstall ? t("pushIosHint")
+    : pushState === "unsupported" ? t("pushStatusUnsupported")
+    : t("pushStatusOff");
+  if(statusText) statusText.textContent = text;
+  if(statusBox){
+    statusBox.classList.toggle("on", pushState === "on");
+    statusBox.classList.toggle("denied", pushState === "denied");
+  }
+  if(summary) summary.textContent = pushState === "on" ? t("pushStatusOn")
+    : pushState === "denied" ? t("pushStatusDenied") : t("pushStatusOff");
+  if(enableBtn){
+    enableBtn.hidden = pushState !== "off";
+    enableBtn.disabled = pushBusy;
+  }
+  if(disableBtn){
+    disableBtn.hidden = pushState !== "on";
+    disableBtn.disabled = pushBusy;
+  }
+  var box = $("#notifPushBox");
+  if(box){
+    if(currentUser && pushState === "off"){
+      box.innerHTML = '<div class="notif-push-box"><span class="txt"><b>'
+        + esc(t("pushBannerTitle")) + '</b><span>' + esc(t("pushBannerText"))
+        + '</span></span><button class="btn gold small" type="button" id="notifPushEnable"'
+        + (pushBusy ? " disabled" : "") + '>' + esc(t("pushEnable")) + '</button></div>';
+    } else if(currentUser && pushState !== "on" && pushState !== "unknown"){
+      box.innerHTML = '<div class="notif-push-box"><span class="txt"><span>'
+        + esc(text) + '</span></span></div>';
+    } else {
+      box.innerHTML = "";
+    }
+  }
+  var bannerBtn = $("#pushBannerEnable");
+  if(bannerBtn) bannerBtn.disabled = pushBusy;
+}
+function enablePush(){
+  if(pushBusy) return;
+  if(!currentUser){ toast(t("loginToInteract")); openAuth("signin"); return; }
+  if(!pushSupported()){
+    pushState = "unsupported"; renderPushUI();
+    toast(isIos && !standalone ? t("pushIosHint") : t("pushStatusUnsupported"));
+    return;
+  }
+  if(Notification.permission === "denied"){
+    pushState = "denied"; renderPushUI(); toast(t("pushStatusDenied"));
+    return;
+  }
+  pushBusy = true; renderPushUI();
+  new Promise(function(resolve){
+    var r = Notification.requestPermission(resolve);
+    if(r && r.then) r.then(resolve);
+  }).then(function(permission){
+    if(permission !== "granted"){
+      /* Refusal is final until the member changes it himself:
+         no banner, no re-asking, state visible in Settings. */
+      pushBusy = false;
+      pushState = permission === "denied" ? "denied" : "off";
+      if(permission === "denied") toast(t("pushDeniedToast"));
+      renderPushUI();
+      return null;
+    }
+    return registerServiceWorker().then(waitForActiveWorker)
+      .then(function(reg){
+        if(!reg || !reg.pushManager) throw new Error("no-sw");
+        return reg.pushManager.getSubscription().then(function(existing){
+          return existing || reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+          });
+        });
+      })
+      .then(function(sub){
+        return savePushSubscription(sub).then(function(saved){
+          if(!saved){
+            /* Never leave a subscription the server cannot reach:
+               roll back so enabling again later really works. */
+            return sub.unsubscribe().catch(function(){}).then(function(){
+              throw new Error("not-saved");
+            });
+          }
+          return sub;
+        });
+      });
+  }).then(function(sub){
+    pushBusy = false;
+    if(!sub){ renderPushUI(); return; }
+    pushState = "on"; pushOptedOut = false;
+    renderPushUI();
+    toast(t("pushEnabledOk"));
+  }).catch(function(err){
+    pushBusy = false;
+    pushState = Notification.permission === "denied" ? "denied" : "off";
+    renderPushUI();
+    toast(err && err.message === "not-saved"
+      ? t("pushServicePending") : t("pushFail"));
+  });
+}
+function disablePush(){
+  if(pushBusy) return;
+  pushBusy = true; renderPushUI();
+  existingSwRegistration().then(function(reg){
+    if(!reg || !reg.pushManager) return null;
+    return reg.pushManager.getSubscription();
+  }).then(function(sub){
+    var endpoint = sub ? sub.endpoint : null;
+    var drop = (sb && currentUser && endpoint)
+      ? sb.from("push_subscriptions").delete()
+          .eq("endpoint", endpoint).eq("user_id", currentUser.id)
+          .then(function(){}).catch(function(){})
+      : Promise.resolve();
+    return drop.then(function(){
+      return sub ? sub.unsubscribe().catch(function(){}) : null;
+    });
+  }).then(function(){
+    pushBusy = false;
+    pushState = "off"; pushOptedOut = true;
+    renderPushUI();
+    toast(t("pushDisabledOk"));
+  }).catch(function(){
+    pushBusy = false; renderPushUI(); toast(t("pushFail"));
+  });
+}
+function notifyNewsPublished(postId){
+  if(!sb || !postId){
+    setTimeout(function(){ toast(t("notifSendPending")); }, 1600);
+    return;
+  }
+  sb.functions.invoke("send-news-notification", {body:{post_id: postId}})
+    .then(function(res){
+      if(res.error) throw res.error;
+      var sent = res.data && (res.data.sent != null ? res.data.sent
+        : res.data.recipients);
+      if(sent != null){
+        setTimeout(function(){
+          toast(t("notifSent").replace("{n}", sent));
+        }, 1600);
+      }
+      loadNotifications(true);
+    }).catch(function(){
+      /* Function not deployed yet or send failed: the post is
+         published either way, the admin hears about it quietly. */
+      setTimeout(function(){ toast(t("notifSendPending")); }, 1600);
+    });
+}
+$("#notifBtn").addEventListener("click", function(){
+  openOverlay("notifOverlay");
+  renderNotifList(); renderPushUI();
+  loadNotifications(true);
+  refreshPushState();
+});
+$("#notifMarkAll").addEventListener("click", function(){
+  if(!currentUser || !notifUnread) return;
+  notifications.forEach(function(n){ n.is_read = true; });
+  notifUnread = 0;
+  renderNotifBadge(); renderNotifList();
+  if(sb){
+    sb.from("notifications").update({is_read:true})
+      .eq("user_id", currentUser.id).eq("is_read", false)
+      .then(function(){}).catch(function(){});
+  }
+});
+$("#notifList").addEventListener("click", function(e){
+  var item = e.target.closest("[data-notif-id]");
+  if(!item) return;
+  var n = notifications.filter(function(x){
+    return String(x.id) === item.getAttribute("data-notif-id");
+  })[0];
+  if(!n) return;
+  markNotifRead(n);
+  closeOverlay("notifOverlay");
+  if(n.post_id) openPostById(n.post_id);
+  else goPage("news");
+});
+document.addEventListener("click", function(e){
+  if(e.target.closest("#pushBannerEnable")
+      || e.target.closest("#notifPushEnable")
+      || e.target.closest("#pushEnableBtn")){ enablePush(); return; }
+  if(e.target.closest("#pushDisableBtn")){ disablePush(); return; }
+  if(e.target.closest("#pushBannerLater")){
+    pushBannerDismissed = true; renderPushUI(); return;
+  }
+});
+document.addEventListener("visibilitychange", function(){
+  if(document.visibilityState === "visible" && currentUser)
+    loadNotifications(false);
+});
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.addEventListener("message", function(e){
+    var data = e.data || {};
+    if(data.type === "open-news-post" && data.postId){
+      openPostById(data.postId);
+    } else if(data.type === "push-subscription-changed" && data.subscription){
+      savePushSubscription(data.subscription).then(function(){ refreshPushState(); });
+    }
+  });
+}
+
+
+/* ---------- Private analytics: light, privacy-respecting ----------
+   One visit row when the site opens and one presence heartbeat
+   every minute while it stays open and visible. The session key
+   is random per page load and kept in memory only: no cookie,
+   no fingerprint, no personal data beyond the optional account
+   id of a signed-in member. Rows land in site_analytics
+   (id, session_key, user_id, event_type visit/heartbeat, page,
+   created_at); RLS lets guests and members insert, and only
+   admins read, so the numbers are queryable on the server at
+   any time and never shown to the public. Sending is
+   fire-and-forget and never slows the page; a missing table
+   fails silently. Do Not Track is honoured. */
+var analyticsSessionKey = (window.crypto && crypto.randomUUID)
+  ? crypto.randomUUID()
+  : "s-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12);
+var analyticsStarted = false, analyticsTimer = null;
+function sendAnalytics(eventType){
+  if(!sb) return;
+  if(navigator.doNotTrack === "1" || window.doNotTrack === "1") return;
+  try{
+    sb.from("site_analytics").insert({
+      session_key: analyticsSessionKey,
+      user_id: currentUser ? currentUser.id : null,
+      event_type: eventType,
+      page: PAGES.indexOf(currentPage) !== -1 ? currentPage : "home"
+    }).then(function(){}, function(){});
+  }catch(e){ /* analytics never breaks the site */ }
+}
+function startAnalytics(){
+  if(analyticsStarted || !sb) return;
+  analyticsStarted = true;
+  sendAnalytics("visit");
+  analyticsTimer = setInterval(function(){
+    if(document.visibilityState === "visible") sendAnalytics("heartbeat");
+  }, 60000);
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState === "visible") sendAnalytics("heartbeat");
+  });
+}
+
+/* Admin-only statistics pane. Every number is an exact server
+   count; a table that is not applied yet shows a dash for its
+   own card only, never breaking the rest. */
+var statsLoading = false;
+function countRows(query){
+  return withTimeout(query).then(function(res){
+    return res.error ? null : (res.count == null ? 0 : res.count);
+  }).catch(function(){ return null; });
+}
+function distinctCount(query, column){
+  return withTimeout(query).then(function(res){
+    if(res.error || !res.data) return null;
+    var seen = {};
+    res.data.forEach(function(r){ if(r[column]) seen[r[column]] = true; });
+    return {distinct: Object.keys(seen).length, rows: res.data.length};
+  }).catch(function(){ return null; });
+}
+function fmtNum(n){
+  if(n == null) return "-";
+  try{ return Number(n).toLocaleString(lang === "ar" ? "ar-EG" : "en-GB"); }
+  catch(e){ return String(n); }
+}
+function loadStats(){
+  var grid = $("#statsGrid");
+  if(!grid || !sb || !isAdmin(currentUser) || statsLoading) return;
+  statsLoading = true;
+  var note = $("#statsNote");
+  if(note) note.textContent = t("statsLoading");
+  var now = Date.now();
+  var startToday = new Date(); startToday.setHours(0, 0, 0, 0);
+  var iso = function(ms){ return new Date(ms).toISOString(); };
+  var visitsSince = function(since){
+    return countRows(sb.from("site_analytics")
+      .select("id", {count:"exact", head:true})
+      .eq("event_type", "visit").gte("created_at", since));
+  };
+  Promise.all([
+    distinctCount(sb.from("site_analytics").select("session_key")
+      .gte("created_at", iso(now - 5 * 60000)).range(0, 4999), "session_key"),
+    visitsSince(startToday.toISOString()),
+    visitsSince(iso(now - 7 * 86400000)),
+    visitsSince(iso(now - 30 * 86400000)),
+    countRows(sb.from("site_analytics")
+      .select("id", {count:"exact", head:true}).eq("event_type", "visit")),
+    countRows(sb.from("profiles").select("id", {count:"exact", head:true})),
+    countRows(sb.from("profiles").select("id", {count:"exact", head:true})
+      .gte("created_at", iso(now - 7 * 86400000))),
+    countRows(sb.from("profiles").select("id", {count:"exact", head:true})
+      .gte("created_at", iso(now - 30 * 86400000))),
+    distinctCount(sb.from("push_subscriptions").select("user_id")
+      .range(0, 4999), "user_id"),
+    countRows(sb.from("posts").select("id", {count:"exact", head:true})),
+    countRows(sb.from("community_posts")
+      .select("id", {count:"exact", head:true}))
+  ]).then(function(r){
+    statsLoading = false;
+    var cards = [
+      {n: r[0] ? r[0].distinct : null, label: t("statsOnline"), live: true},
+      {n: r[1], label: t("statsVisitsToday")},
+      {n: r[2], label: t("statsVisits7")},
+      {n: r[3], label: t("statsVisits30")},
+      {n: r[4], label: t("statsVisitsTotal")},
+      {n: r[5], label: t("statsAccounts")},
+      {n: r[6], label: t("statsNew7")},
+      {n: r[7], label: t("statsNew30")},
+      {n: r[8] ? r[8].distinct : null, label: t("statsPushSubs"),
+       sub: r[8] ? t("statsPushDevices").replace("{n}", fmtNum(r[8].rows)) : ""},
+      {n: r[9], label: t("statsNews")},
+      {n: r[10], label: t("statsCommunityPosts")}
+    ];
+    grid.innerHTML = cards.map(function(c){
+      return '<div class="stat-card' + (c.live ? " live" : "") + '">'
+        + '<div class="n">' + (c.live ? '<span class="live-dot" aria-hidden="true"></span>' : '')
+        + esc(fmtNum(c.n)) + '</div><div class="l">' + esc(c.label) + '</div>'
+        + (c.sub ? '<div class="s">' + esc(c.sub) + '</div>' : '') + '</div>';
+    }).join("");
+    if(note){
+      note.textContent = (r[0] === null && r[4] === null)
+        ? t("statsPending")
+        : t("statsUpdated") + " " + new Date().toLocaleTimeString(
+            lang === "ar" ? "ar-EG" : "en-GB",
+            {hour:"2-digit", minute:"2-digit"});
+    }
+  }).catch(function(){
+    statsLoading = false;
+    if(note) note.textContent = t("statsPending");
+  });
+}
+setInterval(function(){
+  var pane = $('[data-pane="stats"]');
+  if(pane && !pane.hidden && $("#adminOverlay").classList.contains("open")
+      && document.visibilityState === "visible") loadStats();
+}, 60000);
+
+
 /* ---------- PWA: install prompt, iOS guidance, service worker ---------- */
 var deferredInstall = null;
 var standalone = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches
@@ -6966,9 +7765,7 @@ document.addEventListener("click", function(e){
    to the site root next to index.html (see assets/sw.js). Registering it
    anywhere else would only produce a 404. */
 if("serviceWorker" in navigator && /\.github\.io$/.test(location.hostname)){
-  window.addEventListener("load", function(){
-    navigator.serviceWorker.register("sw.js").catch(function(){});
-  });
+  window.addEventListener("load", function(){ registerServiceWorker(); });
 }
 
 /* ---------- Logo reveal: all three decoded, then one choreographed entry ---------- */
@@ -7007,6 +7804,8 @@ function initAuthSession(){
     currentUser = res.data && res.data.session ? res.data.session.user : null;
     authResolved = true;
     if(!canSeeCommunity()) clearCommunityData();
+    onAuthUserChanged();
+    startAnalytics();
     renderAuthArea(); renderForum();
     if(currentUser){
       ensureProfile().then(function(){
@@ -7024,10 +7823,12 @@ function initAuthSession(){
       currentUser = null; serverAdmin = false;
       myProfile = null; myProfileLoadedFor = null; prefsAppliedFor = null;
       clearCommunityData();
+      onAuthUserChanged();
     } else if(!currentUser || currentUser.id !== nextUser.id){
       currentUser = nextUser; serverAdmin = false;
       myProfile = null; myProfileLoadedFor = null; prefsAppliedFor = null;
       clearCommunityData();
+      onAuthUserChanged();
       ensureProfile().then(function(){
           renderForum();
           if(canSeeCommunity() && !forumLoaded) loadForum();
@@ -7051,6 +7852,7 @@ connectServer().then(function(client){
   checkServerLive();
   loadData();
   initAuthSession();
+  setTimeout(startAnalytics, 3500);
 });
 })();
 </script>
