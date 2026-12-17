@@ -141,7 +141,7 @@
    ثبات بيانات الحساب: profiles.id لا يتغير أبدا، والدخول لا
    يكتب فوق بيانات موجودة، والصورة في مسار ثابت واحد فلا
    تتراكم نسخ ولا تختفي بين التعديلات.
-   أكواد التأكيد والاستعادة تعتمد على Brevo SMTP المضبوط في
+   أكواد التأكيد والاستعادة تعتمد على Mailjet SMTP المضبوط في
    إعدادات Supabase Auth، لا على بريد Supabase المدمج المحدود.
 
    Arena winner additive migration (documented, additive only,
@@ -1665,6 +1665,7 @@ footer button.flink:hover{color:var(--gold-bright)}
 .gate-card{padding-inline:0}
 .gate-card > *:not(.gate-logos){margin-inline:22px}
 .gate-card > .gate-logos{margin-inline:22px}
+#guestBtn{width:calc(100% - 44px)}
 @media(max-width:430px){
   .wrap{width:calc(100% - 32px)}
   .gate{padding-inline:16px}
@@ -1933,7 +1934,7 @@ footer button.flink:hover{color:var(--gold-bright)}
   #guestBtn{min-height:45px}
   .gate-foot{display:none}
 }
-@media(max-width:640px) and (max-height:690px){
+@media(max-width:640px) and (max-height:820px){
   .gate{padding-top:6px}
   .gate-top{margin-bottom:6px}
   .gate-top .icon-btn{width:37px;height:37px}
@@ -2168,7 +2169,7 @@ footer button.flink:hover{color:var(--gold-bright)}
       </div>
       <div class="field">
         <label for="authEmail" data-i18n="emailLabel">البريد الإلكتروني</label>
-        <input id="authEmail" type="email" required autocomplete="username" dir="ltr" style="text-align:left" placeholder="you@example.com">
+        <input id="authEmail" type="email" required autocomplete="username" dir="ltr" style="text-align:left" placeholder="you@gmail.com">
       </div>
       <div class="field">
         <label for="authPass" data-i18n="passLabel">كلمة السر</label>
@@ -3223,7 +3224,7 @@ footer button.flink:hover{color:var(--gold-bright)}
               <form id="emailForm" class="set-security-form" hidden>
                 <div class="field">
                   <label for="newEmail" data-i18n="newEmailLabel">تغيير بريد الحساب</label>
-                  <input id="newEmail" type="email" required dir="ltr" style="text-align:left" placeholder="you@example.com" autocomplete="email">
+                  <input id="newEmail" type="email" required dir="ltr" style="text-align:left" placeholder="you@gmail.com" autocomplete="email">
                   <div class="hint" data-i18n="newEmailHint">سيصلك تأكيد على البريد الجديد، ويبقى رقم حسابك وبياناتك كما هي.</div>
                 </div>
                 <button class="btn gold" type="submit" id="emailSubmit" data-i18n="changeEmailBtn" style="width:100%;min-height:50px">إرسال تأكيد تغيير البريد</button>
@@ -3486,6 +3487,7 @@ ar:{
   signUpFail:"تعذر إنشاء الحساب، تأكد من البيانات أو جرب بريدا آخر.",
   resetSent:"أرسلنا رابط استعادة كلمة السر إلى بريدك.",
   resetNeedEmail:"اكتب بريدك الإلكتروني أولا ثم اضغط نسيت كلمة السر.",
+  gmailOnly:"التسجيل واستعادة كلمة السر متاحان ببريد Gmail فقط، مثال: name@gmail.com.",
   signedOut:"تم تسجيل الخروج.",
   serverNotReady:"الحسابات ستتفعل فور ربط السيرفر، ويمكنك التصفح كزائر الآن.",
   serverActivating:"الحسابات في مرحلة التفعيل على السيرفر حاليا، ويمكنك التصفح كزائر الآن.",
@@ -3869,6 +3871,7 @@ en:{
   signUpFail:"Could not create the account. Check your details or try another email.",
   resetSent:"We sent a password reset link to your email.",
   resetNeedEmail:"Type your email first, then tap forgot password.",
+  gmailOnly:"Sign-up and password reset accept Gmail addresses only, for example: name@gmail.com.",
   signedOut:"Signed out.",
   serverNotReady:"Accounts will activate once the server is connected. You can browse as a guest now.",
   serverActivating:"Accounts are being activated on the server right now. You can browse as a guest meanwhile.",
@@ -5441,6 +5444,15 @@ function safeEmail(v){
   var e = String(v || "").trim();
   return /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(e) ? e : "";
 }
+/* Registration, password reset and account-email change accept
+   Gmail addresses only, so throwaway domains cannot burn the
+   confirmation-code sending quota. Sign-in itself is unchanged,
+   so an existing account is never locked out by this rule. The
+   check runs before any server call that could send a code. */
+function gmailEmail(v){
+  var e = safeEmail(String(v || "").trim().toLowerCase());
+  return e && /@gmail\.com$/.test(e) ? e : "";
+}
 /* Reaction and comment totals are the server's exact count for
    each post, never a tally of fetched rows: row fetches are
    capped by the server, so a post with 500 likes would show
@@ -6870,9 +6882,11 @@ $("#passwordForm").addEventListener("submit", function(e){
 });
 $("#emailForm").addEventListener("submit", function(e){
   e.preventDefault();
+  var newEmail = gmailEmail($("#newEmail").value);
+  if(!newEmail){ toast(t("gmailOnly")); $("#newEmail").focus(); return; }
   if(!sb || !currentUser) return;
   var btn = $("#emailSubmit"); btn.disabled = true;
-  sb.auth.updateUser({email: $("#newEmail").value.trim()}).then(function(res){
+  sb.auth.updateUser({email: newEmail}).then(function(res){
     btn.disabled = false;
     if(res.error){ toast(t("saveFail")); return; }
     $("#emailForm").reset();
@@ -8142,9 +8156,10 @@ $("#togglePass").addEventListener("click", function(){
 $("#authPass").addEventListener("input", refreshPassMeters);
 $("#newPassword").addEventListener("input", refreshPassMeters);
 $("#forgotBtn").addEventListener("click", function(){
+  var email = gmailEmail($("#authEmail").value);
+  if(!$("#authEmail").value.trim()){ toast(t("resetNeedEmail")); $("#authEmail").focus(); return; }
+  if(!email){ toast(t("gmailOnly")); $("#authEmail").focus(); return; }
   if(serverLive === false){ toast(t("serverActivating")); return; }
-  var email = $("#authEmail").value.trim();
-  if(!email){ toast(t("resetNeedEmail")); return; }
   if(!sb){
     if(!serverReady){ toast(t("serverNotReady")); return; }
     connectServer().then(function(client){
@@ -8158,6 +8173,9 @@ $("#forgotBtn").addEventListener("click", function(){
 });
 $("#authForm").addEventListener("submit", function(e){
   e.preventDefault();
+  if(authMode === "signup" && !gmailEmail($("#authEmail").value)){
+    toast(t("gmailOnly")); $("#authEmail").focus(); return;
+  }
   if(serverLive === false){ toast(t("serverActivating")); return; }
   if(authMode === "signup" && !passwordOk($("#authPass").value)){
     toast(t("passwordPolicy")); $("#authPass").focus(); return;
@@ -8265,6 +8283,7 @@ $("#otpForm").addEventListener("submit", function(e){
 });
 $("#otpResend").addEventListener("click", function(){
   if(!pendingOtp || !sb) return;
+  if(!gmailEmail(pendingOtp.email)){ toast(t("gmailOnly")); return; }
   if(Date.now() < otpCooldownUntil) return;
   var btn = $("#otpResend"); btn.disabled = true;
   sb.auth.resend({type: "signup", email: pendingOtp.email})
