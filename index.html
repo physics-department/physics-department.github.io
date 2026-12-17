@@ -3468,6 +3468,7 @@ ar:{
   whatsappSignupLabel:"رقم الواتساب (اختياري)",
   whatsappSignupHint:"مش هيظهر لحد إلا لو سمحت أنت من الإعدادات.",
   levelRequired:"اختر الفرقة أو المرحلة الدراسية أولا.",
+  programRequired:"اختر البرنامج الدراسي أولا.",
   nameRequired:"اكتب اسمك الثلاثي كاملا، مثال: محمود أحمد إبراهيم.",
   emailLabel:"البريد الإلكتروني", passLabel:"كلمة السر",
   passReqLen:"8 أحرف على الأقل", passReqUpper:"حرف كبير A-Z", passReqLower:"حرف صغير a-z",
@@ -3852,6 +3853,7 @@ en:{
   whatsappSignupLabel:"WhatsApp number (optional)",
   whatsappSignupHint:"It stays hidden unless you allow showing it in Settings.",
   levelRequired:"Choose your year or study level first.",
+  programRequired:"Choose your study programme first.",
   nameRequired:"Write your full three-part name, for example: Mahmoud Ahmed Ibrahim.",
   emailLabel:"Email", passLabel:"Password",
   passReqLen:"At least 8 characters", passReqUpper:"Uppercase A-Z", passReqLower:"Lowercase a-z",
@@ -4226,17 +4228,33 @@ var STAFF_COLS = "id,full_name,rank_category,sort_order,title,bio,photo_url,show
    The UI keeps its own labels; every value crossing to Supabase
    is translated here to the exact columns and check-constraint
    values of supabase-schema.sql, and back on the way in. */
+/* The exact values the profiles check constraints accept.
+   Every profile write and the sign-up metadata pass through
+   serverLevel/serverProgram below, so no other value, and no
+   null or empty stand-in for one, can ever reach the server. */
+var LEVELS_ON_SERVER = ["first","second","third","fourth","postgraduate"];
 var LEVEL_TO_SERVER = {year1:"first", year2:"second", year3:"third", year4:"fourth",
-  postgrad:"postgraduate", staff:"faculty", graduate:"graduate"};
+  postgrad:"postgraduate"};
 var LEVEL_FROM_SERVER = {first:"year1", second:"year2", third:"year3", fourth:"year4",
   postgraduate:"postgrad", faculty:"staff", graduate:"graduate"};
 function levelToServer(v){ return LEVEL_TO_SERVER[v] || null; }
 function levelFromServer(v){ return LEVEL_FROM_SERVER[v] || ""; }
+/* Accepts a UI key or an already-server value (sign-up metadata
+   stores the server value) and returns the exact server value,
+   or null when the input is not an allowed level at all. */
+function serverLevel(v){
+  if(LEVELS_ON_SERVER.indexOf(v) !== -1) return v;
+  return levelToServer(v);
+}
 var PROGRAMS_ON_SERVER = ["physics","physics-chemistry","physics-biology",
   "second-physics","education-physics","postgraduate"];
 function programToServer(v){
   if(v === "second-bsc-physics") return "second-physics";
   return PROGRAMS_ON_SERVER.indexOf(v) !== -1 ? v : null;
+}
+function serverProgram(v){
+  if(PROGRAMS_ON_SERVER.indexOf(v) !== -1) return v;
+  return programToServer(v);
 }
 function programFromServer(v){
   if(v === "second-physics") return "second-bsc-physics";
@@ -4298,15 +4316,19 @@ function decodeCommunityPost(row){
 var profileContactsFetched = {};
 function fetchShownProfileContacts(ids){
   if(!sb || !currentUser) return Promise.resolve(false);
+  var uid = currentUser.id;
   var todo = (ids || []).filter(function(id){
     return id && !profileContactsFetched[id]; });
   if(!todo.length) return Promise.resolve(false);
-  todo.forEach(function(id){ profileContactsFetched[id] = true; });
   var jobs = [["whatsapp"],["email"]].map(function(pair){
-    return sb.from("public_profiles").select("id," + pair[0])
-      .in("id", todo).not(pair[0], "is", null).range(0, 199)
+    return withTimeout(sb.from("public_profiles").select("id," + pair[0])
+      .in("id", todo).not(pair[0], "is", null).range(0, 199))
       .then(function(res){
-        if(res.error || !res.data) return false;
+        if(res.error || !res.data) return {ok:false, changed:false};
+        /* Contacts fetched under one account never merge into
+           the cache after the account changed underneath. */
+        if(!currentUser || currentUser.id !== uid)
+          return {ok:false, changed:false};
         var changed = false;
         res.data.forEach(function(r){
           if(r[pair[0]]){
@@ -4316,19 +4338,28 @@ function fetchShownProfileContacts(ids){
             changed = true;
           }
         });
-        return changed;
-      }).catch(function(){ return false; });
+        return {ok:true, changed:changed};
+      }).catch(function(){ return {ok:false, changed:false}; });
   });
   return Promise.all(jobs).then(function(flags){
-    return flags.indexOf(true) !== -1;
+    /* Marked fetched only when both queries actually landed,
+       so a network hiccup is retried, not remembered as empty. */
+    if(flags.every(function(f){ return f.ok; }))
+      todo.forEach(function(id){ profileContactsFetched[id] = true; });
+    return flags.some(function(f){ return f.changed; });
   });
 }
 function loadPublicProfiles(ids){
   var missing = (ids || []).filter(function(id){ return id && !profiles[id]; });
   if(!sb || !missing.length) return Promise.resolve(false);
-  return sb.from("public_profiles").select(PROFILE_PUBLIC_COLS)
-    .in("id", missing).range(0, 199).then(function(res){
+  var uid = currentUser ? currentUser.id : null;
+  var gen = authGeneration;
+  return withTimeout(sb.from("public_profiles").select(PROFILE_PUBLIC_COLS)
+    .in("id", missing).range(0, 199)).then(function(res){
       if(res.error || !res.data) return false;
+      if(gen !== authGeneration
+          || (uid && (!currentUser || currentUser.id !== uid)))
+        return false;
       res.data.forEach(function(pr){
         normalizeProfile(pr);
         if(pr.id) profiles[pr.id] = Object.assign({}, profiles[pr.id], pr);
@@ -4347,96 +4378,132 @@ function logAudit(action, targetType, targetId){
     target_id: targetId || null
   }).then(function(){});
 }
-var adminFlagInflight = null, adminFlagInflightGen = -1;
+var adminFlagInflight = null, adminFlagInflightKey = "";
 var adminFlagRetryTimer = null;
-function refreshAdminFlag(attempt){
-  attempt = attempt || 0;
+function accountDelay(ms){
+  return new Promise(function(resolve){ setTimeout(resolve, ms); });
+}
+function refreshAdminFlag(){
   if(!currentUser){ serverAdmin = false; return Promise.resolve(false); }
   /* Library not loaded yet: keep whatever the server already
-     confirmed instead of wiping the owner tools on a CDN hiccup. */
+     confirmed instead of wiping the admin tools on a CDN hiccup. */
   if(!sb) return Promise.resolve(serverAdmin);
-  /* Dedup only within the same sign-in. A check started before a
-     fresh login (under no session, or the revoked one) must never
-     answer for the session that replaced it. */
-  if(adminFlagInflight && attempt === 0
-      && adminFlagInflightGen === authGeneration)
-    return adminFlagInflight;
   var uid = currentUser.id;
   var gen = authGeneration;
   var email = String(currentUser.email || "").toLowerCase();
-  var retry = function(){
-    clearTimeout(adminFlagRetryTimer);
-    adminFlagRetryTimer = setTimeout(function(){
-      if(currentUser && currentUser.id === uid && gen === authGeneration)
-        refreshAdminFlag(attempt + 1);
-    }, Math.min(1500 * (attempt + 1), 8000));
+  var key = uid + "|" + gen;
+  /* One check per sign-in generation: duplicate confirmations of
+     the same session share it, and a check started under an older
+     session can never answer for the account that replaced it. */
+  if(adminFlagInflight && adminFlagInflightKey === key)
+    return adminFlagInflight;
+  var stillCurrent = function(){
+    return !!(currentUser && currentUser.id === uid
+      && gen === authGeneration);
   };
-  /* admin_emails is readable only by admins themselves (RLS), so
-     a returned row is the server confirming this account. A check
-     that fails to land (token still refreshing after a restore,
-     a network hiccup) is not a demotion: it retries instead of
-     leaving an admin looking like a plain member until refresh.
-     The same goes for an empty answer for the owner account,
-     whose row the server always holds: empty there means the
-     restored token was not ready yet, never that he lost it. */
-  var job = sb.from("admin_emails").select("email")
-    .eq("email", email).maybeSingle()
+  var settle = function(confirmed){
+    if(!stillCurrent()) return serverAdmin;
+    /* Server confirmation only: a row in admin_emails that RLS
+       let this account read. A profile role, a local variable or
+       edited page code never grants the tools, for anyone. */
+    serverAdmin = confirmed;
+    adminFlagCheckedAt = Date.now();
+    renderAuthArea(); renderForum(); renderOwnerGate(); renderSettings();
+    syncComposerMediaFields();
+    loadShownStaffContacts();
+    if(serverAdmin){ loadReports(); loadAdminStaffContacts(); if(!forumLoaded) loadForum(); }
+    return serverAdmin;
+  };
+  var attempt = function(n){
+    if(!stillCurrent()) return Promise.resolve(serverAdmin);
+    return withTimeout(sb.from("admin_emails").select("email")
+      .eq("email", email).maybeSingle())
     .then(function(res){
-      if(!currentUser || currentUser.id !== uid || gen !== authGeneration)
-        return serverAdmin;
+      if(!stillCurrent()) return serverAdmin;
       if(res && res.error) throw res.error;
-      var confirmed = !!(res && res.data);
-      /* The owner row always exists on the server, so an empty
-         answer for him only ever means the token was not ready
-         (restore still refreshing, RLS saw no session yet). It
-         retries for as long as it takes and never demotes an
-         already-confirmed owner back to a plain member. */
-      if(!confirmed && isOwnerEmail(email)){
-        if(attempt < 12) retry();
-        return serverAdmin;
-      }
-      /* Server confirmation only: a row in admin_emails that
-         RLS let this account read. A profile role, a local
-         variable or edited page code never grants the tools. */
-      serverAdmin = confirmed;
-      adminFlagCheckedAt = Date.now();
-      renderAuthArea(); renderForum(); renderOwnerGate(); renderSettings();
-      syncComposerMediaFields();
-      loadShownStaffContacts();
-      if(serverAdmin){ loadReports(); loadAdminStaffContacts(); if(!forumLoaded) loadForum(); }
-      return serverAdmin;
+      if(res && res.data) return settle(true);
+      /* An empty answer is ambiguous while a restored token is
+         still travelling: RLS may simply have seen no session
+         yet. Retry a few times, then prove the session itself
+         against the server. Only a verified session with no
+         admin row settles as "not an admin"; an unverifiable
+         one retries and never demotes anybody on a hiccup. The
+         rule is identical for the owner and every other admin,
+         so nobody's tools depend on a hard-coded exception. */
+      if(n < 3)
+        return accountDelay(1200 * (n + 1)).then(function(){
+          return attempt(n + 1); });
+      return withTimeout(sb.auth.getUser()).then(function(u){
+        if(!stillCurrent()) return serverAdmin;
+        if(u && !u.error && u.data && u.data.user
+            && u.data.user.id === uid)
+          return settle(false);
+        throw (u && u.error) || new Error("session-unverified");
+      });
     }).catch(function(){
-      if(currentUser && currentUser.id === uid
-          && gen === authGeneration && attempt < 8) retry();
+      if(!stillCurrent()) return serverAdmin;
+      if(n < 7)
+        return accountDelay(Math.min(1500 * (n + 1), 8000))
+          .then(function(){ return attempt(n + 1); });
+      /* A check that never landed is not a demotion. */
       return serverAdmin;
     });
+  };
+  var job = attempt(0);
   adminFlagInflight = job;
-  adminFlagInflightGen = gen;
+  adminFlagInflightKey = key;
   job.then(function(){
-    if(adminFlagInflight === job) adminFlagInflight = null;
+    if(adminFlagInflight === job){
+      adminFlagInflight = null; adminFlagInflightKey = "";
+    }
   });
   return job;
 }
 /* Profile and admin state load side by side after a sign-in or a
    session restore, never chained: a profile fetch that fails or
-   hangs must not block the admin check (that chain is what left
-   the owner signed in with no owner data showing), and each side
-   retries on its own until the server answers. */
-function syncAccountState(attempt){
-  attempt = attempt || 0;
-  if(!sb || !currentUser) return;
+   hangs must not block the admin check, and each side retries on
+   its own until the server answers. The profile is the account
+   identity (name, photo, level, programme), so its sync has no
+   arbitrary attempt cap: while this account stays signed in it
+   keeps retrying with capped backoff, and a slow network or a
+   token still refreshing can never leave a member permanently
+   shown without his own data. */
+var profileSyncInflight = null, profileSyncKey = "";
+function syncAccountState(){
+  if(!sb || !currentUser) return Promise.resolve(null);
   var uid = currentUser.id;
+  var gen = authGeneration;
+  var key = uid + "|" + gen;
   isOwnerEmail(currentUser.email);
   refreshAdminFlag();
-  ensureProfile().then(function(){
-    if(!currentUser || currentUser.id !== uid) return;
-    renderAuthArea(); renderForum(); renderSettings();
-    if(canSeeCommunity() && !forumLoaded) loadForum();
-  }).catch(function(){
-    if(currentUser && currentUser.id === uid && attempt < 4)
-      setTimeout(function(){ syncAccountState(attempt + 1); },
-        1500 * (attempt + 1));
+  if(profileSyncInflight && profileSyncKey === key)
+    return profileSyncInflight;
+  var stillCurrent = function(){
+    return !!(currentUser && currentUser.id === uid
+      && gen === authGeneration);
+  };
+  var attempt = function(n){
+    if(!stillCurrent()) return Promise.resolve(null);
+    return ensureProfile().then(function(prof){
+      if(!stillCurrent()) return null;
+      renderAuthArea(); renderForum(); renderSettings();
+      if(canSeeCommunity() && !forumLoaded) loadForum();
+      return prof;
+    }).catch(function(){
+      if(!stillCurrent()) return null;
+      return accountDelay(Math.min(1500 * (n + 1), 30000))
+        .then(function(){ return attempt(n + 1); });
+    });
+  };
+  var job = attempt(0);
+  profileSyncInflight = job;
+  profileSyncKey = key;
+  job.then(function(){
+    if(profileSyncInflight === job){
+      profileSyncInflight = null; profileSyncKey = "";
+    }
   });
+  return job;
 }
 function renderBylaws(){
   var el = $("#bylawsAction");
@@ -4549,6 +4616,8 @@ var authResolved = false, forumLoaded = false, forumLoading = false, forumTryAt 
 var pendingLikes = {}, likeSeq = {};
 var editingTopicId = null, topicImageRemoved = false, topicPreviewUrl = "";
 var myProfile = null, myProfileLoadedFor = null, prefsAppliedFor = null;
+var myProfileFetchedAt = 0;
+var profileLoadInflight = null, profileLoadKey = "";
 var pendingStaffPhoto = null, pendingStaffPhotoUrl = "", staffPhotoRemoved = false;
 var serverReady = SUPABASE_URL.indexOf("YOUR_") !== 0 && SUPABASE_ANON_KEY.indexOf("YOUR_") !== 0;
 /* null = not proven yet, false = schema not applied, true = live.
@@ -4868,7 +4937,8 @@ function myCommunityRole(){
      server) or the profile role. user_metadata is editable by
      the member himself, so it never grants preview access. */
   var meta = currentUser.app_metadata || {};
-  var role = (myProfile && myProfile.role) || meta.role || "";
+  var role = ((myProfile && myProfileLoadedFor === currentUser.id)
+    ? myProfile.role : "") || meta.role || "";
   role = String(role).toLowerCase();
   if(COMMUNITY_PREVIEW_ROLES.indexOf(role) !== -1) return role;
   return "";
@@ -4886,20 +4956,46 @@ function clearCommunityData(){
   likeCounts = {}; commentCounts = {}; myLikes = {}; detailComments = {};
   countsFetchedAt = {}; countsInflight = {}; forumLoaded = false;
 }
+/* The single reset every account transition goes through: sign-out,
+   a session the server rejected, and signing in as somebody else.
+   Everything that was loaded under the previous account leaves
+   memory here, the profile cache included, so one member's name,
+   photo, contacts, notifications or admin state can never show
+   under the next account, and the next account always reloads
+   its own data from the server. */
+function clearAccountData(){
+  serverAdmin = false; adminFlagCheckedAt = 0;
+  myProfile = null; myProfileLoadedFor = null; prefsAppliedFor = null;
+  myProfileFetchedAt = 0;
+  profiles = {}; profileContactsFetched = {};
+  shownContactsFor = null; adminContactsLoaded = false;
+  staffMembers.forEach(function(m){
+    delete m.email; delete m.whatsapp; delete m.phone;
+    delete m.office; delete m.office_hours; });
+  clearCommunityData();
+  clearOwnerAdminData();
+  clearNotifications();
+}
 function myName(){
   if(!currentUser) return "";
   var meta = currentUser.user_metadata || {};
   /* The saved profile is the source of truth, so a name edited in
      settings is never reverted by older sign-up metadata. */
-  return (myProfile && myProfile.display_name)
-    || (profiles[currentUser.email] && profiles[currentUser.email].display_name)
+  return (myProfile && myProfileLoadedFor === currentUser.id
+      && myProfile.display_name)
+    || (profiles[currentUser.id] && profiles[currentUser.id].display_name)
     || meta.full_name || currentUser.email.split("@")[0];
 }
 function profileFor(email, authorId){
+  /* Own profile first, and only when it was loaded for the
+     account signed in right now: a cached public row or a
+     previous account's profile never stands in for it. */
+  if(currentUser && ((authorId && authorId === currentUser.id)
+      || (email && email === currentUser.email)))
+    return (myProfile && myProfileLoadedFor === currentUser.id)
+      ? myProfile : (profiles[currentUser.id] || null);
   if(authorId && profiles[authorId]) return profiles[authorId];
   if(email && profiles[email]) return profiles[email];
-  if(currentUser && ((authorId && authorId === currentUser.id)
-      || (email && email === currentUser.email))) return myProfile;
   return null;
 }
 function displayName(email, fallback, authorId){
@@ -5009,15 +5105,33 @@ function currentThemePref(){
 }
 function persistPref(field, value){
   saveDevicePref(field, value);
-  if(!sb || !currentUser || !myProfile) return;
+  if(!sb || !currentUser || !myProfile
+      || myProfileLoadedFor !== currentUser.id) return;
   var serverValue = value;
-  if(field === "theme" && value === "system"){
-    serverValue = document.documentElement.getAttribute("data-theme") === "dark"
-      ? "dark" : "light";
-  }
+  if(field === "theme"){
+    if(value === "system")
+      serverValue = document.documentElement.getAttribute("data-theme") === "dark"
+        ? "dark" : "light";
+    if(serverValue !== "dark" && serverValue !== "light") return;
+  } else if(field === "language"){
+    if(serverValue !== "ar" && serverValue !== "en") return;
+  } else return;
+  /* Partial update: the single changed preference, nothing
+     else rides along, and an unchanged value is not rewritten. */
+  if(myProfile[field] === serverValue) return;
+  var uid = currentUser.id;
+  var previous = myProfile[field];
   myProfile[field] = serverValue;
   var payload = {}; payload[field] = serverValue;
-  sb.from("profiles").update(payload).eq("id", myProfile.id).then(function(){});
+  withTimeout(sb.from("profiles").update(payload).eq("id", uid))
+    .then(function(res){
+      if(res && res.error) throw res.error;
+    }).catch(function(){
+      if(currentUser && currentUser.id === uid
+          && myProfile && myProfileLoadedFor === uid
+          && myProfile[field] === serverValue)
+        myProfile[field] = previous;
+    });
 }
 function toggleThemeManual(){
   var dark = document.documentElement.getAttribute("data-theme") !== "dark";
@@ -5214,7 +5328,13 @@ function renderAuthArea(){
 document.addEventListener("error", function(e){
   var img = e.target;
   if(!img || img.tagName !== "IMG") return;
-  if(img.classList.contains("thumb")){
+  if(img.classList.contains("avatar")){
+    var span = document.createElement("span");
+    span.className = img.className;
+    span.setAttribute("aria-hidden", "true");
+    span.textContent = initials(img.getAttribute("alt") || "?");
+    img.replaceWith(span);
+  } else if(img.classList.contains("thumb")){
     var card = img.closest ? img.closest("article") : null;
     if(card) card.classList.add("text-only");
     img.remove();
@@ -5599,7 +5719,9 @@ function renderFilters(){
   roleSel.innerHTML = STAFF_ROLES.map(function(r){
     return '<option value="' + r.key + '">' + esc(r[lang]) + '</option>'; }).join("");
   if(roleVal) roleSel.value = roleVal;
-  [["#setLevel", LEVELS], ["#setProgram", PROGRAM_KEYS], ["#authLevel", LEVELS], ["#authProgram", PROGRAM_KEYS]].forEach(function(pair){
+  var levelOptions = LEVELS.filter(function(o){
+    return o.key === "" || !!levelToServer(o.key); });
+  [["#setLevel", levelOptions], ["#setProgram", PROGRAM_KEYS], ["#authLevel", levelOptions], ["#authProgram", PROGRAM_KEYS]].forEach(function(pair){
     var sel = $(pair[0]);
     if(!sel) return;
     var v = sel.value;
@@ -6162,19 +6284,25 @@ function loadForum(){
   if(!sb){ renderForum(); return; }
   if(forumLoading) return;
   forumLoading = true; forumTryAt = Date.now();
+  var gen = authGeneration;
   withTimeout(sb.from("community_posts")
     .select("id,body,category,image_url,pinned,status,author_id,created_at,updated_at")
     .eq("status", "published")
     .order("pinned", {ascending:false}).order("created_at", {ascending:false})
     .range(0, forumLimit)).then(function(res){
+      forumLoading = false;
+      if(gen !== authGeneration) return;
       if(!res.error && res.data){
         forumHasMore = res.data.length > forumLimit;
         forumPosts = res.data.slice(0, forumLimit).map(decodeCommunityPost);
       }
-      forumLoading = false; forumLoaded = true;
+      forumLoaded = true;
       renderForum();
       loadForumMeta();
-    }).catch(function(){ forumLoading = false; renderForum(); });
+    }).catch(function(){
+      forumLoading = false;
+      if(gen === authGeneration) renderForum();
+    });
   if(isAdmin(currentUser)) loadReports();
 }
 function loadForumMeta(){
@@ -6199,6 +6327,7 @@ function loadForumMeta(){
       .eq("user_id", uid).eq("type", "like").in("post_id", ids).range(0, 199))
       .then(function(res){
         if(res.error || !res.data) return;
+        if(!currentUser || currentUser.id !== uid) return;
         var next = {};
         res.data.forEach(function(r){ next[String(r.post_id)] = true; });
         /* A like tapped while this loaded keeps its newer state. */
@@ -6236,9 +6365,12 @@ function loadForumMeta(){
 }
 function loadReports(){
   if(!sb || !isAdmin(currentUser)) return;
-  sb.from("reports").select("id,reporter_id,target_type,target_id,reason,status,created_at")
+  var uid = currentUser.id;
+  withTimeout(sb.from("reports").select("id,reporter_id,target_type,target_id,reason,status,created_at")
     .eq("status", "open")
-    .order("created_at", {ascending:false}).range(0, 99).then(function(res){
+    .order("created_at", {ascending:false}).range(0, 99)).then(function(res){
+      if(!currentUser || currentUser.id !== uid || !isAdmin(currentUser))
+        return;
       if(!res.error && res.data){
         forumReports = res.data.map(function(r){
           var key = "other", note = r.reason || "";
@@ -6257,7 +6389,7 @@ function loadReports(){
           .then(function(){ renderModeration(); });
       }
       renderModeration();
-    });
+    }).catch(function(){});
 }
 /* Shown staff contacts only, and only for signed-in members:
    each query is filtered on the server by its show_* flag, so a
@@ -6268,18 +6400,27 @@ function loadShownStaffContacts(){
   var uid = currentUser.id;
   if(shownContactsFor === uid) return;
   shownContactsFor = uid;
-  [["email","show_email"],["whatsapp","show_whatsapp"],["phone","show_phone"]]
-  .forEach(function(pair){
-    sb.from("staff").select("id," + pair[0]).eq(pair[1], true).range(0, 199)
+  Promise.all([["email","show_email"],["whatsapp","show_whatsapp"],["phone","show_phone"]]
+  .map(function(pair){
+    return withTimeout(sb.from("staff").select("id," + pair[0])
+      .eq(pair[1], true).range(0, 199))
       .then(function(res){
-        if(res.error || !res.data || !currentUser || currentUser.id !== uid) return;
+        if(res.error || !res.data) return false;
+        if(!currentUser || currentUser.id !== uid) return false;
         var byId = {};
         res.data.forEach(function(r){ byId[String(r.id)] = r[pair[0]]; });
         staffMembers.forEach(function(m){
           if(byId[String(m.id)] !== undefined) m[pair[0]] = byId[String(m.id)];
         });
-        renderStaff();
-      }).catch(function(){});
+        return true;
+      }).catch(function(){ return false; });
+  })).then(function(flags){
+    /* A failed round is retried on the next sync, not
+       remembered as "no contacts to show". */
+    if(!flags.every(function(f){ return f; })
+        && shownContactsFor === uid)
+      shownContactsFor = null;
+    if(currentUser && currentUser.id === uid) renderStaff();
   });
 }
 /* Full contact set for editing, fetched only once the server has
@@ -6289,9 +6430,12 @@ function loadAdminStaffContacts(){
   if(!sb || !currentUser || !isAdmin(currentUser) || adminContactsLoaded)
     return Promise.resolve(false);
   adminContactsLoaded = true;
-  return sb.from("staff")
+  var uid = currentUser.id;
+  return withTimeout(sb.from("staff")
     .select("id,email,whatsapp,phone,office,office_hours,show_email,show_whatsapp,show_phone")
-    .range(0, 199).then(function(res){
+    .range(0, 199)).then(function(res){
+      if(!currentUser || currentUser.id !== uid || !isAdmin(currentUser))
+        return false;
       if(res.error || !res.data){ adminContactsLoaded = false; return false; }
       var byId = {};
       res.data.forEach(function(r){ byId[String(r.id)] = r; });
@@ -6303,7 +6447,11 @@ function loadAdminStaffContacts(){
       });
       renderStaff(); renderStaffManage();
       return true;
-    }).catch(function(){ adminContactsLoaded = false; return false; });
+    }).catch(function(){
+      if(currentUser && currentUser.id === uid)
+        adminContactsLoaded = false;
+      return false;
+    });
 }
 function loadData(){
   loadNews(); loadForum();
@@ -6554,51 +6702,80 @@ function hideOtpPanel(){
    chosen. Existing values are never overwritten. */
 function applySignupProfile(data){
   if(!sb || !currentUser) return Promise.resolve();
+  var uid = currentUser.id;
+  var email = currentUser.email || "";
   var meta = currentUser.user_metadata || {};
   var src = data || {
     full_name: meta.full_name, level: meta.level || meta.academic_level,
     program: meta.program || programToServer(meta.program_choice),
     whatsapp: meta.whatsapp
   };
-  var prof = myProfile || {};
+  /* Without the stored row in hand there is nothing safe to
+     fill: patching blind could overwrite saved data. */
+  if(!myProfile || myProfileLoadedFor !== uid)
+    return Promise.resolve();
+  var prof = myProfile;
   var patch = {};
   var cleanName = String(src.full_name || "").trim().replace(/\s+/g, " ").slice(0, 80);
-  if(cleanName && (!prof.full_name || prof.full_name === currentUser.email.split("@")[0]))
+  if(cleanName && (!prof.full_name || prof.full_name === email.split("@")[0]))
     patch.full_name = cleanName;
-  var cleanLevel = ["first","second","third","fourth","postgraduate","faculty","graduate"]
-    .indexOf(src.level) !== -1 ? src.level : null;
+  var cleanLevel = serverLevel(src.level);
   if(cleanLevel && !prof.level) patch.level = cleanLevel;
-  var cleanProgram = programToServer(src.program)
-    || (src.program === "postgraduate" ? "postgraduate" : null);
+  var cleanProgram = serverProgram(src.program);
   if(cleanProgram && !prof.program) patch.program = cleanProgram;
   var cleanWa = normalizeWhatsapp(src.whatsapp || "");
   if(cleanWa && !prof.whatsapp) patch.whatsapp = cleanWa;
   if(!Object.keys(patch).length) return Promise.resolve();
-  return sb.from("profiles").update(patch).eq("id", currentUser.id)
+  var stillCurrent = function(){
+    return !!(currentUser && currentUser.id === uid); };
+  return withTimeout(sb.from("profiles").update(patch).eq("id", uid))
     .then(function(res){
+      if(!stillCurrent()) return null;
       if(res.error && patch.program){
-        /* Programme value not accepted by the server yet: keep the
-           rest, the choice stays safe in the account metadata. */
+        /* Programme refused by the server: retry the remaining
+           fill-ins only, the stored programme stays untouched
+           and the choice stays safe in the account metadata. */
         delete patch.program;
         if(!Object.keys(patch).length) return null;
-        return sb.from("profiles").update(patch).eq("id", currentUser.id);
+        return withTimeout(sb.from("profiles").update(patch).eq("id", uid));
       }
       return res;
     })
-    .then(function(){ return fetchMyProfile(); })
-    .then(function(res){ if(res && res.data) setMyProfile(res.data); })
+    .then(function(){
+      if(!stillCurrent()) return null;
+      return fetchMyProfile(uid);
+    })
+    .then(function(res){
+      if(res && res.data && stillCurrent()) setMyProfile(res.data);
+    })
     .catch(function(){});
 }
 /* ---------- Account identity: fixed ID, data never overwritten on sign-in ---------- */
 function setMyProfile(row){
-  if(!row) return;
+  /* A profile row is accepted only for the account signed in
+     right now. A fetch that started under a previous account
+     and lands after a switch is dropped, never displayed as
+     the new account's data. */
+  if(!row || !currentUser || row.id !== currentUser.id) return false;
   normalizeProfile(row);
   myProfile = row;
-  myProfileLoadedFor = currentUser ? currentUser.id : row.id;
-  if(row.id) profiles[row.id] = Object.assign({}, profiles[row.id], row);
-  if(row.email) profiles[row.email] = Object.assign({}, profiles[row.email], row);
+  myProfileLoadedFor = row.id;
+  myProfileFetchedAt = Date.now();
+  /* The shared cache keeps only the public fields, exactly what
+     the masked public_profiles view exposes to everyone. The
+     private fields (whatsapp, language, theme) live only in
+     myProfile and leave memory with the account. */
+  profiles[row.id] = Object.assign({}, profiles[row.id], {
+    id: row.id, full_name: row.full_name,
+    display_name: row.display_name, level: row.level,
+    academic_level: row.academic_level, program: row.program,
+    avatar_url: row.avatar_url,
+    avatar_updated_at: row.avatar_updated_at,
+    role: row.role, is_admin: row.is_admin,
+    created_at: row.created_at
+  });
   renderAuthArea();
-  if(currentUser && prefsAppliedFor !== currentUser.id){
+  if(prefsAppliedFor !== currentUser.id){
     prefsAppliedFor = currentUser.id;
     var deviceTheme = null;
     try{ deviceTheme = (JSON.parse(localStorage.getItem("physics-dept-prefs") || "{}")).theme; }catch(e){}
@@ -6612,38 +6789,88 @@ function setMyProfile(row){
       }
     }
   }
+  return true;
 }
-function fetchMyProfile(){
-  return sb.from("profiles").select(PROFILE_COLS)
-    .eq("id", currentUser.id).maybeSingle();
+function fetchMyProfile(uid){
+  return withTimeout(sb.from("profiles").select(PROFILE_COLS)
+    .eq("id", uid || currentUser.id).maybeSingle());
 }
 function ensureProfile(){
   if(!sb || !currentUser) return Promise.resolve(null);
-  if(myProfile && myProfileLoadedFor === currentUser.id) return Promise.resolve(myProfile);
-  return fetchMyProfile().then(function(res){
+  var user = currentUser;
+  var uid = user.id;
+  var cached = (myProfile && myProfileLoadedFor === uid) ? myProfile : null;
+  /* Fresh enough: the server copy was read moments ago. Older
+     than a minute, the server is asked again, so a name or
+     photo changed on another device replaces the local copy
+     instead of the local copy outliving the truth. */
+  if(cached && Date.now() - myProfileFetchedAt < 60000)
+    return Promise.resolve(cached);
+  if(profileLoadInflight && profileLoadKey === uid)
+    return profileLoadInflight;
+  var stillCurrent = function(){
+    return !!(currentUser && currentUser.id === uid); };
+  var job = fetchMyProfile(uid).then(function(res){
     if(res.error) throw res.error;
-    if(res.data){ setMyProfile(res.data); return myProfile; }
-    /* The signup trigger normally creates this row. First sign-in
-       only fallback: create it once, keyed by the fixed auth ID.
-       ignoreDuplicates leaves an existing row exactly as it was. */
-    var meta = currentUser.user_metadata || {};
-    return sb.from("profiles").upsert({
-      id: currentUser.id,
+    if(res.data){
+      if(!stillCurrent()) return null;
+      return setMyProfile(res.data) ? myProfile : null;
+    }
+    /* No row visible. Either the signup trigger has not created
+       it yet, or the restored token is not attached yet and RLS
+       hid it. Create-once with ignoreDuplicates covers the
+       first without ever overwriting an existing row; the
+       re-read then decides, and a still-invisible row throws
+       so the caller retries instead of settling profile-less. */
+    var meta = user.user_metadata || {};
+    /* Creation only, and only with real values: a field the
+       metadata does not carry as an exact allowed value is
+       omitted from the insert, never sent as null or empty,
+       and ignoreDuplicates leaves any existing row untouched. */
+    var insert = {
+      id: uid,
       full_name: String(meta.full_name || "").trim().replace(/\s+/g, " ").slice(0, 80)
-        || currentUser.email.split("@")[0],
-      level: levelToServer(meta.level || meta.academic_level),
-      program: programToServer(meta.program),
-      whatsapp: normalizeWhatsapp(meta.whatsapp || "") || null,
+        || String(user.email || "").split("@")[0],
       language: (meta.language === "en" || meta.language === "ar") ? meta.language : lang
-    }, {onConflict:"id", ignoreDuplicates:true}).then(function(ins){
+    };
+    var metaLevel = serverLevel(meta.level || meta.academic_level);
+    if(metaLevel) insert.level = metaLevel;
+    var metaProgram = serverProgram(meta.program);
+    if(metaProgram) insert.program = metaProgram;
+    var metaWhatsapp = normalizeWhatsapp(meta.whatsapp || "");
+    if(metaWhatsapp) insert.whatsapp = metaWhatsapp;
+    return withTimeout(sb.from("profiles").upsert(insert,
+      {onConflict:"id", ignoreDuplicates:true})).then(function(ins){
       if(ins.error) throw ins.error;
-      return fetchMyProfile().then(function(again){
-        if(again.error || !again.data) throw again.error || new Error("profile");
-        setMyProfile(again.data);
-        return myProfile;
+      return fetchMyProfile(uid).then(function(again){
+        if(again.error || !again.data)
+          throw again.error || new Error("profile-not-visible");
+        if(!stillCurrent()) return null;
+        return setMyProfile(again.data) ? myProfile : null;
       });
     });
+  }).catch(function(err){
+    /* A refresh that fails keeps the profile already on screen;
+       only a member with no profile at all sees the failure,
+       and his sync keeps retrying until the server answers. */
+    if(cached && stillCurrent()){
+      myProfileFetchedAt = Date.now() - 30000;
+      return cached;
+    }
+    throw err;
   });
+  profileLoadInflight = job;
+  profileLoadKey = uid;
+  job.then(function(){
+    if(profileLoadInflight === job){
+      profileLoadInflight = null; profileLoadKey = "";
+    }
+  }, function(){
+    if(profileLoadInflight === job){
+      profileLoadInflight = null; profileLoadKey = "";
+    }
+  });
+  return job;
 }
 function upsertProfile(){ return ensureProfile().catch(function(){}); }
 
@@ -6655,7 +6882,8 @@ function renderSettings(){
   $("#settingsPrefsGuest").hidden = !guest;
   $("#settingsAccount").hidden = guest;
   if(guest) return;
-  var prof = myProfile || {};
+  var prof = (myProfile && myProfileLoadedFor === currentUser.id)
+    ? myProfile : {};
   $("#settingsAvatar").innerHTML = avatarHtml(currentUser.email, myName(), "set-avatar", "", currentUser.id);
   $("#settingsName").textContent = myName();
   $("#settingsBadges").innerHTML =
@@ -6710,13 +6938,17 @@ function openSettings(){
   }
 }
 function saveProfilePhoto(blob){
+  var uid = currentUser ? currentUser.id : null;
+  if(!uid) return Promise.reject(new Error("no account"));
   return ensureProfile().then(function(prof){
-    if(!prof) throw new Error("no profile");
+    if(!prof || prof.id !== uid
+        || !currentUser || currentUser.id !== uid)
+      throw new Error("no profile");
     /* Versioned path keyed by the permanent account ID, so every
        previous photo is retained for rollback. The fixed path is
        the fallback until the additive storage policy is applied. */
-    var versionPath = currentUser.id + "/v" + Date.now() + ".jpg";
-    var fixedPath = currentUser.id + "/avatar.jpg";
+    var versionPath = uid + "/v" + Date.now() + ".jpg";
+    var fixedPath = uid + "/avatar.jpg";
     function uploadTo(path){
       return sb.storage.from("avatars").upload(path, blob, {
         contentType:"image/jpeg", upsert:true, cacheControl:"31536000"
@@ -6727,11 +6959,16 @@ function saveProfilePhoto(blob){
     }
     return uploadTo(versionPath).catch(function(){ return uploadTo(fixedPath); })
       .then(function(path){
+        if(!currentUser || currentUser.id !== uid)
+          throw new Error("account changed");
         var url = sb.storage.from("avatars").getPublicUrl(path).data.publicUrl;
-        return sb.from("profiles").update({avatar_url: url})
-          .eq("id", prof.id).select(PROFILE_COLS).single();
+        if(!url) throw new Error("no photo url");
+        /* Partial update: the new photo URL and nothing else. */
+        return withTimeout(sb.from("profiles").update({avatar_url: url})
+          .eq("id", uid).select(PROFILE_COLS).single());
       }).then(function(res){
         if(res.error) throw res.error;
+        if(!currentUser || currentUser.id !== uid) return;
         setMyProfile(res.data);
         renderSettings(); renderForum(); renderAuthArea();
         renderAvatarVersions();
@@ -6767,14 +7004,20 @@ function renderAvatarVersions(){
     }).catch(function(){ el.innerHTML = ""; });
 }
 function removeProfilePhoto(){
-  if(!myProfile) return;
-  sb.from("profiles").update({avatar_url: null})
-    .eq("id", myProfile.id).select(PROFILE_COLS).single().then(function(res){
+  if(!sb || !currentUser || !myProfile
+      || myProfileLoadedFor !== currentUser.id
+      || !myProfile.avatar_url) return;
+  var uid = currentUser.id;
+  withTimeout(sb.from("profiles").update({avatar_url: null})
+    .eq("id", uid).select(PROFILE_COLS).single()).then(function(res){
+    if(!currentUser || currentUser.id !== uid) return;
     if(res.error){ toast(t("photoFail")); return; }
     setMyProfile(res.data);
     renderSettings(); renderForum(); renderAuthArea();
     renderAvatarVersions();
     toast(t("photoRemoved"));
+  }).catch(function(){
+    if(currentUser && currentUser.id === uid) toast(t("photoFail"));
   });
 }
 
@@ -6936,51 +7179,72 @@ $("#settingsForm").addEventListener("input", function(){
 });
 $("#settingsForm").addEventListener("submit", function(e){
   e.preventDefault();
-  if(!sb || !currentUser || !myProfile){ toast(t("settingsLoadFail")); return; }
+  if(!sb || !currentUser || !myProfile
+      || myProfileLoadedFor !== currentUser.id){
+    toast(t("settingsLoadFail")); return;
+  }
+  var uid = currentUser.id;
   var wa = normalizeWhatsapp($("#setWhatsapp").value);
   if(wa === null){ toast(t("whatsappInvalid")); openSettingsWidget("contact"); $("#setWhatsapp").focus(); return; }
   var chosenTheme = $("#setTheme").value;
   var chosenLang = $("#setLanguage").value;
   if(chosenLang !== "ar" && chosenLang !== "en") chosenLang = lang;
   if(["system","light","dark"].indexOf(chosenTheme) === -1) chosenTheme = "system";
-  var payload = {
-    full_name: $("#setDisplayName").value.trim().replace(/\s+/g, " ").slice(0, 80),
-    level: levelToServer($("#setLevel").value),
-    program: programToServer($("#setProgram").value),
+  var fullName = $("#setDisplayName").value.trim().replace(/\s+/g, " ").slice(0, 80);
+  if(fullName.split(" ").filter(Boolean).length < 3){ toast(t("nameRequired")); openSettingsWidget("profile"); $("#setDisplayName").focus(); return; }
+  /* The server theme column is light/dark only; "system" stays
+     on this device and the resolved value is what syncs. */
+  var serverTheme = chosenTheme === "system"
+    ? (document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light")
+    : chosenTheme;
+  var desired = {
+    full_name: fullName,
+    level: serverLevel($("#setLevel").value),
+    program: serverProgram($("#setProgram").value),
     whatsapp: wa || null,
     show_whatsapp: $("#setShowWhatsapp").checked && !!wa,
     show_email: $("#setShowEmail").checked,
     language: chosenLang,
-    /* The server theme column is light/dark only; "system" stays
-       on this device and the resolved value is what syncs. */
-    theme: chosenTheme === "system"
-      ? (document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light")
-      : chosenTheme
+    theme: serverTheme
   };
-  if(payload.full_name.split(" ").filter(Boolean).length < 3){ toast(t("nameRequired")); openSettingsWidget("profile"); $("#setDisplayName").focus(); return; }
+  /* Partial update: only fields whose value actually changed
+     are sent. Level and programme go only as exact allowed
+     values; an empty selection omits the field entirely so
+     the stored value is preserved, never overwritten with
+     null. The name was validated above and is never empty. */
+  var payload = {};
+  Object.keys(desired).forEach(function(field){
+    var value = desired[field];
+    if((field === "level" || field === "program") && !value) return;
+    var stored = field === "whatsapp" ? (myProfile.whatsapp || null)
+      : field === "show_whatsapp" ? !!myProfile.show_whatsapp
+      : field === "show_email" ? !!myProfile.show_email
+      : myProfile[field];
+    if(value !== stored) payload[field] = value;
+  });
+  var finishLocal = function(){
+    settingsDirty = false;
+    applyThemePref(chosenTheme);
+    saveDevicePref("language", chosenLang);
+    if(chosenLang !== lang){ lang = chosenLang; applyLang(); }
+    renderSettings(); fillSettingsForm(); renderForum(); renderAuthArea();
+    toast(t("settingsSaved"));
+  };
+  if(!Object.keys(payload).length){ finishLocal(); return; }
   $$(".settings-save").forEach(function(b){ b.disabled = true; });
-  sb.from("profiles").update(payload).eq("id", myProfile.id)
-    .select(PROFILE_COLS).single().then(function(res){
-      if(res.error && payload.program === "postgraduate"){
-        var retry = Object.assign({}, payload, {program: null, level: "postgraduate"});
-        return sb.from("profiles").update(retry).eq("id", myProfile.id)
-          .select(PROFILE_COLS).single();
-      }
-      return res;
-    }).then(function(res){
+  withTimeout(sb.from("profiles").update(payload).eq("id", uid)
+    .select(PROFILE_COLS).single()).then(function(res){
       $$(".settings-save").forEach(function(b){ b.disabled = !myProfile; });
+      if(!currentUser || currentUser.id !== uid) return;
       if(res.error){ toast(t("saveFail")); return; }
       setMyProfile(res.data);
-      settingsDirty = false;
-      sb.auth.updateUser({data:{full_name: payload.full_name}}).then(function(){});
-      applyThemePref(chosenTheme);
-      saveDevicePref("language", payload.language);
-      if(payload.language !== lang){ lang = payload.language; applyLang(); }
-      renderSettings(); fillSettingsForm(); renderForum(); renderAuthArea();
-      toast(t("settingsSaved"));
+      if(payload.full_name)
+        sb.auth.updateUser({data:{full_name: payload.full_name}})
+          .then(function(){}).catch(function(){});
+      finishLocal();
     }).catch(function(){
       $$(".settings-save").forEach(function(b){ b.disabled = !myProfile; });
-      toast(t("saveFail"));
+      if(currentUser && currentUser.id === uid) toast(t("saveFail"));
     });
 });
 function pickProfilePhoto(){ $("#settingsPhotoFile").click(); }
@@ -6997,16 +7261,22 @@ $("#settingsPhotoRemove").addEventListener("click", function(){
 });
 document.addEventListener("click", function(e){
   var use = e.target.closest("[data-avatar-use]");
-  if(use && sb && myProfile && currentUser){
+  if(use && sb && myProfile && currentUser
+      && myProfileLoadedFor === currentUser.id){
     var usePath = use.getAttribute("data-avatar-use") || "";
-    if(!new RegExp("^" + currentUser.id + "/(avatar|v[0-9]+)\\.jpg$").test(usePath)) return;
+    var useUid = currentUser.id;
+    if(!new RegExp("^" + useUid + "/(avatar|v[0-9]+)\\.jpg$").test(usePath)) return;
     var url = sb.storage.from("avatars").getPublicUrl(usePath).data.publicUrl;
-    sb.from("profiles").update({avatar_url: url}).eq("id", myProfile.id)
-      .select(PROFILE_COLS).single().then(function(res){
+    if(!url) return;
+    withTimeout(sb.from("profiles").update({avatar_url: url}).eq("id", useUid)
+      .select(PROFILE_COLS).single()).then(function(res){
+        if(!currentUser || currentUser.id !== useUid) return;
         if(res.error){ toast(t("photoFail")); return; }
         setMyProfile(res.data);
         renderSettings(); renderForum(); renderAuthArea(); renderAvatarVersions();
         toast(t("photoSaved"));
+      }).catch(function(){
+        if(currentUser && currentUser.id === useUid) toast(t("photoFail"));
       });
     return;
   }
@@ -7131,16 +7401,9 @@ function signOut(scope){
       localStorage.removeItem(AUTH_STORAGE_KEY);
   }catch(e){}
   bootSession = null; sessionConfirmed = false; lastAccessToken = null;
-  currentUser = null; serverAdmin = false; authResolved = true; clearCommunityData();
-  shownContactsFor = null; adminContactsLoaded = false;
-  profileContactsFetched = {};
-  staffMembers.forEach(function(m){
-    delete m.email; delete m.whatsapp; delete m.phone;
-    delete m.office; delete m.office_hours; });
-  clearNotifications();
-  clearOwnerAdminData();
+  currentUser = null; authResolved = true;
+  clearAccountData();
   closeOverlay("adminOverlay");
-  myProfile = null; myProfileLoadedFor = null; prefsAppliedFor = null;
   returnPage = null;
   currentPage = "home";
   closeOverlay("profileOverlay");
@@ -7168,10 +7431,8 @@ function adoptSignedInUser(user, session){
   authGeneration++;
   clearTimeout(adminFlagRetryTimer);
   if(changed){
-    serverAdmin = false;
-    myProfile = null; myProfileLoadedFor = null; prefsAppliedFor = null;
-    clearCommunityData();
-    clearOwnerAdminData();
+    clearAccountData();
+    onAuthUserChanged();
   }
 }
 
@@ -8454,25 +8715,26 @@ $("#authForm").addEventListener("submit", function(e){
   if(authMode === "signup"){
     var name = $("#authName").value.trim().replace(/\s+/g, " ").slice(0, 80);
     if(name.split(" ").filter(Boolean).length < 3){ toast(t("nameRequired")); $("#authName").focus(); done(); return; }
-    var level = $("#authLevel").value;
-    if(!level || !levelToServer(level)){ toast(t("levelRequired")); focusSelect("#authLevel"); done(); return; }
+    var level = serverLevel($("#authLevel").value);
+    if(!level){ toast(t("levelRequired")); focusSelect("#authLevel"); done(); return; }
+    var chosenProgram = $("#authProgram").value;
+    var program = serverProgram(chosenProgram);
+    if(!program){ toast(t("programRequired")); focusSelect("#authProgram"); done(); return; }
     var wa = normalizeWhatsapp($("#authWhatsapp").value);
     if(wa === null){ toast(t("whatsappInvalid")); $("#authWhatsapp").focus(); done(); return; }
     /* Metadata keys and values exactly as the server signup
-       trigger and check constraints expect them, so creating
-       the account can never fail on a profile value. The full
-       registration data is also kept here, in memory only, so
-       it can fill the profile after the code activates it. */
-    var chosenProgram = $("#authProgram").value;
+       trigger and check constraints expect them: full_name,
+       level and program always present, level and program
+       always exact allowed server values, never null. The
+       full registration data is also kept here, in memory
+       only, so it can fill the profile after the code
+       activates it. */
     var signupData = {
-      full_name: name, level: levelToServer(level),
-      program: chosenProgram === "postgraduate" ? "postgraduate" : programToServer(chosenProgram),
-      program_choice: chosenProgram || null,
+      full_name: name, level: level, program: program,
+      program_choice: chosenProgram,
       whatsapp: wa || null, language: lang, notifications_enabled: true
     };
-    var metaData = Object.assign({}, signupData, {
-      program: chosenProgram === "postgraduate" ? null : signupData.program
-    });
+    var metaData = Object.assign({}, signupData);
     var doSignUp = function(){
     sb.auth.signUp({email: email, password: pass, options:{data: metaData}})
       .then(function(res){
@@ -9425,16 +9687,22 @@ function notifEnabled(){
 }
 function saveNotifPref(on){
   if(!currentUser) return;
-  saveDevicePref("notifications_" + currentUser.id, !!on);
+  var uid = currentUser.id;
+  saveDevicePref("notifications_" + uid, !!on);
   if(sb){
     sb.auth.updateUser({data:{notifications_enabled: !!on}})
       .then(function(res){
-        if(res && res.data && res.data.user) currentUser = res.data.user;
+        if(res && res.data && res.data.user
+            && currentUser && currentUser.id === uid
+            && res.data.user.id === uid)
+          currentUser = res.data.user;
       }).catch(function(){});
     /* Account column when the server migration lands; until
-       then this fails quietly and metadata + device carry it. */
-    sb.from("profiles").update({notifications_enabled: !!on})
-      .eq("id", currentUser.id).then(function(){}).catch(function(){});
+       then this fails quietly and metadata + device carry it.
+       Partial update: this one boolean and nothing else. */
+    withTimeout(sb.from("profiles")
+      .update({notifications_enabled: !!on}).eq("id", uid))
+      .then(function(){}).catch(function(){});
   }
 }
 var pushBusy = false, pushBannerDismissed = false, pushOptedOut = false;
@@ -10558,9 +10826,7 @@ function initAuthSession(){
     authResolved = true;
     if(changed){
       authGeneration++;
-      serverAdmin = false;
-      myProfile = null; myProfileLoadedFor = null; prefsAppliedFor = null;
-      clearCommunityData();
+      clearAccountData();
       onAuthUserChanged();
     }
     if(!canSeeCommunity()) clearCommunityData();
@@ -10572,13 +10838,12 @@ function initAuthSession(){
   };
   var settleGuest = function(){
     if(!currentUser && authResolved) return;
-    currentUser = null; serverAdmin = false; sessionConfirmed = false;
+    currentUser = null; sessionConfirmed = false;
     bootSession = null; lastAccessToken = null;
     authGeneration++;
     clearTimeout(adminFlagRetryTimer);
-    myProfile = null; myProfileLoadedFor = null; prefsAppliedFor = null;
     authResolved = true;
-    clearCommunityData();
+    clearAccountData();
     onAuthUserChanged();
     renderAuthArea(); renderForum();
     /* Inside the app he simply continues as a guest on public
