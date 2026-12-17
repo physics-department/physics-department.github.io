@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://www.instagram.com; manifest-src 'self'; worker-src 'self'; media-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://www.instagram.com; manifest-src 'self'; worker-src 'self'; media-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="الموقع الرسمي لأخبار قسم الفيزياء، كلية العلوم، جامعة قناة السويس بالإسماعيلية.">
 <!-- Link preview (WhatsApp, Facebook, X): the Physics Department logo
      itself, with the department as the preview title. Without these
@@ -60,9 +60,17 @@
     /* Refresh keeps the exact screen: an app route paints the app
        shell (never the sign-in gate), a sign-up route holds the
        card until the main script sets the mode, so no other page
-       flashes first. */
+       flashes first. A member with a saved session on this device
+       paints the app shell on every route, the bare address and
+       the sign-in route included: the gate must never flash, or
+       worse stay, in front of someone who is already signed in
+       while the session check is still travelling. */
     var route = (location.hash || "").replace(/^#\/?/, "").split("/")[0];
-    if(["home","news","videos","forum","department","staff","labs","about","contact"].indexOf(route) !== -1){
+    var saved = null;
+    try{ saved = JSON.parse(localStorage.getItem("physics-department-auth") || "null"); }catch(e){}
+    if(saved && saved.currentSession) saved = saved.currentSession;
+    var hasSession = !!(saved && saved.user && saved.user.id && saved.refresh_token);
+    if(hasSession || ["home","news","videos","forum","department","staff","labs","about","contact"].indexOf(route) !== -1){
       root.classList.add("boot-app");
     } else if(route === "signup"){
       root.classList.add("boot-signup");
@@ -4475,30 +4483,78 @@ var serverReady = SUPABASE_URL.indexOf("YOUR_") !== 0 && SUPABASE_ANON_KEY.index
    The activation notice stays until the server proves itself. */
 var serverLive = null;
 var sb = null, serverPromise = null;
+var AUTH_STORAGE_KEY = "physics-department-auth";
+function storedSession(){
+  try{
+    var raw = localStorage.getItem(AUTH_STORAGE_KEY);
+    if(!raw) return null;
+    var s = JSON.parse(raw);
+    if(s && s.currentSession) s = s.currentSession;
+    if(s && s.user && s.user.id && s.user.email && s.refresh_token) return s;
+  }catch(e){}
+  return null;
+}
+/* A saved session on this device means the member is signed in
+   until the server proves otherwise, so the page opens as him
+   from the first paint: his name in the header, the app shell,
+   never the sign-in gate. Before this, the gate (or a sign-in
+   button) showed on every refresh until the library arrived
+   from the CDN and the session check finished, and a refresh
+   inside that window rewrote the address to the sign-in route,
+   where the restored session was then ignored and the member
+   stayed locked on the gate as if he had signed out. The
+   optimistic user grants nothing by itself: admin tools still
+   wait for the server admin list, and every write is decided
+   again by RLS. initAuthSession reconciles with the server and
+   only a session the server actually rejects signs him out. */
+var bootSession = storedSession();
+if(bootSession) currentUser = bootSession.user;
+var sessionConfirmed = false;
 /* The Supabase library loads in the background, never blocking the
    first paint or the language restore, and not at all until the
    server is configured. Sign-in waits for it through this promise,
-   so a fast tap can never hit a half-loaded client. */
+   so a fast tap can never hit a half-loaded client. A failed load
+   retries on its own, alternating two CDNs serving the identical
+   pinned file (the integrity hash proves it), so one slow or
+   unreachable CDN can never leave a signed-in member looking
+   signed out until he taps something. */
+var LIB_SOURCES = [
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js",
+  "https://unpkg.com/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"
+];
 function connectServer(){
   if(sb) return Promise.resolve(sb);
   if(!serverReady) return Promise.resolve(null);
   if(serverPromise) return serverPromise;
   serverPromise = new Promise(function(resolve){
-    var s = document.createElement("script");
-    s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js";
-    s.integrity = "sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT";
-    s.crossOrigin = "anonymous";
-    s.async = true;
-    s.onload = function(){
-      try{ sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-        auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true,
-               storageKey:"physics-department-auth" }
-      }); }catch(e){ sb = null; }
+    var attempt = 0;
+    var finish = function(){
       if(!sb) serverPromise = null;
       resolve(sb);
     };
-    s.onerror = function(){ serverPromise = null; resolve(null); };
-    document.head.appendChild(s);
+    var tryLoad = function(){
+      if(window.supabase && window.supabase.createClient){
+        try{ sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+          auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true,
+                 storageKey:AUTH_STORAGE_KEY }
+        }); }catch(e){ sb = null; }
+        finish();
+        return;
+      }
+      var s = document.createElement("script");
+      s.src = LIB_SOURCES[attempt % LIB_SOURCES.length];
+      s.integrity = "sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT";
+      s.crossOrigin = "anonymous";
+      s.async = true;
+      s.onload = tryLoad;
+      s.onerror = function(){
+        attempt++;
+        if(attempt < 4) setTimeout(tryLoad, attempt * 1500);
+        else finish();
+      };
+      document.head.appendChild(s);
+    };
+    tryLoad();
   });
   return serverPromise;
 }
@@ -6297,8 +6353,11 @@ function setAuthMode(mode){
   /* Only an auth route (or the bare first-visit gate) syncs its
      hash. On an app route the gate is merely behind the boot
      paint, and syncing would rewrite #/news to #/login/news
-     before init can open the app. */
-  if(!entered && gate && !gate.hidden && (authRouteFromHash() || !location.hash)) syncAuthHash(false);
+     before init can open the app. A member with a saved session
+     never syncs either: rewriting his bare address to the
+     sign-in route is what used to trap the next refresh on the
+     gate even though his session was alive. */
+  if(!entered && !currentUser && gate && !gate.hidden && (authRouteFromHash() || !location.hash)) syncAuthHash(false);
 }
 /* ---------- Email confirmation code (6 digits, typed in the site) ----------
    Sign-up sends one message carrying a 6-digit code, never a
@@ -6902,6 +6961,11 @@ $("#settingsSignOutAll").addEventListener("click", function(){
 });
 function signOut(){
   if(sb) sb.auth.signOut();
+  /* The saved session goes too, even if the library never loaded
+     on this visit: an explicit sign-out must survive the next
+     refresh, never resurrect from the device copy. */
+  try{ localStorage.removeItem(AUTH_STORAGE_KEY); }catch(e){}
+  bootSession = null; sessionConfirmed = false;
   currentUser = null; serverAdmin = false; authResolved = true; clearCommunityData();
   shownContactsFor = null; adminContactsLoaded = false;
   profileContactsFetched = {};
@@ -8018,6 +8082,12 @@ window.addEventListener("hashchange", function(){
     returnPage = auth.returnPage;
     currentPage = auth.returnPage;
     $$(".overlay.open").forEach(function(o){ closeOverlay(o.id); });
+    if(currentUser){
+      /* Already signed in: the sign-in route (back button, an
+         old bookmark) goes to its return page, never the gate. */
+      enterApp(auth.returnPage, "replace");
+      return;
+    }
     setAuthMode(auth.mode);
     renderAuthNotice();
     showGate();
@@ -10243,61 +10313,105 @@ currentPage = bootAuth ? bootAuth.returnPage : pageFromHash();
 applyLang();
 refreshInstallBar();
 loadData();
-if(bootAuth){
-  /* Refresh on sign-in / sign-up: stay there, whatever the
-     session turns out to be. The return page rides in the hash. */
+if(bootAuth && !currentUser){
+  /* Refresh on sign-in / sign-up as a guest: stay there. The
+     return page rides in the hash. A member with a saved
+     session never stays on the gate: he is already signed in,
+     so he goes straight to the return page and the address is
+     rewritten to it, keeping the next refresh inside the app. */
   returnPage = bootAuth.returnPage;
   setAuthMode(bootAuth.mode);
   showGate();
+} else if(currentUser){
+  if(bootAuth) returnPage = bootAuth.returnPage;
+  enterApp(currentPage, bootAuth || !location.hash ? "replace" : false);
 } else if(/#\/(home|news|videos|forum|department|staff|labs|about|contact)/.test(location.hash || "")){
   /* Refresh inside the app: stay on the same page. */
   enterApp(currentPage, false);
 }
 function initAuthSession(){
-  sb.auth.getSession().then(function(res){
-    currentUser = res.data && res.data.session ? res.data.session.user : null;
+  /* The saved session already opened the page as the member.
+     This reconciles it with the server: a confirmed session
+     replaces the device copy, and only a session the server
+     actually rejects (the library clears the saved copy, or an
+     explicit sign-out arrives) turns him back into a guest. A
+     check that merely fails to land, a slow network, a CDN
+     hiccup, a lock held by another tab, keeps him signed in
+     and retries, because none of those is a sign-out. */
+  var confirmUser = function(user){
+    var changed = !currentUser || currentUser.id !== user.id;
+    currentUser = user;
+    sessionConfirmed = true;
     authResolved = true;
+    if(changed){
+      serverAdmin = false;
+      myProfile = null; myProfileLoadedFor = null; prefsAppliedFor = null;
+      clearCommunityData();
+      onAuthUserChanged();
+    }
     if(!canSeeCommunity()) clearCommunityData();
-    onAuthUserChanged();
     startAnalytics();
+    if(analyticsStarted) countVisitOnce();
     renderAuthArea(); renderForum();
-    if(currentUser){
-      ensureProfile().then(function(){
-          renderForum();
-          if(canSeeCommunity() && !forumLoaded) loadForum();
-          return refreshAdminFlag();
-        }).catch(function(){});
-      if(!entered && !authRouteActive) enterApp(returnPage || currentPage || "home", "replace");
-    }
-  });
-  sb.auth.onAuthStateChange(function(_event, session){
-    var nextUser = session ? session.user : null;
+    ensureProfile().then(function(){
+        renderForum();
+        if(canSeeCommunity() && !forumLoaded) loadForum();
+        return refreshAdminFlag();
+      }).catch(function(){});
+    if(!entered) enterApp(returnPage || currentPage || "home", "replace");
+  };
+  var settleGuest = function(){
+    if(!currentUser && authResolved) return;
+    currentUser = null; serverAdmin = false; sessionConfirmed = false;
+    bootSession = null;
+    myProfile = null; myProfileLoadedFor = null; prefsAppliedFor = null;
     authResolved = true;
-    if(!nextUser){
-      currentUser = null; serverAdmin = false;
-      myProfile = null; myProfileLoadedFor = null; prefsAppliedFor = null;
-      clearCommunityData();
-      onAuthUserChanged();
-    } else if(!currentUser || currentUser.id !== nextUser.id){
-      currentUser = nextUser; serverAdmin = false;
-      myProfile = null; myProfileLoadedFor = null; prefsAppliedFor = null;
-      clearCommunityData();
-      onAuthUserChanged();
-      ensureProfile().then(function(){
-          renderForum();
-          if(canSeeCommunity() && !forumLoaded) loadForum();
-          return refreshAdminFlag();
-        }).catch(function(){});
-    } else {
-      currentUser = nextUser;
-    }
-    if(!canSeeCommunity()) clearCommunityData();
-    /* Signing in mid-session links today's device visit to the
-       account, or counts this account's one daily visit if the
-       device had not counted it yet; refreshes add nothing. */
-    if(analyticsStarted && currentUser) countVisitOnce();
+    clearCommunityData();
+    onAuthUserChanged();
     renderAuthArea(); renderForum();
-    if(currentUser && !entered && !authRouteActive) enterApp(returnPage || currentPage || "home", "replace");
+    /* Inside the app he simply continues as a guest on public
+       content; the gate returns only where it already was. */
+    if(!entered && !authRouteActive) showGate();
+  };
+  var recoveryTried = false;
+  var recoverSavedSession = function(){
+    /* The library reported no session while the device copy is
+       still there: hand the saved tokens back to it once, which
+       validates or refreshes them with the server. If the saved
+       copy is gone, the server already rejected it. */
+    var saved = storedSession();
+    if(!saved){ settleGuest(); return; }
+    if(recoveryTried || sessionConfirmed) return;
+    recoveryTried = true;
+    setTimeout(function(){
+      if(sessionConfirmed || !sb) return;
+      var again = storedSession();
+      if(!again){ settleGuest(); return; }
+      sb.auth.setSession({
+        access_token: again.access_token,
+        refresh_token: again.refresh_token
+      }).then(function(res){
+        if(res.data && res.data.session) confirmUser(res.data.session.user);
+        else if(!storedSession()) settleGuest();
+        /* Saved copy still present: the check did not land, so
+           the member stays signed in and the next refresh, or
+           the library's own auto-refresh, reconciles it. */
+      }).catch(function(){ if(!storedSession()) settleGuest(); });
+    }, 1200);
+  };
+  sb.auth.onAuthStateChange(function(event, session){
+    if(session && session.user){ confirmUser(session.user); return; }
+    if(event === "SIGNED_OUT"){ settleGuest(); return; }
+    if(currentUser && storedSession()){ recoverSavedSession(); return; }
+    settleGuest();
+  });
+  sb.auth.getSession().then(function(res){
+    if(res.data && res.data.session) confirmUser(res.data.session.user);
+    else if(currentUser && storedSession()) recoverSavedSession();
+    else settleGuest();
+  }).catch(function(){
+    if(currentUser && storedSession()) recoverSavedSession();
+    else settleGuest();
   });
 }
 /* Page first, server second: the library and the session arrive in

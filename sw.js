@@ -2,7 +2,7 @@
    IMPORTANT for the GitHub publish: copy this file to the repository
    root as sw.js, next to index.html, so its scope covers the site.
    API and auth requests (Supabase) are never cached. */
-var CACHE = "physics-dept-v11";
+var CACHE = "physics-dept-v12";
 var SHELL = [
   "./",
   "./index.html",
