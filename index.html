@@ -4347,24 +4347,78 @@ function logAudit(action, targetType, targetId){
     target_id: targetId || null
   }).then(function(){});
 }
-function refreshAdminFlag(){
+var adminFlagInflight = null, adminFlagRetryTimer = null;
+function refreshAdminFlag(attempt){
+  attempt = attempt || 0;
   if(!sb || !currentUser){ serverAdmin = false; return Promise.resolve(false); }
+  if(adminFlagInflight && attempt === 0) return adminFlagInflight;
+  var uid = currentUser.id;
+  var email = String(currentUser.email || "").toLowerCase();
+  var retry = function(){
+    clearTimeout(adminFlagRetryTimer);
+    adminFlagRetryTimer = setTimeout(function(){
+      if(currentUser && currentUser.id === uid)
+        refreshAdminFlag(attempt + 1);
+    }, 1500 * (attempt + 1));
+  };
   /* admin_emails is readable only by admins themselves (RLS), so
-     a returned row is the server confirming this account. */
-  return sb.from("admin_emails").select("email")
-    .eq("email", String(currentUser.email || "").toLowerCase()).maybeSingle()
+     a returned row is the server confirming this account. A check
+     that fails to land (token still refreshing after a restore,
+     a network hiccup) is not a demotion: it retries instead of
+     leaving an admin looking like a plain member until refresh.
+     The same goes for an empty answer for the owner account,
+     whose row the server always holds: empty there means the
+     restored token was not ready yet, never that he lost it. */
+  var job = sb.from("admin_emails").select("email")
+    .eq("email", email).maybeSingle()
     .then(function(res){
+      if(!currentUser || currentUser.id !== uid) return serverAdmin;
+      if(res && res.error) throw res.error;
+      var confirmed = !!(res && res.data);
+      if(!confirmed && attempt < 4 && isOwnerEmail(email)){
+        retry();
+        return serverAdmin;
+      }
       /* Server confirmation only: a row in admin_emails that
          RLS let this account read. A profile role, a local
          variable or edited page code never grants the tools. */
-      serverAdmin = !!(res && !res.error && res.data);
+      serverAdmin = confirmed;
       adminFlagCheckedAt = Date.now();
-      renderAuthArea(); renderForum(); renderOwnerGate();
+      renderAuthArea(); renderForum(); renderOwnerGate(); renderSettings();
       syncComposerMediaFields();
       loadShownStaffContacts();
       if(serverAdmin){ loadReports(); loadAdminStaffContacts(); if(!forumLoaded) loadForum(); }
       return serverAdmin;
-    }).catch(function(){ return serverAdmin; });
+    }).catch(function(){
+      if(currentUser && currentUser.id === uid && attempt < 4) retry();
+      return serverAdmin;
+    });
+  adminFlagInflight = job;
+  job.then(function(){
+    if(adminFlagInflight === job) adminFlagInflight = null;
+  });
+  return job;
+}
+/* Profile and admin state load side by side after a sign-in or a
+   session restore, never chained: a profile fetch that fails or
+   hangs must not block the admin check (that chain is what left
+   the owner signed in with no owner data showing), and each side
+   retries on its own until the server answers. */
+function syncAccountState(attempt){
+  attempt = attempt || 0;
+  if(!sb || !currentUser) return;
+  var uid = currentUser.id;
+  isOwnerEmail(currentUser.email);
+  refreshAdminFlag();
+  ensureProfile().then(function(){
+    if(!currentUser || currentUser.id !== uid) return;
+    renderAuthArea(); renderForum(); renderSettings();
+    if(canSeeCommunity() && !forumLoaded) loadForum();
+  }).catch(function(){
+    if(currentUser && currentUser.id === uid && attempt < 4)
+      setTimeout(function(){ syncAccountState(attempt + 1); },
+        1500 * (attempt + 1));
+  });
 }
 function renderBylaws(){
   var el = $("#bylawsAction");
@@ -4715,6 +4769,12 @@ function checkOwnerEmail(key){
     if(ownerEmailCache[key]){
       renderAuthArea(); renderForum(); renderSettings();
       syncComposerMediaFields();
+      /* The admin check may have answered before this fingerprint
+         was known and taken an empty row at face value; ask the
+         server again now that the owner is recognised. */
+      if(sb && currentUser && !serverAdmin
+          && String(currentUser.email || "").toLowerCase() === key)
+        refreshAdminFlag();
       if(canSeeCommunity() && sb && !forumLoaded) loadForum();
     }
   }).catch(function(){ delete ownerEmailPending[key]; });
@@ -8292,8 +8352,9 @@ $("#authForm").addEventListener("submit", function(e){
         if(res.error){ toast(t("signUpFail")); return; }
         if(res.data && res.data.session && res.data.user){
           currentUser = res.data.user;
+          syncAccountState();
           ensureProfile().then(function(){ return applySignupProfile(signupData); })
-            .then(refreshAdminFlag).catch(function(){});
+            .catch(function(){});
           renderAuthArea(); loadForum();
           enterApp(returnPage || "home"); returnPage = null;
           toast(t("signUpOk"));
@@ -8315,11 +8376,14 @@ $("#authForm").addEventListener("submit", function(e){
         return;
       }
       if(res.error || !res.data.user){ toast(t("loginFail")); return; }
-      currentUser = res.data.user; upsertProfile().then(refreshAdminFlag);
+      currentUser = res.data.user;
       renderAuthArea(); loadForum();
       enterApp(returnPage || "home"); returnPage = null;
       toast(t("loginOk"));
-      if(isAdmin(currentUser)){ openAdminPanel(); }
+      syncAccountState();
+      refreshAdminFlag().then(function(admin){
+        if(admin && currentUser) openAdminPanel();
+      });
     }).catch(function(){ done(); toast(t("loginFail")); });
   }
 });
@@ -8342,8 +8406,9 @@ $("#otpForm").addEventListener("submit", function(e){
       currentUser = res.data.user;
       hideOtpPanel();
       setAuthMode("signin");
+      syncAccountState();
       ensureProfile().then(function(){ return applySignupProfile(signupData); })
-        .then(refreshAdminFlag).catch(function(){});
+        .catch(function(){});
       renderAuthArea(); loadForum();
       enterApp(returnPage || "home"); returnPage = null;
       toast(t("otpOk"));
@@ -10353,11 +10418,7 @@ function initAuthSession(){
     startAnalytics();
     if(analyticsStarted) countVisitOnce();
     renderAuthArea(); renderForum();
-    ensureProfile().then(function(){
-        renderForum();
-        if(canSeeCommunity() && !forumLoaded) loadForum();
-        return refreshAdminFlag();
-      }).catch(function(){});
+    syncAccountState();
     if(!entered) enterApp(returnPage || currentPage || "home", "replace");
   };
   var settleGuest = function(){
@@ -10400,10 +10461,15 @@ function initAuthSession(){
     }, 1200);
   };
   sb.auth.onAuthStateChange(function(event, session){
-    if(session && session.user){ confirmUser(session.user); return; }
-    if(event === "SIGNED_OUT"){ settleGuest(); return; }
-    if(currentUser && storedSession()){ recoverSavedSession(); return; }
-    settleGuest();
+    /* Deferred out of the callback: the library holds its auth
+       lock while this runs, and the profile and admin queries
+       confirmUser fires would wait on that same lock. */
+    setTimeout(function(){
+      if(session && session.user){ confirmUser(session.user); return; }
+      if(event === "SIGNED_OUT"){ settleGuest(); return; }
+      if(currentUser && storedSession()){ recoverSavedSession(); return; }
+      settleGuest();
+    }, 0);
   });
   sb.auth.getSession().then(function(res){
     if(res.data && res.data.session) confirmUser(res.data.session.user);
@@ -10419,13 +10485,29 @@ function initAuthSession(){
 setTimeout(function(){
   if(!authResolved){ authResolved = true; renderForum(); }
 }, 7000);
-connectServer().then(function(client){
-  if(!client){ authResolved = true; renderForum(); renderAuthNotice(); return; }
-  checkServerLive();
-  loadData();
-  initAuthSession();
-  setTimeout(startAnalytics, 3500);
-});
+var serverBootTries = 0, serverBooted = false;
+function bootServer(){
+  connectServer().then(function(client){
+    if(!client){
+      /* Both CDNs failed this round: a signed-in member keeps his
+         saved session on screen and the library is retried, so a
+         late CDN still restores his profile and owner data
+         instead of leaving him looking like a plain member. */
+      if(serverBootTries < 6){
+        serverBootTries++;
+        setTimeout(bootServer, 4000 * serverBootTries);
+      } else { authResolved = true; renderForum(); renderAuthNotice(); }
+      return;
+    }
+    if(serverBooted) return;
+    serverBooted = true;
+    checkServerLive();
+    loadData();
+    initAuthSession();
+    setTimeout(startAnalytics, 3500);
+  });
+}
+bootServer();
 })();
 </script>
 </body>
