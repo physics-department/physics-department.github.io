@@ -4347,19 +4347,29 @@ function logAudit(action, targetType, targetId){
     target_id: targetId || null
   }).then(function(){});
 }
-var adminFlagInflight = null, adminFlagRetryTimer = null;
+var adminFlagInflight = null, adminFlagInflightGen = -1;
+var adminFlagRetryTimer = null;
 function refreshAdminFlag(attempt){
   attempt = attempt || 0;
-  if(!sb || !currentUser){ serverAdmin = false; return Promise.resolve(false); }
-  if(adminFlagInflight && attempt === 0) return adminFlagInflight;
+  if(!currentUser){ serverAdmin = false; return Promise.resolve(false); }
+  /* Library not loaded yet: keep whatever the server already
+     confirmed instead of wiping the owner tools on a CDN hiccup. */
+  if(!sb) return Promise.resolve(serverAdmin);
+  /* Dedup only within the same sign-in. A check started before a
+     fresh login (under no session, or the revoked one) must never
+     answer for the session that replaced it. */
+  if(adminFlagInflight && attempt === 0
+      && adminFlagInflightGen === authGeneration)
+    return adminFlagInflight;
   var uid = currentUser.id;
+  var gen = authGeneration;
   var email = String(currentUser.email || "").toLowerCase();
   var retry = function(){
     clearTimeout(adminFlagRetryTimer);
     adminFlagRetryTimer = setTimeout(function(){
-      if(currentUser && currentUser.id === uid)
+      if(currentUser && currentUser.id === uid && gen === authGeneration)
         refreshAdminFlag(attempt + 1);
-    }, 1500 * (attempt + 1));
+    }, Math.min(1500 * (attempt + 1), 8000));
   };
   /* admin_emails is readable only by admins themselves (RLS), so
      a returned row is the server confirming this account. A check
@@ -4372,11 +4382,17 @@ function refreshAdminFlag(attempt){
   var job = sb.from("admin_emails").select("email")
     .eq("email", email).maybeSingle()
     .then(function(res){
-      if(!currentUser || currentUser.id !== uid) return serverAdmin;
+      if(!currentUser || currentUser.id !== uid || gen !== authGeneration)
+        return serverAdmin;
       if(res && res.error) throw res.error;
       var confirmed = !!(res && res.data);
-      if(!confirmed && attempt < 4 && isOwnerEmail(email)){
-        retry();
+      /* The owner row always exists on the server, so an empty
+         answer for him only ever means the token was not ready
+         (restore still refreshing, RLS saw no session yet). It
+         retries for as long as it takes and never demotes an
+         already-confirmed owner back to a plain member. */
+      if(!confirmed && isOwnerEmail(email)){
+        if(attempt < 12) retry();
         return serverAdmin;
       }
       /* Server confirmation only: a row in admin_emails that
@@ -4390,10 +4406,12 @@ function refreshAdminFlag(attempt){
       if(serverAdmin){ loadReports(); loadAdminStaffContacts(); if(!forumLoaded) loadForum(); }
       return serverAdmin;
     }).catch(function(){
-      if(currentUser && currentUser.id === uid && attempt < 4) retry();
+      if(currentUser && currentUser.id === uid
+          && gen === authGeneration && attempt < 8) retry();
       return serverAdmin;
     });
   adminFlagInflight = job;
+  adminFlagInflightGen = gen;
   job.then(function(){
     if(adminFlagInflight === job) adminFlagInflight = null;
   });
@@ -4564,6 +4582,19 @@ function storedSession(){
 var bootSession = storedSession();
 if(bootSession) currentUser = bootSession.user;
 var sessionConfirmed = false;
+/* Bumped on every fresh sign-in and account change, so work
+   started under an older session (an admin check fired before
+   login, say) can never answer for the current one. */
+var authGeneration = 0;
+/* The in-flight explicit sign-out, if any. A fresh sign-in waits
+   for it: a logout request that lands after a new login would
+   otherwise revoke the new session on the server. */
+var pendingSignOut = null;
+var explicitSignOut = false;
+/* Access token of the last session the library confirmed, used
+   to tell a brand-new saved session apart from the one that was
+   just signed out or revoked. */
+var lastAccessToken = bootSession ? bootSession.access_token : null;
 /* The Supabase library loads in the background, never blocking the
    first paint or the language restore, and not at all until the
    server is configured. Sign-in waits for it through this promise,
@@ -4734,13 +4765,68 @@ function initials(name){
   var parts = String(name || "?").trim().split(/\s+/);
   return parts.slice(0,2).map(function(w){ return w.charAt(0); }).join("") || "?";
 }
-var ownerEmailCache = {}, ownerEmailPending = {}, siteOwnerEmailCache = {};
+var ownerEmailCache = {}, siteOwnerEmailCache = {};
+/* SHA-256 of a short address, computed synchronously. The async
+   crypto.subtle digest this replaces is missing in some in-app
+   webviews and resolves whenever it pleases, so the owner gate
+   could stay shut for the signed-in owner with no error anywhere.
+   A fingerprint of a few dozen bytes costs microseconds and the
+   answer is known in the same tick that asks for it. */
+function sha256Hex(str){
+  var K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,
+           0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  var utf = unescape(encodeURIComponent(str)), bytes = [], i, t;
+  for(i = 0; i < utf.length; i++) bytes.push(utf.charCodeAt(i));
+  var bitLen = bytes.length * 8;
+  bytes.push(0x80);
+  while(bytes.length % 64 !== 56) bytes.push(0);
+  bytes.push(0, 0, 0, 0, (bitLen >>> 24) & 255, (bitLen >>> 16) & 255,
+             (bitLen >>> 8) & 255, bitLen & 255);
+  function rr(x, n){ return (x >>> n) | (x << (32 - n)); }
+  var w = new Array(64);
+  for(var b = 0; b < bytes.length; b += 64){
+    for(t = 0; t < 16; t++)
+      w[t] = (bytes[b + t*4] << 24) | (bytes[b + t*4 + 1] << 16)
+           | (bytes[b + t*4 + 2] << 8) | bytes[b + t*4 + 3];
+    for(t = 16; t < 64; t++){
+      var s0 = rr(w[t-15], 7) ^ rr(w[t-15], 18) ^ (w[t-15] >>> 3);
+      var s1 = rr(w[t-2], 17) ^ rr(w[t-2], 19) ^ (w[t-2] >>> 10);
+      w[t] = (w[t-16] + s0 + w[t-7] + s1) | 0;
+    }
+    var a = H[0], bb = H[1], c = H[2], d = H[3],
+        e = H[4], f = H[5], g = H[6], h = H[7];
+    for(t = 0; t < 64; t++){
+      var S1 = rr(e, 6) ^ rr(e, 11) ^ rr(e, 25);
+      var ch = (e & f) ^ (~e & g);
+      var temp1 = (h + S1 + ch + K[t] + w[t]) | 0;
+      var S0 = rr(a, 2) ^ rr(a, 13) ^ rr(a, 22);
+      var maj = (a & bb) ^ (a & c) ^ (bb & c);
+      var temp2 = (S0 + maj) | 0;
+      h = g; g = f; f = e; e = (d + temp1) | 0;
+      d = c; c = bb; bb = a; a = (temp1 + temp2) | 0;
+    }
+    H[0] = (H[0] + a) | 0; H[1] = (H[1] + bb) | 0;
+    H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+    H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0;
+    H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+  }
+  return H.map(function(x){
+    return ("00000000" + (x >>> 0).toString(16)).slice(-8);
+  }).join("");
+}
 function isOwnerEmail(email){
   if(!email) return false;
   var key = String(email).trim().toLowerCase();
-  if(key in ownerEmailCache) return ownerEmailCache[key];
-  checkOwnerEmail(key);
-  return false;
+  if(!(key in ownerEmailCache)) checkOwnerEmail(key);
+  return ownerEmailCache[key];
 }
 /* The one account that may promote or demote admins. Display
    gate only: the server owner_* functions check the same
@@ -4749,35 +4835,25 @@ function isOwnerEmail(email){
 function isSiteOwnerEmail(email){
   if(!email) return false;
   var key = String(email).trim().toLowerCase();
-  if(key in siteOwnerEmailCache) return siteOwnerEmailCache[key];
-  checkOwnerEmail(key);
-  return false;
+  if(!(key in siteOwnerEmailCache)) checkOwnerEmail(key);
+  return siteOwnerEmailCache[key];
 }
 function isSiteOwner(){
   return isAdmin(currentUser) && isSiteOwnerEmail(currentUser.email);
 }
 function checkOwnerEmail(key){
-  if(ownerEmailPending[key] || !window.crypto || !crypto.subtle) return;
-  ownerEmailPending[key] = true;
-  crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)).then(function(buf){
-    var hex = Array.from(new Uint8Array(buf)).map(function(b){
-      return b.toString(16).padStart(2, "0"); }).join("");
-    ownerEmailCache[key] = OWNER_EMAIL_HASHES.indexOf(hex) !== -1;
-    siteOwnerEmailCache[key] = hex === SITE_OWNER_EMAIL_HASH;
-    delete ownerEmailPending[key];
-    renderOwnerGate();
-    if(ownerEmailCache[key]){
-      renderAuthArea(); renderForum(); renderSettings();
-      syncComposerMediaFields();
-      /* The admin check may have answered before this fingerprint
-         was known and taken an empty row at face value; ask the
-         server again now that the owner is recognised. */
-      if(sb && currentUser && !serverAdmin
-          && String(currentUser.email || "").toLowerCase() === key)
-        refreshAdminFlag();
-      if(canSeeCommunity() && sb && !forumLoaded) loadForum();
-    }
-  }).catch(function(){ delete ownerEmailPending[key]; });
+  var hex = sha256Hex(key);
+  ownerEmailCache[key] = OWNER_EMAIL_HASHES.indexOf(hex) !== -1;
+  siteOwnerEmailCache[key] = hex === SITE_OWNER_EMAIL_HASH;
+  renderOwnerGate();
+  if(ownerEmailCache[key]){
+    renderAuthArea(); renderForum(); renderSettings();
+    syncComposerMediaFields();
+    if(sb && currentUser && !serverAdmin
+        && String(currentUser.email || "").toLowerCase() === key)
+      refreshAdminFlag();
+    if(canSeeCommunity() && sb && !forumLoaded) loadForum();
+  }
 }
 function isAdmin(user){
   /* Display gate only, and it follows the server: true only
@@ -7016,16 +7092,45 @@ $("#emailForm").addEventListener("submit", function(e){
 });
 $("#settingsSignOut").addEventListener("click", signOut);
 $("#settingsSignOutAll").addEventListener("click", function(){
-  if(sb) sb.auth.signOut({scope:"global"}).then(function(){ signOut(); });
-  else signOut();
+  signOut("global");
 });
-function signOut(){
-  if(sb) sb.auth.signOut();
+/* Explicit sign-out, and only this, ever revokes a session.
+   Scope is local by default: the library default (global)
+   revokes every session on every device, and because this used
+   to be fire-and-forget, a logout request still in flight when
+   the member signed straight back in landed after the login and
+   revoked the brand-new session too, owner data and all. Now
+   the request is tracked in pendingSignOut, a fresh sign-in
+   waits for it to finish, and local scope means even a late
+   landing can only ever kill the session it was issued for.
+   "Sign out from all devices" passes global on purpose. */
+function signOut(scope){
+  var uid = currentUser ? currentUser.id : null;
+  explicitSignOut = true;
+  authGeneration++;
+  clearTimeout(adminFlagRetryTimer);
+  /* Tracked with a cap: on a dead network the request may hang,
+     and a fresh sign-in must not wait on it forever. Local scope
+     makes a late landing harmless to the new session anyway. */
+  var request = withTimeout(sb
+    ? sb.auth.signOut({scope: scope === "global" ? "global" : "local"})
+    : Promise.resolve(), 8000).catch(function(){});
+  pendingSignOut = request.then(function(){
+    if(pendingSignOut === tracked) pendingSignOut = null;
+    explicitSignOut = false;
+  });
+  var tracked = pendingSignOut;
   /* The saved session goes too, even if the library never loaded
      on this visit: an explicit sign-out must survive the next
-     refresh, never resurrect from the device copy. */
-  try{ localStorage.removeItem(AUTH_STORAGE_KEY); }catch(e){}
-  bootSession = null; sessionConfirmed = false;
+     refresh, never resurrect from the device copy. Only the
+     copy belonging to the account signing out is removed, so a
+     session another tab just created is never deleted here. */
+  try{
+    var saved = storedSession();
+    if(!saved || !uid || saved.user.id === uid)
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+  }catch(e){}
+  bootSession = null; sessionConfirmed = false; lastAccessToken = null;
   currentUser = null; serverAdmin = false; authResolved = true; clearCommunityData();
   shownContactsFor = null; adminContactsLoaded = false;
   profileContactsFetched = {};
@@ -7046,6 +7151,28 @@ function signOut(){
   setAuthMode("signin");
   showGate();
   toast(t("signedOut"));
+}
+/* A fresh sign-in (password, sign-up session, or code) adopts
+   its user through here: the generation bump retires any check
+   started under the previous session, and an account change
+   clears the previous account's profile, community and owner
+   data before the new one renders, so nothing of the old
+   account can show under the new name. */
+function adoptSignedInUser(user, session){
+  var changed = !currentUser || currentUser.id !== user.id;
+  if(session && session.access_token)
+    lastAccessToken = session.access_token;
+  currentUser = user;
+  sessionConfirmed = true;
+  authResolved = true;
+  authGeneration++;
+  clearTimeout(adminFlagRetryTimer);
+  if(changed){
+    serverAdmin = false;
+    myProfile = null; myProfileLoadedFor = null; prefsAppliedFor = null;
+    clearCommunityData();
+    clearOwnerAdminData();
+  }
 }
 
 /* ---------- Image upload: validate type/size, compress before sending ---------- */
@@ -8346,12 +8473,13 @@ $("#authForm").addEventListener("submit", function(e){
     var metaData = Object.assign({}, signupData, {
       program: chosenProgram === "postgraduate" ? null : signupData.program
     });
+    var doSignUp = function(){
     sb.auth.signUp({email: email, password: pass, options:{data: metaData}})
       .then(function(res){
         done();
         if(res.error){ toast(t("signUpFail")); return; }
         if(res.data && res.data.session && res.data.user){
-          currentUser = res.data.user;
+          adoptSignedInUser(res.data.user, res.data.session);
           syncAccountState();
           ensureProfile().then(function(){ return applySignupProfile(signupData); })
             .catch(function(){});
@@ -8367,7 +8495,10 @@ $("#authForm").addEventListener("submit", function(e){
           toast(t("signUpConfirm"));
         }
       }).catch(function(){ done(); toast(t("signUpFail")); });
+    };
+    if(pendingSignOut) pendingSignOut.then(doSignUp); else doSignUp();
   } else {
+    var doSignIn = function(){
     sb.auth.signInWithPassword({email: email, password: pass}).then(function(res){
       done();
       if(res.error && /not confirmed/i.test(res.error.message || "")){
@@ -8376,7 +8507,7 @@ $("#authForm").addEventListener("submit", function(e){
         return;
       }
       if(res.error || !res.data.user){ toast(t("loginFail")); return; }
-      currentUser = res.data.user;
+      adoptSignedInUser(res.data.user, res.data.session);
       renderAuthArea(); loadForum();
       enterApp(returnPage || "home"); returnPage = null;
       toast(t("loginOk"));
@@ -8385,6 +8516,8 @@ $("#authForm").addEventListener("submit", function(e){
         if(admin && currentUser) openAdminPanel();
       });
     }).catch(function(){ done(); toast(t("loginFail")); });
+    };
+    if(pendingSignOut) pendingSignOut.then(doSignIn); else doSignIn();
   }
 });
 $("#otpCode").addEventListener("input", function(){
@@ -8397,13 +8530,14 @@ $("#otpForm").addEventListener("submit", function(e){
   if(code.length !== 6){ toast(t("otpInvalid")); $("#otpCode").focus(); return; }
   var btn = $("#otpSubmit"); btn.disabled = true;
   var email = pendingOtp.email, signupData = pendingOtp.data;
+  var doVerify = function(){
   sb.auth.verifyOtp({email: email, token: code, type: "signup"})
     .then(function(res){
       btn.disabled = false;
       if(res.error || !res.data || !res.data.user){
         toast(t("otpFail")); $("#otpCode").select(); return;
       }
-      currentUser = res.data.user;
+      adoptSignedInUser(res.data.user, res.data.session);
       hideOtpPanel();
       setAuthMode("signin");
       syncAccountState();
@@ -8415,6 +8549,8 @@ $("#otpForm").addEventListener("submit", function(e){
     }).catch(function(){
       btn.disabled = false; toast(t("otpFail"));
     });
+  };
+  if(pendingSignOut) pendingSignOut.then(doVerify); else doVerify();
 });
 $("#otpResend").addEventListener("click", function(){
   if(!pendingOtp || !sb) return;
@@ -10402,13 +10538,26 @@ function initAuthSession(){
      explicit sign-out arrives) turns him back into a guest. A
      check that merely fails to land, a slow network, a CDN
      hiccup, a lock held by another tab, keeps him signed in
-     and retries, because none of those is a sign-out. */
-  var confirmUser = function(user){
+     and retries, because none of those is a sign-out.
+
+     Nothing here ever hands the saved tokens back to the
+     library. The earlier recovery did exactly that whenever
+     the library momentarily reported no session, and it raced
+     the library's own auto-refresh: whichever refreshed second
+     presented an already-rotated refresh token, the server
+     read that as token reuse and revoked the whole session
+     family right after a successful login or restore. The
+     library restores and rotates the saved session on its own,
+     under its lock; this code only watches the outcome. */
+  var confirmUser = function(user, session){
+    if(session && session.access_token)
+      lastAccessToken = session.access_token;
     var changed = !currentUser || currentUser.id !== user.id;
     currentUser = user;
     sessionConfirmed = true;
     authResolved = true;
     if(changed){
+      authGeneration++;
       serverAdmin = false;
       myProfile = null; myProfileLoadedFor = null; prefsAppliedFor = null;
       clearCommunityData();
@@ -10424,7 +10573,9 @@ function initAuthSession(){
   var settleGuest = function(){
     if(!currentUser && authResolved) return;
     currentUser = null; serverAdmin = false; sessionConfirmed = false;
-    bootSession = null;
+    bootSession = null; lastAccessToken = null;
+    authGeneration++;
+    clearTimeout(adminFlagRetryTimer);
     myProfile = null; myProfileLoadedFor = null; prefsAppliedFor = null;
     authResolved = true;
     clearCommunityData();
@@ -10434,50 +10585,82 @@ function initAuthSession(){
        content; the gate returns only where it already was. */
     if(!entered && !authRouteActive) showGate();
   };
-  var recoveryTried = false;
-  var recoverSavedSession = function(){
-    /* The library reported no session while the device copy is
-       still there: hand the saved tokens back to it once, which
-       validates or refreshes them with the server. If the saved
-       copy is gone, the server already rejected it. */
-    var saved = storedSession();
-    if(!saved){ settleGuest(); return; }
-    if(recoveryTried || sessionConfirmed) return;
-    recoveryTried = true;
-    setTimeout(function(){
-      if(sessionConfirmed || !sb) return;
-      var again = storedSession();
-      if(!again){ settleGuest(); return; }
-      sb.auth.setSession({
-        access_token: again.access_token,
-        refresh_token: again.refresh_token
-      }).then(function(res){
-        if(res.data && res.data.session) confirmUser(res.data.session.user);
-        else if(!storedSession()) settleGuest();
-        /* Saved copy still present: the check did not land, so
-           the member stays signed in and the next refresh, or
-           the library's own auto-refresh, reconciles it. */
-      }).catch(function(){ if(!storedSession()) settleGuest(); });
-    }, 1200);
+  /* The library reported no session while the device copy is
+     still there: it is most likely still restoring or refreshing
+     under its lock (or another tab holds that lock). Wait and
+     ask again a few times. Only the saved copy disappearing,
+     which is the library clearing a session the server rejected,
+     settles him as a guest. If the copy is still there after the
+     last check, he stays signed in on screen and the library's
+     own auto-refresh reconciles it; a check that did not land
+     is never treated as a sign-out. */
+  var watchTries = 0, watching = false;
+  var watchSavedSession = function(){
+    if(sessionConfirmed || explicitSignOut) return;
+    if(!storedSession()){ settleGuest(); return; }
+    if(watching) return;
+    watching = true;
+    var step = function(){
+      watching = false;
+      if(sessionConfirmed || explicitSignOut) return;
+      if(!storedSession()){ settleGuest(); return; }
+      if(!sb) return;
+      sb.auth.getSession().then(function(res){
+        if(res.data && res.data.session){
+          confirmUser(res.data.session.user, res.data.session);
+          return;
+        }
+        if(!storedSession()){ settleGuest(); return; }
+        if(++watchTries < 4){
+          watching = true;
+          setTimeout(step, 2000 * watchTries);
+        }
+        /* Saved copy still present: stay signed in, see above. */
+      }).catch(function(){
+        if(!storedSession()) settleGuest();
+        else if(++watchTries < 4){
+          watching = true;
+          setTimeout(step, 2000 * watchTries);
+        }
+      });
+    };
+    setTimeout(step, 1500);
   };
   sb.auth.onAuthStateChange(function(event, session){
     /* Deferred out of the callback: the library holds its auth
        lock while this runs, and the profile and admin queries
        confirmUser fires would wait on that same lock. */
     setTimeout(function(){
-      if(session && session.user){ confirmUser(session.user); return; }
-      if(event === "SIGNED_OUT"){ settleGuest(); return; }
-      if(currentUser && storedSession()){ recoverSavedSession(); return; }
-      settleGuest();
+      if(session && session.user){
+        confirmUser(session.user, session);
+        return;
+      }
+      if(event === "SIGNED_OUT"){
+        /* A saved session with a different access token than the
+           one just signed out means a fresh sign-in already
+           replaced it (another tab, or this one racing ahead):
+           that login wins and is never settled as a guest. */
+        var saved = explicitSignOut ? null : storedSession();
+        if(saved && saved.access_token
+            && saved.access_token !== lastAccessToken){
+          confirmUser(saved.user, saved);
+          return;
+        }
+        settleGuest();
+        return;
+      }
+      if(currentUser && storedSession()){ watchSavedSession(); return; }
+      if(!explicitSignOut) settleGuest();
     }, 0);
   });
   sb.auth.getSession().then(function(res){
-    if(res.data && res.data.session) confirmUser(res.data.session.user);
-    else if(currentUser && storedSession()) recoverSavedSession();
-    else settleGuest();
+    if(res.data && res.data.session)
+      confirmUser(res.data.session.user, res.data.session);
+    else if(currentUser && storedSession()) watchSavedSession();
+    else if(!explicitSignOut) settleGuest();
   }).catch(function(){
-    if(currentUser && storedSession()) recoverSavedSession();
-    else settleGuest();
+    if(currentUser && storedSession()) watchSavedSession();
+    else if(!explicitSignOut) settleGuest();
   });
 }
 /* Page first, server second: the library and the session arrive in
